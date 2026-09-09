@@ -1,0 +1,34 @@
+# 로컬 개발용 DB · 캐시.
+#   실행: docker compose -f infra/docker-compose.yml up -d
+#   중지: docker compose -f infra/docker-compose.yml down
+#   초기화: docker compose -f infra/docker-compose.yml down -v   (데이터까지 삭제)
+services:
+  postgres:
+    image: postgres:16
+    container_name: ansimzip-postgres
+    environment:
+      POSTGRES_DB: ansimzip
+      POSTGRES_USER: ansimzip
+      POSTGRES_PASSWORD: ansimzip
+      TZ: Asia/Seoul
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ansimzip -d ansimzip"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    container_name: ansimzip-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+volumes:
+  postgres-data:
+  redis-data:
