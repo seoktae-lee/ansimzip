@@ -190,6 +190,9 @@ ansimzip/
 
 ## 협업 규칙
 
+> 자세한 절차(이슈 → 브랜치 → PR → 리뷰 → 머지, 충돌 해결, 자주 쓰는 명령)는 **[docs/협업가이드.md](docs/협업가이드.md)** 를 보세요.
+> AI 도구가 읽는 프로젝트 규칙은 [CLAUDE.md](CLAUDE.md) 에 있습니다.
+
 ### 브랜치
 
 `main`에 직접 push하지 않습니다. 항상 브랜치를 파서 PR로 합칩니다.
@@ -202,7 +205,7 @@ git add . && git commit -m "feat: 특약 템플릿 룰 매칭 추가"
 git push -u origin feat/특약추천      # 3. 올리고 GitHub에서 PR 생성
 ```
 
-리뷰어 1명이 승인하면 머지됩니다.
+리뷰어 1명이 승인하면 **Squash and merge**. `main`은 브랜치 보호가 걸려 있어 직접 push가 막힙니다.
 
 ### 커밋 메시지
 
