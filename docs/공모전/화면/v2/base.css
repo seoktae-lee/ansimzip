@@ -1,0 +1,54 @@
+@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+:root{--bg:#121417;--card:#1E2227;--card2:#262B31;--line:#2E333A;--lime:#C9F76B;--coral:#FF6B57;--amber:#FFC85C;--kakao:#FEE500;--tx:#FFFFFF;--mu:#9AA0A6;--dim:#6B7178;--ink:#121417}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:780px;height:1688px;background:var(--bg);color:var(--tx);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.screen{position:relative;width:780px;height:1688px;padding:120px 48px 0 48px}
+.disp{font-family:'Black Han Sans',Pretendard,sans-serif;font-weight:400;letter-spacing:-0.5px}
+.top{display:flex;justify-content:space-between;align-items:center;height:56px;margin-bottom:64px}
+.back{width:40px;height:40px;position:relative}
+.back:before{content:'';position:absolute;left:12px;top:8px;width:18px;height:18px;border-left:4px solid #fff;border-bottom:4px solid #fff;transform:rotate(45deg);border-radius:2px}
+.meta{font-size:26px;color:var(--mu)}
+.chip{display:inline-flex;align-items:center;justify-content:center;height:60px;padding:0 26px;border-radius:30px;background:var(--card2);color:#fff;font-size:24px;font-weight:600}
+.chip.on{background:var(--lime);color:var(--ink);font-weight:700}
+h1.t{font-size:64px;line-height:1.15;margin-bottom:16px}
+p.sub{font-size:28px;color:var(--mu);line-height:1.45;margin-bottom:44px}
+.card{background:var(--card);border-radius:28px;padding:40px 36px;margin-bottom:22px;position:relative}
+.card.sel{border:4px solid var(--lime);padding:36px 32px}
+.card .k{font-size:24px;color:var(--mu);margin-bottom:8px}
+.card .v{font-size:30px;font-weight:700;line-height:1.35}
+.card .d{font-size:26px;color:var(--mu);line-height:1.45;margin-top:10px}
+.btn{position:absolute;left:48px;right:48px;height:112px;border-radius:56px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700}
+.btn.p{background:var(--lime);color:var(--ink)}
+.btn.s{background:var(--card);color:#fff}
+.btn.c{background:var(--coral);color:var(--ink)}
+.btn.a{background:var(--amber);color:var(--ink)}
+.foot{position:absolute;left:0;right:0;bottom:48px;text-align:center;font-size:22px;color:var(--dim)}
+.tag{display:inline-block;padding:8px 18px;border-radius:14px;font-size:22px;font-weight:700}
+.tag.lime{background:var(--lime);color:var(--ink)}
+.tag.coral{background:var(--coral);color:var(--ink)}
+.tag.amber{background:var(--amber);color:var(--ink)}
+.tag.gray{background:var(--card2);color:var(--mu)}
+.tab{position:absolute;left:0;right:0;bottom:0;height:172px;border-top:2px solid var(--line);display:flex;padding:28px 40px 0;background:var(--bg)}
+.tab div{flex:1;text-align:center;font-size:24px;color:var(--mu)}
+.tab div.on{color:var(--lime)}
+.tab svg{width:44px;height:44px;display:block;margin:0 auto 12px;stroke:var(--mu);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tab div.on svg{stroke:var(--lime)}
+.num{font-family:'Black Han Sans',sans-serif;color:var(--lime);font-size:36px;width:64px;flex:none}
+.row{display:flex;align-items:flex-start}
+.seg{display:flex;background:var(--card);border-radius:24px;padding:8px;margin-bottom:28px}
+.seg div{flex:1;text-align:center;height:84px;line-height:84px;border-radius:18px;font-size:28px;color:var(--mu);font-weight:600}
+.seg div.on{background:var(--lime);color:var(--ink);font-weight:700}
+.dot{display:inline-block;width:14px;height:14px;border-radius:7px;background:var(--line);margin:0 6px}
+.dot.on{background:var(--lime);width:36px}
+.q{font-size:26px;line-height:1.5;color:#fff}
+.sw{width:96px;height:56px;border-radius:28px;background:var(--lime);position:relative;flex:none}
+.sw:after{content:'';position:absolute;right:6px;top:6px;width:44px;height:44px;border-radius:22px;background:var(--ink)}
+.sw.off{background:var(--card2)}
+.sw.off:after{right:auto;left:6px;background:var(--dim)}
+.chk{width:48px;height:48px;border-radius:24px;background:var(--lime);flex:none;position:relative;margin-right:28px}
+.chk:after{content:'';position:absolute;left:15px;top:11px;width:12px;height:20px;border-right:5px solid var(--ink);border-bottom:5px solid var(--ink);transform:rotate(45deg)}
+.chk.o{background:transparent;border:4px solid var(--lime)}
+.chk.o:after{display:none}
+.chk.g{background:var(--card2)}
+.chk.g:after{display:none}
