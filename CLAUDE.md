@@ -26,7 +26,7 @@
 | 영역 | 사용 | 비고 |
 |---|---|---|
 | 백엔드 | Java 21 · Spring Boot **4.1.1** · Spring Data JPA · Flyway · Lombok | `backend/` |
-| 프론트 | React · TypeScript · Vite · Tailwind · shadcn/ui | `frontend/` (미착수) |
+| 프론트 | React 19 · TypeScript · Vite · Tailwind 4 · shadcn/ui (radix-nova) · oxlint · Prettier | `frontend/`. `@/` = `src/`. 백엔드 호출은 `src/lib/api.ts` |
 | 데이터 | PostgreSQL 16 · Redis 7 | `infra/docker-compose.yml` |
 | 인프라 | Docker Compose · nginx · GitHub Actions | 클라우드 벤더는 대회 측 무상 제공분 확정 후 결정 |
 | AI | Claude API (특약 문구·내용증명 생성) | 프롬프트·검증 규칙은 `backend/.../clause/` |
@@ -87,14 +87,19 @@ backend/src/main/java/kr/ansimzip/
 ## 실행
 
 ```bash
-docker compose -f infra/docker-compose.yml up -d   # DB · Redis
-cd backend && ./gradlew bootRun                     # 윈도우: .\gradlew bootRun
-curl http://localhost:8080/api/v1/health
+npm run setup      # 처음 한 번
+npm run dev        # DB·Redis(Docker) + 백엔드 8080 + 프론트 5173. 자세한 건 docs/개발환경.md
+npm run format     # PR 전 포맷 (Spotless · Prettier). CI가 검사한다
 ```
+
+- Java 는 Gradle 툴체인이 자동 다운로드 (foojay). 로컬 JDK 버전에 의존하지 말 것
+- 설정값은 `application.yml`의 `${ENV:기본값}` 형태. 새 외부 연동 키는 `.env.example`에 이름만 추가
+- 포맷은 도구가 맞춘다: Java = google-java-format AOSP(4칸), TS = Prettier. 손으로 정렬하지 말 것
+- 프론트 개발 중 `/api`는 Vite 프록시 → 8080. 배포는 `frontend/nginx.conf`가 같은 역할
 
 ## 미해결 · 결정 대기
 
-- 프론트엔드 미착수, 담당자 미정
+- 프론트엔드 뼈대만 있음(헬스체크 화면), 담당자 미정
 - 클라우드 벤더: 대회 제공분 확정 후
 - 특약 템플릿 10~15개 조사·검수 담당자 미정 — 이 서비스의 실질 자산
 - 인터뷰 0건, 협력처 0건 (예선 배점 협력성 15점)

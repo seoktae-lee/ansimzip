@@ -88,81 +88,43 @@
 
 ## 처음 시작하기
 
-### 1. 사전 준비 (각자 한 번만)
+자세한 건 **[docs/개발환경.md](docs/개발환경.md)** — 설치 · 실행 · 환경변수 · 포맷 · 막혔을 때.
 
-세 가지만 설치하면 됩니다.
+### 1. 설치 (각자 한 번만) — Git · Node.js 22 · Docker Desktop
 
-| | 무엇 | 어디서 |
-|---|---|---|
-| 1 | **Java 21** (Temurin) — 버전 꼭 21 | https://adoptium.net |
-| 2 | **Node.js LTS** | https://nodejs.org |
-| 3 | **Docker Desktop** | https://www.docker.com |
+**Java 는 설치하지 않아도 됩니다.** Gradle 이 JDK 21 을 자동으로 내려받습니다.
+**PostgreSQL · Redis · Gradle 도 설치하지 마세요.** Docker 와 프로젝트가 처리합니다.
 
-> **PostgreSQL · Redis · Gradle 은 설치하지 마세요.** Docker와 프로젝트가 알아서 처리합니다.
-> 직접 설치하면 포트가 겹쳐서 원인 찾기 어려운 문제가 생깁니다.
-
-확인:
-
-```bash
-java -version    # 21.0.x 로 시작해야 함
-node -v          # v22 이상
-docker --version
-```
-
-### 2. 클론
+### 2. 클론 · 설치
 
 ```bash
 git clone https://github.com/seoktae-lee/ansimzip.git
 cd ansimzip
+npm run setup
 ```
 
-### 3. DB 실행
+### 3. 실행 — 한 명령
 
-Docker Desktop을 켠 상태에서:
+Docker Desktop 을 켠 상태에서:
 
 ```bash
-docker compose -f infra/docker-compose.yml up -d
+npm run dev        # DB·Redis(Docker) + 백엔드(8080) + 프론트(5173)
 ```
 
-### 4. 백엔드 실행
-
-```bash
-cd backend
-./gradlew bootRun      # 윈도우는  .\gradlew bootRun
-```
-
-### 5. 확인
-
-```bash
-curl http://localhost:8080/api/v1/health
-```
-
-이렇게 나오면 성공입니다.
-
-```json
-{
-  "status": "UP",
-  "time": "2026-09-09T...+09:00",
-  "database": "connected",
-  "migration": "applied"
-}
-```
+http://localhost:5173 에 "개발 환경 확인 화면"이 뜨고 네 줄이 모두 초록이면 성공입니다.
+백엔드만 직접 확인하려면 `curl http://localhost:8080/api/v1/health`.
 
 ---
 
 ## 자주 쓰는 명령
 
 ```bash
-# DB 켜기 / 끄기
-docker compose -f infra/docker-compose.yml up -d
-docker compose -f infra/docker-compose.yml down
-
-# DB 완전 초기화 (데이터까지 삭제)
-docker compose -f infra/docker-compose.yml down -v
-
-# 백엔드 실행 / 테스트
-cd backend && ./gradlew bootRun
-cd backend && ./gradlew test
+npm run dev          # 전체 기동
+npm run db:reset     # DB 데이터까지 지우고 다시 (마이그레이션 꼬였을 때)
+npm run test         # 백엔드 테스트
+npm run format       # 포맷 자동 적용 — PR 올리기 전에 한 번
+npm run lint         # CI 와 같은 검사
+npm run prod:up      # 배포 형태(nginx + Docker 이미지)로 로컬 기동 → http://localhost
 ```
 
 ---
@@ -179,9 +141,10 @@ ansimzip/
 │     ├─ timeline/      일정 · 알림
 │     ├─ registry/      등기부 파싱
 │     └─ common/        공통
-├─ frontend/    React + Vite
-├─ infra/       docker-compose · nginx · 배포 스크립트
-└─ docs/        설계 문서
+├─ frontend/    React 19 · TypeScript · Vite · Tailwind 4 · shadcn/ui
+├─ infra/       docker-compose (로컬 DB) · docker-compose.prod (배포 형태)
+├─ scripts/     루트 npm 스크립트 보조
+└─ docs/        협업가이드 · 개발환경 · 공모전 제출물
 ```
 
 **도메인 패키지는 담당자별로 나눠져 있습니다.** 서로 다른 폴더를 만지면 Git 충돌이 거의 나지 않습니다.
