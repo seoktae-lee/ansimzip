@@ -71,6 +71,12 @@ backend/src/main/java/kr/ansimzip/
 - 가격을 추정하지 않는다. 공시된 값끼리의 비율만 보여준다
 - 등기부 관련 결과 화면에는 항상 "등기부 원본을 직접 확인하세요" 안내
 
+### UI (프론트)
+- 화면 작업 전에 **`docs/디자인시스템.md`를 먼저 읽는다.** 값의 원본은 `frontend/src/index.css` 의 `@theme inline`
+- 색·글자 크기·반경은 토큰 클래스로만 쓴다 (`bg-surface`, `text-fg-muted`, `text-body`, `rounded-lg` …). 색 코드나 `text-[15px]` 같은 임의 값 금지
+- 신호색의 뜻: 라임=진행·행동, 노랑(`amber`)=확인 필요, 코랄=**③ 특약 위반 전용**. shadcn `destructive` 도 코랄이므로 같은 규칙
+- 제목·숫자는 `font-display`(Black Han Sans, 굵기 지정 금지), 나머지는 Pretendard. 다크 단일 테마
+
 ### 일반
 - 한국어 주석 OK. 주석은 "왜"를 적고 "무엇"은 코드로
 - 테스트: 도메인 서비스 로직은 단위 테스트, 컨트롤러는 `@WebMvcTest`. D-Day 계산은 반드시 테스트(익일 0시 케이스 포함)
