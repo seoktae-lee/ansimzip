@@ -1,10 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* 한글 본문 폰트. 화면 시안(참가신청서)과 같은 Pretendard */
-@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
-/* 제목·숫자·로고용 디스플레이 폰트. 굵기가 하나뿐이라 font-weight 를 주지 않는다 */
-@import url("https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap");
+/* 웹폰트(Pretendard · Black Han Sans)는 index.html 의 <link> 로 불러온다.
+   여기서 @import url() 로 부르면 Tailwind 빌드 결과에서 빠진다 */
 
 @custom-variant dark (&:is(.dark *));
 
