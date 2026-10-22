@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>안심집 ansim.zip — 서비스 준비 중</title>
+<meta name="description" content="곁에 물어볼 어른 없이 첫 임대차 계약을 하는 청년의 보증금을, 계약서를 쓰는 순간부터 입주까지 지키는 웹 서비스 안심집. 지금 준비 중이에요.">
+<meta property="og:title" content="안심집 ansim.zip — 서비스 준비 중">
+<meta property="og:description" content="첫 계약, 혼자여도 괜찮아. 계약서를 쓰는 순간부터 입주까지 보증금을 지키는 웹 서비스.">
+<meta property="og:url" content="https://ansimzip.kr">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#121417">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #121417;
+    --surface: #1C1F24;
+    --line: #2A2E34;
+    --text: #F4F5F6;
+    --muted: #9AA0A6;
+    --dim: #6B7178;
+    --lime: #C9F76B;
+    --kakao: #FEE500;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    background: var(--bg);
+    background-image: radial-gradient(1200px 700px at 85% 15%, rgba(201, 247, 107, 0.09), transparent 60%);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .disp { font-family: 'Black Han Sans', Pretendard, sans-serif; font-weight: 400; }
+  .logo span, .lime { color: var(--lime); }
+
+  .wrap {
+    min-height: 100vh;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 72px 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 460px;
+    gap: 48px;
+    align-items: center;
+  }
+
+  /* 왼쪽 */
+  .logo { font-size: 46px; line-height: 1; }
+  h1 { font-size: min(5.4vw, 84px); line-height: 1.15; margin-top: 56px; letter-spacing: -0.01em; }
+  h1 span { white-space: nowrap; }
+  .sub { margin-top: 40px; font-size: 21px; line-height: 1.65; color: var(--muted); max-width: 640px; word-break: keep-all; }
+  .sub b { color: var(--text); font-weight: 700; }
+
+  .status {
+    margin-top: 48px;
+    border-left: 4px solid var(--lime);
+    padding: 4px 0 4px 28px;
+    max-width: 560px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 14px; font-weight: 700; color: var(--lime);
+    background: rgba(201, 247, 107, 0.1);
+    border: 1px solid rgba(201, 247, 107, 0.25);
+    border-radius: 999px; padding: 6px 14px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); position: relative; }
+  .dot::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--lime);
+    animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+  @keyframes ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
+  .status h2 { font-size: 44px; margin-top: 16px; line-height: 1.1; }
+  .status p { margin-top: 12px; font-size: 17px; color: var(--muted); line-height: 1.6; word-break: keep-all; }
+
+  /* .zip 압축 푸는 중 — 브랜드 컨셉을 진행 표시로 */
+  .unzip { margin-top: 24px; }
+  .unzip-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .unzip-row code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+  .bar { margin-top: 8px; height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; }
+  .bar i {
+    display: block; height: 100%; width: 38%; border-radius: inherit;
+    background: linear-gradient(90deg, rgba(201, 247, 107, 0.4), var(--lime));
+    animation: load 3.2s ease-in-out infinite alternate;
+  }
+  @keyframes load { from { width: 30%; } to { width: 46%; } }
+
+  /* 오른쪽 폰 목업 */
+  .phones { position: relative; height: 700px; }
+  .phone {
+    position: absolute; width: 320px; height: 680px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 36px;
+    overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+  }
+  .phone.back { left: 0; top: 60px; opacity: 0.45; transform: scale(0.94); transform-origin: left top; }
+  .phone.front { right: 0; top: 0; padding: 56px 22px 26px; }
+
+  .p-head { display: flex; justify-content: space-between; align-items: center; padding: 48px 20px 0; font-size: 12px; color: var(--muted); }
+  .chip { font-size: 11px; font-weight: 700; color: var(--lime); background: var(--surface); border-radius: 999px; padding: 4px 10px; }
+  .p-dday { padding: 22px 20px 0; }
+  .p-dday small { font-size: 12px; color: var(--muted); }
+  .p-dday .num { font-size: 88px; line-height: 0.95; color: var(--lime); }
+  .tl { list-style: none; padding: 26px 20px 0; position: relative; }
+  .tl::before { content: ""; position: absolute; left: 31px; top: 40px; bottom: 30px; width: 2px; background: var(--line); }
+  .tl li { display: flex; align-items: center; gap: 14px; padding: 9px 0; position: relative; font-size: 14px; font-weight: 700; }
+  .tl .c { width: 24px; height: 24px; border-radius: 50%; background: var(--surface); flex: none; display: grid; place-items: center; }
+  .tl .c.done { background: var(--lime); }
+  .tl .c.now { background: var(--bg); border: 2.5px solid var(--lime); }
+  .tl .done-t { color: var(--muted); }
+  .tl .d { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .tl .d.now { color: var(--lime); font-weight: 700; }
+  .tl .note { font-size: 10px; font-weight: 400; color: var(--dim); display: block; margin-top: 2px; }
+  .tl .card { margin: 2px 0 6px 38px; background: var(--surface); border-radius: 12px; padding: 12px 14px; font-size: 12px; color: var(--text); }
+  .tabbar { margin-top: auto; border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding: 12px 0 18px; font-size: 10px; color: var(--dim); }
+  .tabbar div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tabbar .on { color: var(--lime); font-weight: 700; }
+
+  .f-logo { font-size: 30px; line-height: 1; }
+  .f-h { font-size: 30px; line-height: 1.32; margin-top: 46px; }
+  .f-sub { font-size: 12.5px; color: var(--muted); margin-top: 18px; }
+  .grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 40px; }
+  .grid4 div { background: var(--surface); border-radius: 16px; padding: 16px 16px 18px; font-size: 13.5px; font-weight: 700; display: flex; flex-direction: column; gap: 14px; }
+  .kakao {
+    margin-top: auto; height: 52px; border-radius: 14px; background: var(--kakao); color: #191919;
+    display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14.5px; font-weight: 700;
+  }
+  .kakao em { font-style: normal; font-size: 11px; font-weight: 600; background: rgba(0,0,0,0.1); border-radius: 6px; padding: 2px 6px; }
+  .langs { display: flex; justify-content: center; gap: 16px; margin-top: 14px; font-size: 11px; color: var(--dim); }
+  .langs b { color: var(--text); }
+
+  footer { grid-column: 1 / -1; font-size: 12px; color: var(--dim); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  @media (max-width: 1100px) {
+    .wrap { grid-template-columns: minmax(0, 1fr); padding: 48px 32px; align-content: start; }
+    h1 { font-size: min(9vw, 84px); }
+    .phones { height: 700px; max-width: 460px; width: 100%; margin: 0 auto; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 36px 16px 28px; gap: 40px; }
+    .logo { font-size: 34px; }
+    h1 { margin-top: 40px; font-size: min(11.5vw, 52px); }
+    .sub { font-size: 17px; margin-top: 24px; }
+    .status { margin-top: 40px; padding-left: 18px; }
+    .status h2 { font-size: 34px; }
+    .phones { height: 680px; }
+    .phone.back { display: none; }
+    .phone.front { left: 50%; right: auto; transform: translateX(-50%); width: min(320px, 100%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot::after, .bar i { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section>
+    <div class="logo disp">ansim<span>.zip</span></div>
+    <h1 class="disp"><span>첫 계약,</span><br><span>혼자여도 괜찮아.</span></h1>
+    <p class="sub">곁에 물어볼 어른 없이 첫 임대차 계약을 하는 청년의 보증금을, 계약서를 쓰는 순간부터 입주까지 지키는 웹 서비스 <b>안심집</b></p>
+
+    <div class="status">
+      <span class="badge"><span class="dot"></span>COMING SOON</span>
+      <h2 class="disp">서비스 준비 중</h2>
+      <p>지금 열심히 만들고 있어요. 곧 이 주소에서 만나요.</p>
+      <div class="unzip" aria-hidden="true">
+        <div class="unzip-row"><code>ansim.zip</code><span>압축 푸는 중…</span></div>
+        <div class="bar"><i></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="phones" aria-hidden="true">
+    <div class="phone back">
+      <div class="p-head"><span>이문로 301호 · 전세 8,000만</span><span class="chip">쉬운 말</span></div>
+      <div class="p-dday"><small>잔금까지</small><div class="num disp">D-3</div></div>
+      <ul class="tl">
+        <li><span class="c done"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#121417" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><span class="done-t">계약 전 확인</span><span class="d">9.19</span></li>
+        <li><span class="c done"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#121417" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><span class="done-t">특약 3개 반영</span><span class="d">9.22</span></li>
+        <li><span class="c now"></span><span>잔금일</span><span class="d now">10.6</span></li>
+        <li class="card">입금 전 등기부 재확인</li>
+        <li><span class="c"></span><span>전입신고 · 확정일자<span class="note">효력은 다음 날 0시</span></span><span class="d">잔금 당일</span></li>
+        <li><span class="c"></span><span>보증보험 가입</span><span class="d">D-33</span></li>
+      </ul>
+      <div class="tabbar">
+        <div class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>타임라인</div>
+        <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h2"/></svg>특약</div>
+        <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>잔금일</div>
+        <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>내 정보</div>
+      </div>
+    </div>
+
+    <div class="phone front">
+      <div class="f-logo disp">ansim<span class="lime">.zip</span></div>
+      <div class="f-h disp">첫 계약,<br>혼자여도<br>괜찮아.</div>
+      <div class="f-sub">뭘 쓰고, 언제 하고, 뭐라고 말할지</div>
+      <div class="grid4">
+        <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9F76B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>계약 전 확인</div>
+        <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9F76B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h2"/></svg>방어 특약</div>
+        <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9F76B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>D-Day 알림</div>
+        <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9F76B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>잔금일 대응</div>
+      </div>
+      <div class="kakao"><svg width="18" height="18" viewBox="0 0 24 24" fill="#191919"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7L5.6 21l4.5-2.9c.6.1 1.2.1 1.9.1 5.5 0 10-3.6 10-8.2S17.5 3 12 3z"/></svg>카카오로 시작하기<em>준비 중</em></div>
+      <div class="langs"><b>한국어</b><span>EN</span><span>中文</span><span>VN</span></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 안심집 ansim.zip</span>
+    <span>ansimzip.kr</span>
+  </footer>
+</main>
+</body>
+</html>
