@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Gothic+A1:wght@800;900&display=swap">
+  <style>
+    body { margin: 0; font-family: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; color: #15202B; -webkit-font-smoothing: antialiased; }
+    a { color: #0E6F8F; } a:hover { color: #0B5870; }
+    .disp { font-family: 'Gothic A1', 'Apple SD Gothic Neo', system-ui, sans-serif; font-weight: 900; letter-spacing: -0.02em; }
+    .bx { position: absolute; box-sizing: border-box; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+    .t { font-size: 13px; font-weight: 700; line-height: 1.3; }
+    .c { font-size: 11px; color: #7C8794; line-height: 1.4; }
+    .app { background: #E6F1F5; border: 1.5px solid #0E6F8F; }
+    .app .c { color: #0B5870; }
+    .cloud { background: #FFFFFF; border: 1.5px solid #C9CFD6; }
+    .ext { background: #FFFFFF; border: 1.5px dashed #9AA5B1; }
+    .lbl { position: absolute; font-size: 11px; font-weight: 600; color: #7C8794; letter-spacing: 0.04em; }
+  </style>
+</helmet>
+<div style="width: 1240px; height: 780px; background: #F6F5F1; position: relative; overflow: hidden;">
+  <div style="position: absolute; left: 40px; top: 28px; display: flex; align-items: baseline; gap: 14px;">
+    <div class="disp" style="font-size: 22px;">안심집 시스템 아키텍처</div>
+    <div style="font-size: 12px; color: #7C8794;">대회 제공 클라우드(NCP) 배포 기준</div>
+  </div>
+
+  <svg style="position: absolute; left: 0; top: 0;" width="1240" height="780" viewBox="0 0 1240 780" fill="none">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7C8794"></path></marker>
+      <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0E6F8F"></path></marker>
+      <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#C8452B"></path></marker>
+    </defs>
+    <path d="M150 154V190" stroke="#7C8794" stroke-width="1.5" marker-end="url(#ah)"></path>
+    <path d="M150 254V290" stroke="#7C8794" stroke-width="1.5" marker-end="url(#ah)"></path>
+    <path d="M150 354V390" stroke="#7C8794" stroke-width="1.5" marker-end="url(#ah)"></path>
+    <path d="M260 422H330" stroke="#7C8794" stroke-width="1.5" marker-end="url(#ah)"></path>
+    <path d="M630 255L690 160" stroke="#0E6F8F" stroke-width="1.5" marker-end="url(#ahb)" marker-start="url(#ahb)"></path>
+    <path d="M630 285L690 240" stroke="#0E6F8F" stroke-width="1.5" marker-end="url(#ahb)" marker-start="url(#ahb)"></path>
+    <path d="M690 360L630 200" stroke="#7C8794" stroke-width="1.5" marker-end="url(#ah)"></path>
+    <path d="M790 415V395" stroke="#7C8794" stroke-width="1.5" marker-end="url(#ah)"></path>
+    <path d="M990 352L890 445" stroke="#7C8794" stroke-width="1.5" marker-end="url(#ah)"></path>
+    <path d="M490 480V590" stroke="#0E6F8F" stroke-width="1.5" marker-end="url(#ahb)" marker-start="url(#ahb)"></path>
+    <path d="M1115 590V400" stroke="#C8452B" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ahr)"></path>
+    <path d="M565 365V590" stroke="#0E6F8F" stroke-width="1.5" stroke-dasharray="2 3"></path>
+  </svg>
+
+  <div class="lbl" style="left: 40px; top: 70px;">개발 · 배포</div>
+  <div class="bx cloud" style="left: 40px; top: 90px; width: 220px; height: 64px;"><div class="t">GitHub 저장소</div><div class="c">브랜치 보호 · PR 리뷰 1명</div></div>
+  <div class="bx cloud" style="left: 40px; top: 190px; width: 220px; height: 64px;"><div class="t">GitHub Actions</div><div class="c">PR마다 빌드 · 테스트</div></div>
+  <div class="bx cloud" style="left: 40px; top: 290px; width: 220px; height: 64px;"><div class="t">Gradle 빌드 → Docker 이미지</div><div class="c">Java 21 · 멀티스테이지</div></div>
+  <div class="bx cloud" style="left: 40px; top: 390px; width: 220px; height: 64px;"><div class="t">Container Registry</div><div class="c">NCP · 서버가 pull 후 재기동</div></div>
+
+  <div style="position: absolute; left: 300px; top: 60px; width: 620px; height: 480px; border: 1.5px dashed #9AA5B1; border-radius: 16px; box-sizing: border-box;"></div>
+  <div class="lbl" style="left: 316px; top: 70px; color: #15202B;">네이버 클라우드 플랫폼 (대회 제공) · VPC</div>
+
+  <div style="position: absolute; left: 330px; top: 120px; width: 320px; height: 360px; background: #FFFFFF; border: 1.5px solid #C9CFD6; border-radius: 14px; box-sizing: border-box;"></div>
+  <div style="position: absolute; left: 350px; top: 134px; font-size: 13px; font-weight: 700;">Server 1대 · Docker Compose</div>
+  <div class="bx cloud" style="left: 350px; top: 170px; width: 280px; height: 50px; background: #F6F5F1;"><div class="t">nginx</div><div class="c">정적 파일 서빙 · /api 리버스 프록시</div></div>
+  <div class="bx app" style="left: 350px; top: 240px; width: 135px; height: 60px;"><div class="t">React SPA</div><div class="c">PWA · 서비스워커</div></div>
+  <div class="bx app" style="left: 500px; top: 240px; width: 130px; height: 60px;"><div class="t">Spring Boot</div><div class="c">Java 21 · REST</div></div>
+  <div class="bx cloud" style="left: 350px; top: 315px; width: 135px; height: 50px; background: #F6F5F1;"><div class="t">Redis</div><div class="c">토큰 · 캐시</div></div>
+  <div class="bx app" style="left: 500px; top: 315px; width: 130px; height: 58px; background: #15202B; border-color: #15202B;"><div class="t" style="color: #FFFFFF;">일정 배치</div><div class="c" style="color: #A6B0BC;">매일 08:00 D-Day 확인</div></div>
+  <div style="position: absolute; left: 350px; top: 392px; width: 280px; font-size: 11px; line-height: 1.5; color: #7C8794;">특약 룰 엔진 · 등기부 PDF 파서 · D-Day 계산(익일 0시 반영)은 모두 Spring 안의 도메인 모듈</div>
+
+  <div class="bx cloud" style="left: 690px; top: 120px; width: 200px; height: 65px;"><div class="t">Cloud DB for PostgreSQL</div><div class="c">계약 · 일정 · 특약 · 조회 이력</div></div>
+  <div class="bx cloud" style="left: 690px; top: 205px; width: 200px; height: 65px;"><div class="t">Object Storage</div><div class="c">등기부 PDF 임시 보관 · 7일 파기</div></div>
+  <div class="bx cloud" style="left: 690px; top: 330px; width: 200px; height: 65px;"><div class="t">Load Balancer</div><div class="c">TLS 종료 · HTTPS</div></div>
+  <div class="bx cloud" style="left: 690px; top: 415px; width: 200px; height: 65px;"><div class="t">Global DNS</div><div class="c">ansim.zip (도메인 등록 예정)</div></div>
+
+  <div class="bx app" style="left: 990px; top: 300px; width: 210px; height: 100px; justify-content: center;"><div class="t" style="font-size: 14px;">사용자 · 브라우저 PWA</div><div class="c">홈 화면 설치 · 웹 푸시 수신<br>맥 1 · 윈도우 2 · 안드로이드 · iOS</div></div>
+  <div class="lbl" style="left: 905px; top: 385px; color: #7C8794;">HTTPS</div>
+  <div class="lbl" style="left: 1125px; top: 480px; color: #C8452B;">D-Day 푸시 · 문자</div>
+
+  <div style="position: absolute; left: 300px; top: 590px; width: 900px; height: 150px; border: 1.5px dashed #9AA5B1; border-radius: 16px; box-sizing: border-box;"></div>
+  <div class="lbl" style="left: 316px; top: 600px; color: #15202B;">외부 연동</div>
+  <div class="bx ext" style="left: 320px; top: 630px; width: 165px; height: 90px;"><div class="t">카카오 로그인 · 간편 인증</div><div class="c">플랫폼 카탈로그 · 등기부 업로드 전 본인 확인</div></div>
+  <div class="bx ext" style="left: 495px; top: 630px; width: 165px; height: 90px;"><div class="t">LLM API</div><div class="c">ChatGPT · ETRI 언어분석 — 카톡 대화 일정 추출 · 특약 설명 · 다국어 · 카톡 문구</div></div>
+  <div class="bx ext" style="left: 670px; top: 630px; width: 165px; height: 90px;"><div class="t">공공데이터포털</div><div class="c">실거래가 · 도로명주소</div></div>
+  <div class="bx ext" style="left: 845px; top: 630px; width: 165px; height: 90px;"><div class="t">안심전세앱 · 등기소</div><div class="c">연계 안내 — 임대인 조회 · 등기부 열람 · 등기변동 알림</div></div>
+  <div class="bx ext" style="left: 1020px; top: 630px; width: 165px; height: 90px; border-color: #C8452B;"><div class="t" style="color: #C8452B;">FCM 웹 푸시 + 문자</div><div class="c">일정 배치가 호출 · iOS 미설치 브라우저는 문자로 보완</div></div>
+
+  <div style="position: absolute; left: 40px; top: 700px; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: #7C8794;">
+    <div style="display: flex; align-items: center; gap: 8px;"><div style="width: 14px; height: 10px; background: #E6F1F5; border: 1.5px solid #0E6F8F; border-radius: 3px;"></div>우리가 만드는 것</div>
+    <div style="display: flex; align-items: center; gap: 8px;"><div style="width: 14px; height: 10px; background: #FFFFFF; border: 1.5px solid #C9CFD6; border-radius: 3px;"></div>클라우드 · 인프라 자원</div>
+    <div style="display: flex; align-items: center; gap: 8px;"><div style="width: 14px; height: 10px; background: #FFFFFF; border: 1.5px dashed #9AA5B1; border-radius: 3px;"></div>외부 서비스 (API 또는 연계 안내)</div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

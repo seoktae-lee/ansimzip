@@ -1,0 +1,25 @@
+{
+  "pages": [
+    { "id": "page-b", "name": "화면 (방향 B · 다크)" },
+    { "id": "page-a", "name": "이전안 (방향 A · 라이트)" }
+  ],
+  "artboards": [
+    { "file": "Main.dc.html", "x": 0, "y": 0, "w": 390, "h": 844, "title": "1 시작", "page": "page-b" },
+    { "file": "Input.dc.html", "x": 480, "y": 0, "w": 390, "h": 844, "title": "2 계약 조건", "page": "page-b" },
+    { "file": "Timeline.dc.html", "x": 960, "y": 0, "w": 390, "h": 844, "title": "3 타임라인 (메인)", "page": "page-b" },
+    { "file": "Clauses.dc.html", "x": 1440, "y": 0, "w": 390, "h": 844, "title": "4 방어 특약", "page": "page-b" },
+    { "file": "Settlement.dc.html", "x": 1920, "y": 0, "w": 390, "h": 844, "title": "5 잔금일 대응", "page": "page-b" },
+    { "file": "Architecture.dc.html", "x": 0, "y": 1000, "w": 1240, "h": 780, "title": "시스템 아키텍처", "page": "page-b" },
+    { "file": "AStart.dc.html", "x": 0, "y": 0, "w": 390, "h": 844, "title": "A-1 시작", "page": "page-a" },
+    { "file": "AInput.dc.html", "x": 480, "y": 0, "w": 390, "h": 844, "title": "A-2 계약 정보 입력", "page": "page-a" },
+    { "file": "ATimeline.dc.html", "x": 960, "y": 0, "w": 390, "h": 844, "title": "A-3 타임라인", "page": "page-a" },
+    { "file": "AClauses.dc.html", "x": 1440, "y": 0, "w": 390, "h": 844, "title": "A-4 방어 특약", "page": "page-a" },
+    { "file": "ASettlement.dc.html", "x": 1920, "y": 0, "w": 390, "h": 844, "title": "A-5 잔금일 대응", "page": "page-a" }
+  ],
+  "annotations": [
+    { "id": "note-b", "x": 0, "y": -150, "w": 560, "page": "page-b", "text": "방향 B — 다크 바탕, 라임 포인트 하나, 큰 숫자. 화면당 제목 하나 + 한 줄 설명으로 글을 줄였다. 5장은 민준 시나리오(8,000만 원, 집주인 대출 1.2억) 하나로 이어진다.\n\n주의: 신청서를 종이로 출력하면 다크 화면은 잉크가 많이 든다. PDF 제출이면 문제 없음." },
+    { "id": "note-arch", "x": 0, "y": 1810, "w": 560, "page": "page-b", "text": "아키텍처 — 팀 그림에서 고친 것: 도메인(tovalley.site) 제거, 외부 연동 블록, 일정 배치 → FCM 화살표, Container Registry, DB는 PostgreSQL로 통일(저장소 기준). 로고는 상표라 넣지 않음." },
+    { "id": "note-a", "x": 0, "y": -120, "w": 480, "page": "page-a", "text": "이전안 A — 라이트 톤. 비교용으로 남겨 둠. B로 확정되면 이 페이지는 지워도 된다." }
+  ],
+  "launch": { "view": "canvas", "page": "page-b" }
+}

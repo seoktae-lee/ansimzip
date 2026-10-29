@@ -1,0 +1,40 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>안심집 UI 흐름</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+@page{size:A4 landscape;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Pretendard,-apple-system,sans-serif;background:#fff;color:#121417;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{width:297mm;height:210mm;padding:10mm 16mm 12mm;page-break-after:always;position:relative;overflow:hidden}
+.pg:last-child{page-break-after:auto}
+.disp{font-family:'Black Han Sans',Pretendard,sans-serif;font-weight:400}
+.cover{background:#121417;color:#fff;display:flex;flex-direction:column;justify-content:space-between}
+.cover .logo{font-size:30pt}.cover .logo span{color:#C9F76B}
+.cover h1{font-size:44pt;line-height:1.15}
+.cover .sub{font-size:14pt;color:#9AA0A6;margin-top:10mm;line-height:1.6}
+.cover .meta{font-size:10pt;color:#6B7178;display:flex;justify-content:space-between}
+.legend{display:flex;gap:6mm;margin-top:8mm;font-size:10pt;color:#9AA0A6}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #121417;padding-bottom:2mm;margin-bottom:4mm}
+.hd .sec{font-size:20pt}.hd .sec small{font-size:10pt;color:#6B7178;margin-left:8px;font-family:Pretendard}
+.hd .n{font-size:9pt;color:#6B7178}
+.grid{display:flex;gap:9mm}
+.it{flex:1;display:flex;flex-direction:column;align-items:center}
+.cap{width:100%;max-width:78mm}
+.it img{height:136mm;width:auto;border-radius:4mm;border:1px solid #E3E5E8;display:block;margin:0 auto}
+.cap{margin-top:4mm}
+.cap .t{font-size:11.5pt;font-weight:700;display:flex;align-items:center;gap:6px}
+.cap .t .no{font-family:'Black Han Sans';color:#121417;background:#C9F76B;border-radius:4px;padding:0 6px;font-size:10pt}
+.cap .t .tag{font-size:7.5pt;font-weight:600;padding:2px 6px;border-radius:4px;background:#EEF0F2;color:#6B7178}
+.cap .t .tag.new{background:#121417;color:#C9F76B}
+.cap .d{font-size:9pt;color:#4B5158;line-height:1.5;margin-top:2mm}
+.ft{position:absolute;left:16mm;right:16mm;bottom:6mm;font-size:8pt;color:#9AA0A6;display:flex;justify-content:space-between}
+.map{display:flex;gap:4mm;margin-top:8mm}
+.map div{flex:1;background:#1E2227;border-radius:4mm;padding:5mm;font-size:10pt;color:#fff}
+.map div b{display:block;color:#C9F76B;font-size:12pt;margin-bottom:2mm}
+.map div span{color:#9AA0A6;font-size:9pt;line-height:1.5}
+</style></head><body><div class="pg cover"><div><div class="logo disp">ansim<span>.zip</span></div>
+<h1 class="disp" style="margin-top:14mm">안심집 화면 흐름<br>15장</h1>
+<div class="sub">곁에 물어볼 어른 없이 첫 임대차 계약을 하는 사람의 보증금을<br>계약서를 쓰는 순간부터 입주까지 지키는 웹 서비스 — 시나리오 순서대로</div>
+<div class="map"><div><b>1–3 진입</b><span>온보딩 · 시작 · 계약 전 확인</span></div><div><b>4–6 입력</b><span>직접 입력 · 카톡 붙여넣기 · AI 추출 확인</span></div><div><b>7–9 타임라인·특약</b><span>D-Day · 확인 필요 상세 · 특약 3개</span></div><div><b>10–12 잔금일·알림</b><span>등기부 재확인 · 위반 판정 · 푸시</span></div><div><b>13–15 기반층</b><span>EN 특약 · EN 타임라인 · 내 정보</span></div></div>
+<div class="legend"><span><b style="background:#C9F76B"></b>라임 = 진행·행동</span><span><b style="background:#FFC85C"></b>노랑 = 확인 필요 (법정 기한과 어긋나는 안내, 판단은 사용자)</span><span><b style="background:#FF6B57"></b>빨강 = 특약 위반 (계약서 근거가 있는 사실, ③ 전용)</span></div></div>
+</div><div class="pg"><div class="hd"><div class="sec disp">진입<small>화면 1–3</small></div><div class="n">1 / 5</div></div><div class="grid"><div class="it"><img src="img/01.png"><div class="cap"><div class="t"><span class="no">1</span>온보딩 — 세 개의 틈<span class="tag new">v2 신규</span></div><div class="d">첫 실행 시 3장. 법이 만든 하루(익일 0시) · 제도가 만든 15일(체류지 변경신고) · 관계가 만든 공백. 서비스가 왜 있는지 30초 안에 설명</div></div></div><div class="it"><img src="img/02.png"><div class="cap"><div class="t"><span class="no">2</span>시작<span class="tag">v1</span></div><div class="d">네 기능 카드 + 카카오 로그인(플랫폼 간편 로그인). 하단에 언어 선택 KO·EN·中·VN</div></div></div><div class="it"><img src="img/03.png"><div class="cap"><div class="t"><span class="no">3</span>계약 전 확인 (② 안심전세앱 연계)<span class="tag new">v2 신규</span></div><div class="d">타임라인 1단계. 조회는 안심전세앱이 하고 결과(체납·대출·전세가율·명단)만 기록 → ④ 특약 선택에 반영</div></div></div></div></div><div class="pg"><div class="hd"><div class="sec disp">입력<small>화면 4–6 · 직접 입력 / 카톡 붙여넣기 / AI 추출 확인</small></div><div class="n">2 / 5</div></div><div class="grid"><div class="it"><img src="img/04.png"><div class="cap"><div class="t"><span class="no">4</span>계약 조건 직접 입력<span class="tag">v1</span></div><div class="d">주소 · 전세/월세 · 보증금 · 계약/잔금/입주일 · 집주인 대출 유무 → 타임라인 만들기</div></div></div><div class="it"><img src="img/05.png"><div class="cap"><div class="t"><span class="no">5</span>카톡 대화 붙여넣기 (⑧ 입력 방식 2)<span class="tag new">v2 신규</span></div><div class="d">중개사·집주인과 나눈 대화를 그대로 붙여넣기. 이름·전화번호 마스킹 후 LLM 전송, 원문 미저장 안내</div></div></div><div class="it"><img src="img/06.png"><div class="cap"><div class="t"><span class="no">6</span>AI 추출 결과 확인<span class="tag new">v2 신규</span></div><div class="d">일정 카드 3장(9.22 계약 · 9.23 계약금 · 10.6 잔금) + 노란색 '확인 필요' 카드. 사용자가 [확인]을 눌러야 저장</div></div></div></div></div><div class="pg"><div class="hd"><div class="sec disp">타임라인 · 특약<small>화면 7–9</small></div><div class="n">3 / 5</div></div><div class="grid"><div class="it"><img src="img/07.png"><div class="cap"><div class="t"><span class="no">7</span>나의 계약 타임라인 (메인)<span class="tag">v1</span></div><div class="d">잔금까지 D-3. 계약 전 확인 ✓ → 특약 3개 ✓ → 잔금일 → 전입신고·확정일자(효력 다음 날 0시) → 보증보험</div></div></div><div class="it"><img src="img/08.png"><div class="cap"><div class="t"><span class="no">8</span>확인 필요 상세 — 중개사 말 vs 법<span class="tag new">v2 신규</span></div><div class="d">'주말에 천천히'와 조문(전입 효력 익일 0시 / 근저당 당일)을 나란히. 판단은 사용자. ④가 만든 회신 문구 복사</div></div></div><div class="it"><img src="img/09.png"><div class="cap"><div class="t"><span class="no">9</span>방어 특약 3개 · 카톡 문구 (④)<span class="tag">v1</span></div><div class="d">룰 엔진이 고른 템플릿 + 쉬운 말 설명. 집주인 대출 있음 → 2번 필수. 카톡으로 보내기</div></div></div></div></div><div class="pg"><div class="hd"><div class="sec disp">잔금일 · 알림<small>화면 10–12</small></div><div class="n">4 / 5</div></div><div class="grid"><div class="it"><img src="img/10.png"><div class="cap"><div class="t"><span class="no">10</span>잔금일 아침 — 등기부 재확인 (③)<span class="tag new">v2 신규</span></div><div class="d">체크리스트(특약 반영 ✓ · 안심전세앱 알림 ✓ · 등기부 새로 열람) + PDF 업로드. 원본 7일 뒤 파기</div></div></div><div class="it"><img src="img/11.png"><div class="cap"><div class="t"><span class="no">11</span>잔금일 대응 — 특약 위반 판정 (③)<span class="tag">v1</span></div><div class="d">새 근저당 3,600만 발견 → 특약 1조 위반(붉은색은 여기만). 입금 보류 · 문구 복사 · 원본 보기 · 면책 고지</div></div></div><div class="it"><img src="img/12.png"><div class="cap"><div class="t"><span class="no">12</span>D-Day 푸시 · 문자 알림 (⑧)<span class="tag new">v2 신규</span></div><div class="d">잠금화면: D-Day 잔금일 08:00, D-1 전입신고 20:00. 푸시가 안 닿는 기기는 같은 내용을 문자로</div></div></div></div></div><div class="pg"><div class="hd"><div class="sec disp">기반층 — 쉬운 말 · 다국어<small>화면 13–15</small></div><div class="n">5 / 5</div></div><div class="grid"><div class="it"><img src="img/13.png"><div class="cap"><div class="t"><span class="no">13</span>특약 설명 EN 모드<span class="tag new">v2 신규</span></div><div class="d">설명만 영어, 특약 원문·카톡 문구는 한국어 고정(법적 효력). 언어 × 난이도 조합, 코드는 하나</div></div></div><div class="it"><img src="img/14.png"><div class="cap"><div class="t"><span class="no">14</span>타임라인 EN — 외국인<span class="tag new">v2 신규</span></div><div class="d">전입신고 대신 체류지 변경신고(출입국관리법 §36, 15일 이내) D-Day로 치환. 제도의 틈을 화면으로</div></div></div><div class="it"><img src="img/15.png"><div class="cap"><div class="t"><span class="no">15</span>내 정보<span class="tag new">v2 신규</span></div><div class="d">언어 · 쉬운 말/보통 · 외국인 토글 · 푸시/문자 · 저장하지 않는 것(등기부 원본·카톡 원문·실명) · 데이터 삭제</div></div></div></div></div></body></html>
