@@ -1,0 +1,66 @@
+# 배포 형태 그대로 로컬에서 띄워 보는 구성. 구성도의 "서버 1대 · Docker Compose: nginx · Spring · Redis".
+#   npm run prod:up      (= docker compose -f infra/docker-compose.prod.yml up -d --build)
+#   http://localhost  → nginx → React 정적 파일, /api → backend
+#
+# 실제 서버에서는 DB 를 대회 클라우드의 Cloud DB 로 바꾸고 (DB_URL 환경변수), postgres 서비스를 지운다.
+# 이미지는 GitHub Actions(docker-build.yml) 가 만든 것을 pull 해서 쓴다 — 서버에서 빌드하지 않는다.
+services:
+  frontend:
+    build: ../frontend
+    image: ${FRONTEND_IMAGE:-ansimzip-frontend:local}
+    container_name: ansimzip-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+  backend:
+    build: ../backend
+    image: ${BACKEND_IMAGE:-ansimzip-backend:local}
+    container_name: ansimzip-backend
+    environment:
+      DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/ansimzip}
+      DB_USERNAME: ${DB_USERNAME:-ansimzip}
+      DB_PASSWORD: ${DB_PASSWORD:-ansimzip}
+      REDIS_HOST: redis
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    container_name: ansimzip-redis-prod
+    volumes:
+      - redis-data:/data
+
+  # 로컬 확인용. 서버에서는 Cloud DB 를 쓰므로 이 서비스는 빼고 DB_URL 만 넣는다.
+  postgres:
+    image: postgres:16
+    container_name: ansimzip-postgres-prod
+    environment:
+      POSTGRES_DB: ansimzip
+      POSTGRES_USER: ansimzip
+      POSTGRES_PASSWORD: ansimzip
+      TZ: Asia/Seoul
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ansimzip -d ansimzip"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres-data:
+  redis-data:

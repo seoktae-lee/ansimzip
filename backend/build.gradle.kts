@@ -2,6 +2,7 @@ plugins {
 	java
 	id("org.springframework.boot") version "4.1.1"
 	id("io.spring.dependency-management") version "1.1.7"
+	id("com.diffplug.spotless") version "8.1.0"
 }
 
 group = "kr.ansimzip"
@@ -39,4 +40,21 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+// 코드 포맷 통일. 세 명(과 세 명의 AI)이 만든 코드가 공백·import 순서로 diff 나지 않게 한다.
+//   검사: ./gradlew spotlessCheck   적용: ./gradlew spotlessApply   (CI는 검사만)
+spotless {
+	java {
+		target("src/**/*.java")
+		googleJavaFormat().aosp()   // AOSP = 4칸 들여쓰기 (구글 기본은 2칸)
+		removeUnusedImports()
+		trimTrailingWhitespace()
+		endWithNewline()
+	}
+	kotlinGradle {
+		target("*.gradle.kts")
+		trimTrailingWhitespace()
+		endWithNewline()
+	}
 }
