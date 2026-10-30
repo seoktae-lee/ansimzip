@@ -1,0 +1,122 @@
+// 한국어 문구. 키 구조의 기준이라 다른 언어 파일은 이 파일과 같은 키를 쓴다.
+// 화면 글자는 코드에 직접 쓰지 않고 t("키") 로 가져온다 (API.md 10장). enum 값은 키 이름에 그대로 쓴다.
+const ko = {
+  app: {
+    name: "안심집",
+    schedule: "일정관리",
+    back: "뒤로",
+  },
+  tab: {
+    timeline: "타임라인",
+    easy: "쉬운 말",
+    me: "내 정보",
+  },
+  phase: {
+    BEFORE: "계약 전",
+    DURING: "계약 중",
+    AFTER: "계약 후",
+  },
+  step: {
+    position: "{{phase}} · {{order}}/{{total}}",
+  },
+  auth: {
+    sheetTitle: "로그인하면 일정이 저장돼요",
+    sheetDesc: "다른 기기에서도 이어서 보고, D-Day 알림을 받을 수 있어요.",
+    kakao: "카카오로 계속하기",
+    devLogin: "개발용 로그인",
+    later: "나중에 할게요",
+    note: "닉네임만 받아요. 실명·전화번호는 받지 않아요.",
+  },
+  checkResult: {
+    NO_ISSUE: "특이사항 없음",
+    NEEDS_CHECK: "확인 필요",
+    VIOLATION: "특약 위반",
+  },
+  taskStatus: {
+    TODO: "할 일",
+    DONE: "다 했어요",
+    SKIPPED: "나중에 할게요",
+  },
+  fieldError: {
+    REQUIRED: "꼭 입력해 주세요",
+    INVALID_FORMAT: "형식을 확인해 주세요",
+    OUT_OF_RANGE: "입력할 수 있는 범위를 벗어났어요",
+    TOO_LONG: "너무 길어요",
+  },
+  upload: {
+    title: "등기부 PDF 올리기",
+    hint: "인터넷등기소에서 열람한 PDF · 10MB 이하",
+    choose: "파일 고르기",
+    change: "다른 파일 고르기",
+    privacy: "PDF는 분석이 끝나면 바로 지워요",
+    notPdf: "PDF 파일만 올릴 수 있어요",
+    tooLarge: "10MB 이하 파일만 올릴 수 있어요",
+  },
+  registryNotice: {
+    checkOriginal: "등기부 원본을 직접 확인하세요",
+    notLegalAdvice: "법률 자문이 아니에요. 원본 확인 후 전문가와 상담하세요.",
+  },
+  loading: {
+    keepOpen: "화면을 닫아도 결과는 30분 동안 남아 있어요",
+    timedOut: "시간이 오래 걸려요. 잠시 후 다시 시도해 주세요.",
+  },
+  jobStep: {
+    ADDRESS: "주소 확인",
+    OWNERSHIP: "소유자 확인",
+    MORTGAGE: "근저당 확인",
+    RESTRICTION: "압류·가압류 확인",
+  },
+  link: {
+    open: "새 창에서 열기",
+    rtms: { title: "부동산거래관리시스템", desc: "주택 임대차 신고" },
+    khug: { title: "주택도시보증공사(HUG)", desc: "전세보증금 반환보증" },
+    hikorea: { title: "하이코리아", desc: "외국인 체류지 변경신고" },
+    gov24: { title: "정부24", desc: "전입신고 · 건축물대장" },
+    hometax: { title: "홈택스", desc: "국세 체납 확인" },
+    wetax: { title: "위택스", desc: "지방세 체납 확인" },
+    iros: { title: "인터넷등기소", desc: "등기부 열람" },
+    vworld: { title: "브이월드", desc: "부동산중개업 조회" },
+  },
+  task: {
+    REGISTRY_BEFORE_CONTRACT: { title: "등기부 올려서 주소·빚 확인" },
+    DEPOSIT_RATIO: { title: "보증금이 공시가격의 몇 %인지" },
+    DEFAULTER_LIST: { title: "집주인 이름 공개 명단 조회" },
+    LANDLORD_TAX: { title: "집주인 밀린 세금 확인" },
+    LANDLORD_IDENTITY: { title: "집주인 본인 확인" },
+    PROXY_CHECK: { title: "대리인 위임 확인" },
+    AGENT_LICENSE: { title: "중개사 등록·영업 확인" },
+    CONTRACT_LEDGER_MATCH: { title: "계약서·건축물대장 대조" },
+    STANDARD_CLAUSE: { title: "표준 특약 대조" },
+    MOVE_IN_REPORT: { title: "잔금 송금 후 전입신고" },
+    LEASE_REPORT: { title: "주택 임대차 신고" },
+    REGISTRY_AFTER_MOVE_IN: { title: "전입 다음 날 등기부 확인" },
+    DEPOSIT_GUARANTEE: { title: "반환보증 가입" },
+    RESIDENCE_CHANGE_REPORT: { title: "체류지 변경신고" },
+  },
+  eventType: {
+    CONTRACT: "계약하는 날",
+    DOWN_PAYMENT: "계약금",
+    INTERIM_PAYMENT: "중도금",
+    BALANCE: "잔금일",
+    MOVE_IN: "이사일",
+    MOVE_IN_REPORT: "전입신고",
+    BROKER_FEE: "중개보수",
+    LEASE_END: "계약 끝나는 날",
+    OTHER: "내 일정",
+  },
+  error: {
+    NETWORK: "인터넷 연결을 확인해 주세요",
+    EXTERNAL_API_FAILED: "기관 서버가 응답하지 않아요",
+    EXTERNAL_API_TIMEOUT: "기관 서버가 응답하지 않아요",
+    LLM_FAILED: "다시 시도해 주세요",
+    RATE_LIMITED: "잠시 후 다시 시도해 주세요",
+    INTERNAL_ERROR: "잠시 후 다시 시도해 주세요",
+    retry: "다시 시도",
+  },
+  placeholder: {
+    title: "{{name}} 화면",
+    desc: "아직 만들지 않은 화면이에요. 담당: {{owner}}",
+  },
+} as const;
+
+export default ko;

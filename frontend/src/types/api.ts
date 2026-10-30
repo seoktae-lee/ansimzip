@@ -1,0 +1,406 @@
+// docs/API.md 의 요청·응답 타입. 명세서가 바뀌면 이 파일을 같이 고친다.
+// 이름 규칙: <Name>Response / <Name>Request (API.md 10장). 금액은 원 단위 number, 날짜는 "2026-11-06" 문자열.
+
+// ---- 공통 값 (3·4장) ----
+
+export type Phase = "BEFORE" | "DURING" | "AFTER";
+export type HouseType = "VILLA" | "OFFICETEL" | "APARTMENT" | "HOUSE";
+export type LeaseType = "JEONSE" | "MONTHLY";
+export type Language = "ko" | "en" | "zh" | "vi" | "ja";
+
+/** "YYYY-MM-DD" */
+export type IsoDate = string;
+/** "2026-11-06T09:30:00+09:00" */
+export type IsoDateTime = string;
+/** "09:30" */
+export type IsoTime = string;
+
+/** 특이사항 없음(회색) · 확인 필요(amber) · 특약 위반(coral). SAFE · DANGER 는 없다 */
+export type CheckResult = "NO_ISSUE" | "NEEDS_CHECK" | "VIOLATION";
+export type TaskStatus = "TODO" | "DONE" | "SKIPPED";
+export type EventSource = "CONTRACT" | "USER" | "EXTRACTED";
+export type EventType =
+  | "CONTRACT"
+  | "DOWN_PAYMENT"
+  | "INTERIM_PAYMENT"
+  | "BALANCE"
+  | "MOVE_IN"
+  | "MOVE_IN_REPORT"
+  | "BROKER_FEE"
+  | "LEASE_END"
+  | "OTHER";
+export type RegistryCheckPurpose = "BEFORE_CONTRACT" | "AFTER_MOVE_IN";
+export type DefaulterMatch = "MATCHED" | "NOT_MATCHED" | "UNAVAILABLE";
+export type OwnerNameMatch = "MATCHED" | "NOT_MATCHED" | "NOT_PROVIDED" | "NO_REGISTRY";
+export type FlagCode = "LEGAL_DEADLINE_EXCEEDED" | "DATE_ORDER" | "PAST_DATE";
+export type Flag = { code: FlagCode };
+
+/** 5장 할 일 코드 */
+export type TaskCode =
+  | "REGISTRY_BEFORE_CONTRACT"
+  | "DEPOSIT_RATIO"
+  | "DEFAULTER_LIST"
+  | "LANDLORD_TAX"
+  | "LANDLORD_IDENTITY"
+  | "PROXY_CHECK"
+  | "AGENT_LICENSE"
+  | "CONTRACT_LEDGER_MATCH"
+  | "STANDARD_CLAUSE"
+  | "MOVE_IN_REPORT"
+  | "LEASE_REPORT"
+  | "REGISTRY_AFTER_MOVE_IN"
+  | "DEPOSIT_GUARANTEE"
+  | "RESIDENCE_CHANGE_REPORT";
+
+// ---- 실패 응답 (2-3, 11장) ----
+
+export type ErrorCode =
+  | "VALIDATION_FAILED"
+  | "TEXT_TOO_LONG"
+  | "REGISTRY_NOT_PDF"
+  | "FILE_TOO_LARGE"
+  | "AUTH_REQUIRED"
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "JOB_NOT_FOUND"
+  | "RATE_LIMITED"
+  | "EXTERNAL_API_FAILED"
+  | "EXTERNAL_API_TIMEOUT"
+  | "LLM_FAILED"
+  | "INTERNAL_ERROR";
+
+/** job `error.code` 로만 오는 코드 */
+export type JobErrorCode =
+  | "REGISTRY_NOT_REGISTRY"
+  | "REGISTRY_NO_TEXT"
+  | "REGISTRY_PARSE_FAILED"
+  | "EXTRACTION_FAILED"
+  | "CLAUSE_CHECK_FAILED";
+
+export type FieldErrorReason = "REQUIRED" | "INVALID_FORMAT" | "OUT_OF_RANGE" | "TOO_LONG";
+export type FieldErrorDto = { field: string; reason: FieldErrorReason };
+
+export type ProblemResponse = {
+  type: string;
+  title: string;
+  status: number;
+  detail: string;
+  instance: string;
+  code: ErrorCode;
+  errors: FieldErrorDto[];
+};
+
+// ---- job (2-4) ----
+
+export type JobType = "REGISTRY_CHECK" | "SCHEDULE_EXTRACTION" | "CLAUSE_CHECK";
+export type JobStatus = "PENDING" | "RUNNING" | "DONE" | "FAILED";
+export type JobStep = { code: string; status: JobStatus };
+
+export type JobAcceptedResponse = { jobId: string; status: JobStatus };
+
+export type JobResponse<R = unknown> = {
+  jobId: string;
+  type: JobType;
+  status: JobStatus;
+  steps: JobStep[];
+  resultId: number | null;
+  result: R | null;
+  error: { code: JobErrorCode } | null;
+};
+
+// ---- 로그인 · 내 정보 (8-1) ----
+
+export type MeResponse = {
+  id: number;
+  nickname: string;
+  isForeigner: boolean;
+  language: Language;
+  notificationEnabled: boolean;
+  onboardedAt: IsoDateTime | null;
+  createdAt: IsoDateTime;
+};
+
+export type DevLoginRequest = { nickname: string };
+
+/** 보낸 키만 바뀐다. null 은 허용 안 함 */
+export type UpdateMeRequest = Partial<
+  Pick<MeResponse, "nickname" | "isForeigner" | "language" | "notificationEnabled">
+>;
+
+// ---- 주소 검색 (8-2) ----
+
+export type AddressItem = {
+  roadAddress: string;
+  jibunAddress: string;
+  zipCode: string;
+  buildingName: string | null;
+  admCd: string;
+  sigunguCd: string;
+  bjdongCd: string;
+  isMountain: boolean;
+  mainNo: string;
+  subNo: string;
+  pnu: string | null;
+  lawdCd: string;
+  /** 도로명주소 "공동주택" 여부라 연립·다세대도 true. 아파트 판단은 houseType 으로 */
+  isApartment: boolean;
+};
+
+export type AddressSearchResponse = { totalCount: number; items: AddressItem[] };
+
+// ---- 내 계약 (8-3) ----
+
+export type ContractAddress = {
+  roadAddress: string;
+  jibunAddress: string;
+  dong: string | null;
+  ho: string | null;
+  admCd: string;
+  pnu: string | null;
+};
+
+export type ContractResponse = {
+  houseType: HouseType | null;
+  leaseType: LeaseType | null;
+  deposit: number | null;
+  monthlyRent: number | null;
+  address: ContractAddress | null;
+  contractDate: IsoDate | null;
+  downPaymentDate: IsoDate | null;
+  interimPaymentDate: IsoDate | null;
+  balanceDate: IsoDate | null;
+  moveInDate: IsoDate | null;
+  moveInReportDate: IsoDate | null;
+  brokerFeeDate: IsoDate | null;
+  leaseEndDate: IsoDate | null;
+  currentPhase: Phase;
+  updatedAt: IsoDateTime | null;
+};
+
+/** 보낸 키만 바뀌고 null 은 지운다. address 는 통째로 바뀐다 */
+export type UpdateContractRequest = Partial<Omit<ContractResponse, "currentPhase" | "updatedAt">>;
+
+// ---- 타임라인 (8-4) ----
+
+export type TimelineTask = {
+  taskCode: TaskCode;
+  order: number;
+  status: TaskStatus;
+  isApplicable: boolean;
+  dueDate: IsoDate | null;
+  /** dueDate − today. 3 → "D-3", 0 → "D-Day", -2 → "D+2" */
+  dDay: number | null;
+  /** 법정 기한 */
+  deadline: IsoDate | null;
+  /** 신고한 다음 날 0시. 전입신고 · 체류지 변경신고만 */
+  effectiveAt: IsoDateTime | null;
+  registryCheckId: number | null;
+};
+
+export type TimelineEvent = {
+  /** "CONTRACT:BALANCE" 또는 "EVENT:31" */
+  id: string;
+  eventType: EventType;
+  source: EventSource;
+  /** null 이면 eventType 으로 이름 표시 */
+  title: string | null;
+  date: IsoDate;
+  time: IsoTime | null;
+  dDay: number | null;
+  flag: Flag | null;
+};
+
+export type TimelineResponse = {
+  today: IsoDate;
+  currentPhase: Phase;
+  phase: Phase;
+  doneCount: number;
+  totalCount: number;
+  nextTask: { taskCode: TaskCode; phase: Phase; dDay: number | null } | null;
+  tasks: TimelineTask[];
+  events: TimelineEvent[];
+};
+
+export type UpdateTaskStatusRequest = { status: TaskStatus; doneDate?: IsoDate };
+export type TaskStatusResponse = { taskCode: TaskCode; status: TaskStatus; updatedAt: IsoDateTime };
+
+export type SyncTasksRequest = {
+  statuses: { taskCode: TaskCode; status: TaskStatus; updatedAt: IsoDateTime }[];
+};
+
+export type EventRequest = { title: string; date: IsoDate; time: IsoTime | null };
+export type EventResponse = TimelineEvent;
+
+// ---- 카톡 일정 추출 (8-5) ----
+
+export type ScheduleExtractionRequest = { text: string };
+
+export type ScheduleCandidate = {
+  tempId: string;
+  eventType: EventType;
+  title: string | null;
+  date: IsoDate;
+  time: IsoTime | null;
+  flag: Flag | null;
+};
+
+/** job result */
+export type ScheduleExtractionResult = { isEmpty: boolean; candidates: ScheduleCandidate[] };
+
+export type ScheduleConfirmRequest = { items: Omit<ScheduleCandidate, "flag">[] };
+
+// ---- 계약 중 외부 조회 (8-6) ----
+
+export type BusinessStatus = "ACTIVE" | "SUSPENDED" | "CLOSED" | "NOT_REGISTERED";
+export type BusinessStatusRequest = { businessNumber: string };
+export type BusinessStatusResponse = {
+  businessNumber: string;
+  status: BusinessStatus;
+  closedDate: IsoDate | null;
+  checkedAt: IsoDateTime;
+};
+
+export type BuildingLedgerResponse = {
+  buildingName: string | null;
+  mainPurpose: string | null;
+  detailPurpose: string | null;
+  approvalDate: IsoDate | null;
+  unit: { dong: string; ho: string; exclusiveArea: number; purpose: string } | null;
+  isUnitFound: boolean;
+};
+
+export type StandardClause = {
+  clauseCode: string;
+  order: number;
+  originalText: string;
+  source: string;
+};
+
+export type ClauseCheckRequest = { contractClauseText: string };
+export type ClauseCheckStatus = "INCLUDED" | "MISSING" | "UNCLEAR";
+/** job result */
+export type ClauseCheckResult = {
+  items: { clauseCode: string; status: ClauseCheckStatus }[];
+  requestMessage: string;
+};
+
+// ---- 등기부 (8-7) ----
+
+export type RestrictionType =
+  "SEIZURE" | "PROVISIONAL_SEIZURE" | "AUCTION" | "LEASEHOLD_REGISTRATION";
+
+export type RegistryMortgageItem = {
+  rankNo: string;
+  receiptDate: IsoDate;
+  receiptNo: string;
+  maxClaimAmount: number;
+  isNew: boolean;
+};
+
+export type RegistryRestrictionItem = {
+  type: RestrictionType;
+  rankNo: string;
+  receiptDate: IsoDate;
+  receiptNo: string;
+  isNew: boolean;
+};
+
+export type RegistryCheckResponse = {
+  id: number | null;
+  purpose: RegistryCheckPurpose;
+  issuedAt: IsoDateTime;
+  isStale: boolean;
+  pendingApplication: boolean;
+  base: { id: number; purpose: RegistryCheckPurpose; issuedAt: IsoDateTime } | null;
+  summary: { needsCheckCount: number; violationCount: number };
+  address: { result: CheckResult; isMatched: boolean };
+  ownership: {
+    result: CheckResult;
+    ownerNameMatch: OwnerNameMatch;
+    hasTrust: boolean;
+    isOwnerChanged: boolean | null;
+  };
+  mortgage: {
+    result: CheckResult;
+    count: number;
+    maxClaimTotal: number;
+    newCount: number;
+    items: RegistryMortgageItem[];
+  };
+  restriction: { result: CheckResult; newCount: number; items: RegistryRestrictionItem[] };
+  createdAt: IsoDateTime | null;
+};
+
+export type OwnerMatchRequest = { name: string };
+export type OwnerMatchResponse = {
+  ownerNameMatch: OwnerNameMatch;
+  registryCheckId: number | null;
+  issuedAt: IsoDateTime | null;
+};
+
+// ---- 상습 채무불이행자 명단 (8-8) ----
+
+export type DefaulterItem = {
+  name: string;
+  isCorporation: boolean;
+  age: number | null;
+  region: string | null;
+};
+
+export type DefaulterResponse = {
+  match: DefaulterMatch;
+  baseDate: IsoDate | null;
+  checkedAt: IsoDateTime;
+  items: DefaulterItem[];
+};
+
+// ---- 공시가격 · 실거래가 (8-9) ----
+
+export type OfficialPriceStatus = "FOUND" | "NOT_FOUND" | "NOT_APPLICABLE" | "UNAVAILABLE";
+
+export type HousingPriceQuery = {
+  houseType: Exclude<HouseType, "HOUSE">;
+  pnu: string;
+  lawdCd: string;
+  jibun: string;
+  dong: string;
+  ho: string;
+  deposit: number;
+  exclusiveArea?: number;
+};
+
+export type HousingPriceResponse = {
+  houseType: HouseType;
+  deposit: number;
+  officialPrice: number | null;
+  officialPriceStatus: OfficialPriceStatus;
+  baseYear: number | null;
+  depositRatio: number | null;
+  hugLimitRate: number;
+  hugLimit: number | null;
+  trades: {
+    from: string;
+    to: string;
+    items: { dealDate: IsoDate; floor: number; dealAmount: number; exclusiveArea: number }[];
+  };
+};
+
+// ---- 쉬운 말 (8-10) ----
+
+export type EasyTextMode = "INTERPRET" | "REPHRASE";
+export type EasyTextRequest = { mode: EasyTextMode; text: string };
+export type EasyTextResponse = { mode: EasyTextMode; result: string };
+
+// ---- 알림 · 시연 (8-11) ----
+
+export type PushSubscriptionRequest = { endpoint: string; keys: { p256dh: string; auth: string } };
+export type DemoClockRequest = { now: IsoDateTime };
+
+// ---- 개발용 ----
+
+export type HealthResponse = {
+  status: "UP" | "DOWN";
+  time: IsoDateTime;
+  database: "connected" | "unreachable";
+  migration: "applied" | "unknown";
+};

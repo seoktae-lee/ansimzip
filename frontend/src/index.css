@@ -25,6 +25,8 @@
   --color-amber: #ffc85c;
   --color-amber-tint: #2e2a1e;
   --color-coral: #ff6b57;
+  /* 타임라인 왼쪽 "내 일정"(계약 날짜 · 직접 추가 · 카톡에서) 표시 전용. 신호색이 아니다 */
+  --color-pink: #ff7ae0;
   /* 카카오 로그인 버튼 전용 (카카오 디자인 가이드 색) */
   --color-kakao: #fee500;
   --color-kakao-ink: #191919;
