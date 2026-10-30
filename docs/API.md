@@ -87,7 +87,7 @@
 ```
 
 - 화면은 **`code`로만 분기**한다. `title`·`detail`은 개발용(로그·디버깅).
-- 입력 검증 실패(`VALIDATION_FAILED`)는 `errors: [{ "field": "deposit", "reason": "REQUIRED" }]`. `reason`: `REQUIRED` `INVALID_FORMAT` `OUT_OF_RANGE` `TOO_LONG`. 화면은 이 `field` 칸을 빨간 테두리로.
+- 입력 검증 실패(`VALIDATION_FAILED`)는 `errors: [{ "field": "deposit", "reason": "REQUIRED" }]`. `reason`: `REQUIRED` `INVALID_FORMAT` `OUT_OF_RANGE` `TOO_LONG`. 화면은 이 `field` 칸을 테두리로 강조하고 아래에 안내 문구(`FieldError`)를 단다. **신호색(코랄·amber)은 쓰지 않는다** — 코랄은 특약 위반 전용이라 입력 오류에 쓰면 위반으로 오해한다(디자인시스템.md 1장).
 - 에러 코드 전체 목록은 **11장**.
 
 ### 2-4. 오래 걸리는 작업 (job) [확정]
@@ -882,7 +882,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 
 | code | HTTP | 언제 | 화면 |
 | --- | --- | --- | --- |
-| `VALIDATION_FAILED` | 400 | 입력 형식·필수 누락 | `errors[].field` 칸 빨간 테두리 + "모든 정보를 기입해 주세요" |
+| `VALIDATION_FAILED` | 400 | 입력 형식·필수 누락 | `errors[].field` 칸 테두리 강조 + 칸 아래 안내 문구(신호색 없음) |
 | `TEXT_TOO_LONG` | 400 | 카톡 3,000자 / 쉬운 말 200자 초과 | 글자 수 안내 |
 | `REGISTRY_NOT_PDF` | 400 | PDF 아님 | "PDF 파일만 올릴 수 있어요" |
 | `FILE_TOO_LARGE` | 413 | 10MB 초과 | |
@@ -930,3 +930,4 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 2026-10-29 | v1.0 | 첫 작성 (10/28 회의 + 동규형 계약 전·후 시안·API 자료 반영) |
 | 2026-10-30 | v1.0.1 | 4-2 예시를 지번 기준으로 바로잡음(이문로 107 → 이문동 270), 9장 `ANTHROPIC_MODEL` 추가 |
 | 2026-10-30 | v1.0.2 | 동규형 리뷰 반영: 오피스텔 공시가격은 공개 파일 DB 적재로 조회, HUG 보증 한도(`hugLimit`·126%) 삭제 |
+| 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
