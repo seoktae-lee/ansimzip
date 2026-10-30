@@ -204,11 +204,11 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 
 | 키 | 만드는 법 | 예 |
 | --- | --- | --- |
-| `admCd` | 도로명주소 `admCd` | `1123010800` |
-| `sigunguCd` / `bjdongCd` | `admCd` 앞 5 / 뒤 5 | `11230` / `10800` |
-| `mainNo` / `subNo` | `lnbrMnnm` / `lnbrSlno` | `107` / `0` |
+| `admCd` | 도로명주소 `admCd` | `1123011000` |
+| `sigunguCd` / `bjdongCd` | `admCd` 앞 5 / 뒤 5 | `11230` / `11000` |
+| `mainNo` / `subNo` | `lnbrMnnm` / `lnbrSlno` (**지번** 본번·부번, 문자열). 도로명 건물번호(`buldMnnm`)가 아님 | `"270"` / `"0"` |
 | `isMountain` | `mtYn == "1"` | `false` |
-| `pnu` | `admCd` + (산 `2` / 일반 `1`) + 본번 4자리 + 부번 4자리 | `1123010800101070000` |
+| `pnu` | `admCd` + (산 `2` / 일반 `1`) + 본번 4자리 + 부번 4자리 | `1123011000102700000` |
 | `lawdCd` (실거래 요청용) | `admCd` 앞 5 | `11230` |
 
 ---
@@ -853,7 +853,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 실거래가 | 국토부 연립다세대·오피스텔·아파트 매매 | 동규 | `DATA_GO_KR_API_KEY` | **키 확인 필요**: 공유 문서에는 브이월드 키가 적혀 있음. data.go.kr 활용신청 후 공용 키로 |
 | 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | 개발 중엔 `localhost`도 등록 필요 |
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 실제 호출 확인 필요 |
-| LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY` | |
+| LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
 | 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY` | |
@@ -933,3 +933,4 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 날짜 | 버전 | 내용 |
 | --- | --- | --- |
 | 2026-10-29 | v1.0 | 첫 작성 (10/28 회의 + 동규형 계약 전·후 시안·API 자료 반영) |
+| 2026-10-30 | v1.0.1 | 4-2 예시를 지번 기준으로 바로잡음(이문로 107 → 이문동 270), 9장 `ANTHROPIC_MODEL` 추가 |
