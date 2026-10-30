@@ -356,7 +356,8 @@ export type DefaulterResponse = {
 
 // ---- 공시가격 · 실거래가 (8-9) ----
 
-export type OfficialPriceStatus = "FOUND" | "NOT_FOUND" | "NOT_APPLICABLE" | "UNAVAILABLE";
+/** 오피스텔도 공개 파일 DB 적재로 조회한다 (API.md v1.0.2) */
+export type OfficialPriceStatus = "FOUND" | "NOT_FOUND" | "UNAVAILABLE";
 
 export type HousingPriceQuery = {
   houseType: Exclude<HouseType, "HOUSE">;
@@ -376,8 +377,6 @@ export type HousingPriceResponse = {
   officialPriceStatus: OfficialPriceStatus;
   baseYear: number | null;
   depositRatio: number | null;
-  hugLimitRate: number;
-  hugLimit: number | null;
   trades: {
     from: string;
     to: string;

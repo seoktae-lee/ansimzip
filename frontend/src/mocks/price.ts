@@ -8,8 +8,6 @@ export const housingPriceMock: HousingPriceResponse = {
   officialPriceStatus: "FOUND",
   baseYear: 2026,
   depositRatio: 87.0,
-  hugLimitRate: 126.0,
-  hugLimit: 289800000,
   trades: {
     from: "2025-11",
     to: "2026-10",
