@@ -9,7 +9,7 @@
 | 계약 전 목록 | 5개(전월세 전환율 포함) | **4개**. 전월세 전환율 화면 제외, 기획서엔 "추후 확장" | 법정 전환율은 기존 계약을 바꿀 때만 적용. 신규 계약 "적정 월세"로 쓰면 오안내 |
 | 공시가격 결과 | 실거래 평균가 | **평균가 삭제**, 같은 건물 거래 목록만 | 가격 추정 금지 규칙 |
 | 공시가격 결과 | 보증금 비율 없음 | **`depositRatio`(보증금 ÷ 공시가격 %) 맨 위에 추가** | 화면 제목이 묻는 값 |
-| 공시가격 · 오피스텔 | 공시가격 표시 | 오피스텔은 **공시가격 없음** 안내(`officialPrice: null`) | 오피스텔은 주택 공시가격 대상이 아님 |
+| 공시가격 · 오피스텔 | 공시가격 표시 | 오피스텔은 **공개 파일을 DB에 적재**해서 조회 | 오피스텔 공시가격은 API가 없고 파일로만 공개(매년 1월 1일 갱신) |
 | 주소 입력 (전 화면) | 카카오 지도 검색 | **도로명주소 API 하나로 통일** (`GET /addresses`) | 주소 필드가 갈라지지 않게. 키 승인 완료 |
 | 명단 조회 결과 | 미반환 채무액 표시 | **채무액 칸 삭제**. 같은 이름 여러 명이면 목록 | HUG 응답에 채무액 필드 없음 |
 | 등기부 입력 | 상세주소 직접 입력/검색 두 버전 | 주소 검색 + 동·호 입력 하나로. 이미 넣은 주소가 있으면 채워서 보여줌 | — |
@@ -56,7 +56,7 @@
 | 시각만 | `"09:30"` (LocalTime) |
 | 금액 | **원 단위 정수(Long)**. 화면 "만 원" ↔ 원 변환은 프론트 `src/lib/money.ts`의 `toWon` · `toManwon`에서만 |
 | 면적 | ㎡, 소수 둘째 자리까지 숫자. 평 → ㎡ 변환(× 3.3058)은 프론트에서 |
-| 비율 | % 숫자, 소수 첫째 자리. 예 `126.0` |
+| 비율 | % 숫자, 소수 첫째 자리. 예 `87.0` |
 | enum | `UPPER_SNAKE` 문자열. **화면 글자는 프론트 i18n이 고른다**(서버는 한국어 문구를 보내지 않음. 예외: 쉬운 말 결과, 외부 원문) |
 | 빈 값 | 키는 항상 보내고 값은 `null`. 빈 목록은 `[]` |
 | 성공 | 리소스를 그대로 반환(감싸는 `data` 없음). 목록은 배열 또는 `{ totalCount, items }`(페이지가 있을 때만) |
@@ -168,7 +168,6 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | 동 / 호 | `dong` / `ho` | 숫자만 문자열로 (`"101"`, `"1204"`). "동"·"호" 글자는 프론트가 붙임 |
 | 행정코드 · 필지번호 | `admCd`(10자리) · `pnu`(19자리) | 4-2 |
 | 공시가격 / 보증금 비율 | `officialPrice` / `depositRatio` | |
-| HUG 보증 한도 | `hugLimit` | 공시가격 × 126% |
 | 실거래 | `trade` | 매매 실거래 |
 | 등기부 확인 1회 | `registryCheck` | |
 | 열람 일시 | `issuedAt` | 등기부를 뗀 시각 |
@@ -263,7 +262,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | V3 | `contract` | 석태 | 사용자당 1건(시연 범위) |
 | V4 | `timeline_event`, `task_status` | 석태 | |
 | V5 | `registry_check`, `registry_entry` | 동규 | 원본·실명 없음 |
-| V6 | (동규 예비) | 동규 | |
+| V6 | `officetel_price` (오피스텔 공시가격 적재) | 동규 | 매년 1월 1일 파일 갱신 |
 | V7 | `push_subscription` | 석태 | |
 | V8~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
@@ -789,8 +788,6 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
   "officialPriceStatus": "FOUND",
   "baseYear": 2026,
   "depositRatio": 87.0,
-  "hugLimitRate": 126.0,
-  "hugLimit": 289800000,
   "trades": {
     "from": "2025-11",
     "to": "2026-10",
@@ -802,10 +799,9 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 ```
 | 필드 | 규칙 |
 | --- | --- |
-| `officialPriceStatus` | `FOUND` · `NOT_FOUND`(해당 호 없음) · `NOT_APPLICABLE`(오피스텔) · `UNAVAILABLE`(브이월드 장애) |
-| `officialPrice` | 브이월드 `pblntfPc`. 연도 없이 조회해서 가장 최근 `stdrYear` 값 |
+| `officialPriceStatus` | `FOUND` · `NOT_FOUND`(해당 호 없음) · `UNAVAILABLE`(브이월드 장애) |
+| `officialPrice` | 빌라·아파트: 브이월드 `pblntfPc`, 연도 없이 조회해서 가장 최근 `stdrYear` 값. 오피스텔: 매년 1월 1일 공개 파일을 DB에 적재한 값 (테이블·마이그레이션은 동규 V6) |
 | `depositRatio` | `deposit ÷ officialPrice × 100`, 소수 첫째 자리 반올림. 공시가격 없으면 `null` |
-| `hugLimit` | `officialPrice × 1.26` 내림 (126% 기준은 구현 전 HUG 기준 원문 확인) |
 | `trades.items` | 최근 12개월, **같은 건물**(지번 일치)만, 해제 거래(`cdealType == "O"`) 제외, 최신순. `dealAmount`는 `"36,900"`(만 원) → 원으로 |
 | 평균 | **보내지 않는다** |
 
@@ -904,7 +900,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | job `REGISTRY_PARSE_FAILED` | — | 읽기 실패 | 원본 직접 확인 안내 |
 | job `EXTRACTION_FAILED` · `CLAUSE_CHECK_FAILED` | — | LLM 실패 | 다시 시도 |
 
-명단 장애(`UNAVAILABLE`)·공시가격 없음(`NOT_FOUND`·`NOT_APPLICABLE`)·일정 못 찾음(`isEmpty`)은 **에러가 아니라 200 응답의 상태값**이다. 화면에서 다른 상태로 그린다.
+명단 장애(`UNAVAILABLE`)·공시가격 없음(`NOT_FOUND`)·일정 못 찾음(`isEmpty`)은 **에러가 아니라 200 응답의 상태값**이다. 화면에서 다른 상태로 그린다.
 
 ---
 
@@ -925,7 +921,6 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 빌라(집합건물) 등기부 샘플로 파싱 규칙 확인 | 석태 샘플 → 동규 | 11/2 |
 | 국세청·건축HUB 응답 필드 | 석태 | 11/1 |
 | 법정 기한 일수(14·30·15일) 법령 원문 확인 | 석태 | 11/2 |
-| HUG 보증 126% 기준 원문 확인 | 동규 | 11/2 |
 | 표준계약서 특약 원문 JSON | 석태 | 11/5 |
 
 ## 변경 이력
@@ -934,3 +929,4 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | --- | --- | --- |
 | 2026-10-29 | v1.0 | 첫 작성 (10/28 회의 + 동규형 계약 전·후 시안·API 자료 반영) |
 | 2026-10-30 | v1.0.1 | 4-2 예시를 지번 기준으로 바로잡음(이문로 107 → 이문동 270), 9장 `ANTHROPIC_MODEL` 추가 |
+| 2026-10-30 | v1.0.2 | 동규형 리뷰 반영: 오피스텔 공시가격은 공개 파일 DB 적재로 조회, HUG 보증 한도(`hugLimit`·126%) 삭제 |
