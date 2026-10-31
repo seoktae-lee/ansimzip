@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { StepHeader } from "@/components/app/StepHeader";
 import { BottomCTA } from "@/components/app/BottomCTA";
 import { ActionButton } from "@/components/app/ActionButton";
+import { SchedulePaste } from "./SchedulePaste";
 import { cn } from "@/lib/utils";
 import {
   DATE_FIELDS,
@@ -14,7 +15,14 @@ import {
 } from "./manualModel";
 
 export type ScheduleAccess = "guest" | "member" | "loading" | "error";
+export type ScheduleMode = "manual" | "auto";
 type Props = {
+  initialMode?: ScheduleMode;
+  mode?: ScheduleMode;
+  onModeChange?: (mode: ScheduleMode) => void;
+  pasteAccess?: ScheduleAccess;
+  onPasteRetry?: () => void;
+  onPreviewCheck?: () => Promise<void>;
   initialDraft?: ManualScheduleDraft;
   access: ScheduleAccess;
   onBack: () => void;
@@ -24,14 +32,28 @@ type Props = {
 };
 const INPUT =
   "bg-surface-2 text-body text-fg focus-visible:ring-lime mt-2 min-h-14 min-w-0 w-full rounded-md px-3 py-2 focus-visible:ring-2 disabled:opacity-40";
-export function ManualSchedule({ initialDraft, access, onBack, onLogin, onRetry, onSave }: Props) {
+export function ManualSchedule({
+  initialDraft,
+  access,
+  onBack,
+  onLogin,
+  onRetry,
+  onSave,
+  initialMode = "manual",
+  mode: controlledMode,
+  onModeChange,
+  pasteAccess = access,
+  onPasteRetry = onRetry,
+  onPreviewCheck,
+}: Props) {
   const { t } = useTranslation();
   const prefix = useId();
   const sequence = useRef(initialDraft?.extras.length ?? 0);
   const busy = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const [draft, setDraft] = useState(initialDraft ?? emptySchedule);
-  const [mode, setMode] = useState<"manual" | "auto">("manual");
+  const [localMode, setMode] = useState<ScheduleMode>(initialMode);
+  const mode = controlledMode ?? localMode;
   const [errors, setErrors] = useState<ScheduleErrors>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -127,7 +149,10 @@ export function ManualSchedule({ initialDraft, access, onBack, onLogin, onRetry,
               type="button"
               aria-pressed={mode === value}
               disabled={saving}
-              onClick={() => setMode(value)}
+              onClick={() => {
+                setMode(value);
+                onModeChange?.(value);
+              }}
               className={cn(
                 "text-label focus-visible:ring-lime min-h-11 rounded-full font-semibold focus-visible:ring-2",
                 mode === value ? "bg-lime text-ink" : "text-fg-muted",
@@ -264,11 +289,16 @@ export function ManualSchedule({ initialDraft, access, onBack, onLogin, onRetry,
             </p>
           )}
         </div>
-        <div hidden={mode !== "auto"} className="mt-6 space-y-4">
-          <h1 className="font-display text-title">{t("scheduleManual.autoTitle")}</h1>
-          <p className="text-body text-fg-muted">{t("scheduleManual.autoPending")}</p>
-        </div>
       </div>
+      {mode === "auto" && (
+        <SchedulePaste
+          key={pasteAccess}
+          access={pasteAccess}
+          onLogin={onLogin}
+          onRetry={onPasteRetry}
+          onPreviewCheck={onPreviewCheck}
+        />
+      )}
       {mode === "manual" && (
         <BottomCTA
           primary={{
