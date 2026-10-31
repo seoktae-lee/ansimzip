@@ -80,6 +80,10 @@ class ManualScheduleStorageTest {
         assertEquals(0, service.get(b).revision());
         service.put(b, request(0, "2026-11-11", null, List.of(extra("row", "다른 사용자"))));
         assertEquals("이사", service.get(a).extras().getFirst().title());
+        var revised =
+                service.put(
+                        a, request(1, "2026-11-10", "2026-11-22", List.of(extra("row", "이사 수정"))));
+        assertEquals(saved.events().getLast().id(), revised.events().getLast().id());
     }
 
     @Test

@@ -60,4 +60,21 @@ public class TimelineEvent {
                 };
         return value;
     }
+
+    public String clientIdentity() {
+        return clientKey == null ? "server:" + id : clientKey;
+    }
+
+    public Kind editKind() {
+        return kind == null ? Kind.CUSTOM : kind;
+    }
+
+    public void replaceFrom(TimelineEvent next) {
+        kind = next.kind;
+        eventType = next.eventType;
+        title = next.title;
+        date = next.date;
+        time = next.time;
+        sortOrder = next.sortOrder;
+    }
 }

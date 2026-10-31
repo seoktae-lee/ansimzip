@@ -96,10 +96,23 @@ public class ManualScheduleService {
                 OffsetDateTime.now(clock.withZone(ClockConfig.SEOUL))
                         .truncatedTo(ChronoUnit.MICROS));
         contracts.saveAndFlush(contract);
-        events.deleteUserEvents(userId);
+        Map<String, TimelineEvent> previous = new HashMap<>();
+        for (TimelineEvent existing :
+                events.findByUserIdAndSourceOrderBySortOrderAscIdAsc(userId, "USER"))
+            previous.put(existing.clientIdentity(), existing);
+        List<TimelineEvent> merged = new ArrayList<>();
+        for (TimelineEvent next : replacement) {
+            TimelineEvent existing = previous.remove(next.getClientKey());
+            if (existing == null) merged.add(next);
+            else {
+                existing.replaceFrom(next);
+                merged.add(existing);
+            }
+        }
+        events.deleteAll(previous.values());
         events.flush();
-        events.saveAllAndFlush(replacement);
-        return response(contract, replacement);
+        events.saveAllAndFlush(merged);
+        return response(contract, merged);
     }
 
     private void lock(long userId) {
@@ -158,8 +171,8 @@ public class ManualScheduleService {
                     today);
             rows.add(
                     new ManualScheduleRequest.Extra(
-                            extra.getClientKey(),
-                            extra.getKind(),
+                            extra.clientIdentity(),
+                            extra.editKind(),
                             extra.getTitle(),
                             string(extra.getDate()),
                             timeString(extra.getTime())));

@@ -19,6 +19,8 @@ import {
 export type ScheduleAccess = "guest" | "member" | "loading" | "error";
 export type ScheduleMode = "manual" | "auto";
 type Props = {
+  saveNote?: string;
+  saveErrorText?: string;
   initialMode?: ScheduleMode;
   mode?: ScheduleMode;
   onModeChange?: (mode: ScheduleMode) => void;
@@ -36,6 +38,8 @@ const INPUT =
   "bg-surface-2 text-body text-fg focus-visible:ring-lime mt-2 min-h-14 min-w-0 w-full rounded-md px-3 py-2 focus-visible:ring-2 disabled:opacity-40";
 export function ManualSchedule({
   initialDraft,
+  saveNote,
+  saveErrorText,
   access,
   onBack,
   onLogin,
@@ -270,7 +274,7 @@ export function ManualSchedule({
           </form>
           {saveError && (
             <p role="alert" className="text-label bg-surface mt-4 rounded-md p-4">
-              {t("scheduleManual.saveError")}
+              {saveErrorText ?? t("scheduleManual.saveError")}
             </p>
           )}
         </div>
@@ -311,11 +315,12 @@ export function ManualSchedule({
             disabled: access !== "guest" && (!canEdit || !onSave),
           }}
           note={
-            access === "guest"
+            saveNote ??
+            (access === "guest"
               ? t("scheduleManual.loginNote")
               : !onSave
                 ? t("scheduleManual.pending")
-                : t("scheduleManual.previewNote")
+                : t("scheduleManual.previewNote"))
           }
         />
       )}
