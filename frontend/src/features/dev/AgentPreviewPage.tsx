@@ -74,7 +74,7 @@ export default function AgentPreviewPage() {
         initialError={state === "error"}
         lookup={({ businessNumber }) => lookupBusinessPreview(businessNumber, STATUSES[state])}
         onBack={() => navigate(`/timeline/preview?state=agentReady&${previous}`)}
-        onNext={() => navigate("/tasks/CONTRACT_LEDGER_MATCH")}
+        onNext={() => navigate("/dev/ledger?state=idle")}
         onDone={() => navigate(`/timeline/preview?state=agentDone&${previous}`)}
         onSkip={() => navigate(`/timeline/preview?state=agentSkipped&${previous}`)}
       />

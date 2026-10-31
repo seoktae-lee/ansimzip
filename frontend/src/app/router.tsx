@@ -10,6 +10,26 @@ import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
+        path: "/dev/ledger",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/LedgerInputPreviewFlow")).default,
+        }),
+        children: [
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import("@/features/tasks/ContractLedgerInputPage")).default,
+            }),
+          },
+          {
+            path: "compare",
+            lazy: async () => ({
+              Component: (await import("@/features/dev/LedgerDraftInspector")).default,
+            }),
+          },
+        ],
+      },
+      {
         path: "/dev/agent",
         lazy: async () => ({
           Component: (await import("@/features/dev/AgentPreviewPage")).default,
@@ -72,6 +92,26 @@ export const router = createBrowserRouter([
             lazy: async () => ({
               Component: (await import("@/features/tasks/AgentLicensePage")).default,
             }),
+          },
+          {
+            path: "/tasks/CONTRACT_LEDGER_MATCH",
+            lazy: async () => ({
+              Component: (await import("@/features/tasks/ContractLedgerFlow")).default,
+            }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import("@/features/tasks/ContractLedgerInputPage")).default,
+                }),
+              },
+              {
+                path: "compare",
+                lazy: async () => ({
+                  Component: (await import("@/features/tasks/ContractLedgerComparePage")).default,
+                }),
+              },
+            ],
           },
           {
             path: "/tasks/:taskCode",

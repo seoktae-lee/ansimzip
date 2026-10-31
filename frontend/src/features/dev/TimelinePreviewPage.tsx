@@ -83,7 +83,9 @@ export default function TimelinePreviewPage() {
                 ? `/dev/proxy?state=ready&identityStatus=${data.tasks[0].status}`
                 : task.taskCode === "AGENT_LICENSE"
                   ? `/dev/agent?state=idle&identityStatus=${data.tasks[0].status}&proxyStatus=${data.tasks[1].status}`
-                  : `/tasks/${task.taskCode}`
+                  : task.taskCode === "CONTRACT_LEDGER_MATCH"
+                    ? "/dev/ledger?state=idle"
+                    : `/tasks/${task.taskCode}`
           }
           onAfter={() => navigate("/timeline?phase=AFTER")}
         />
