@@ -2,6 +2,12 @@ spring:
   application:
     name: ansimzip
 
+  # 프로필: 내 컴퓨터는 local(기본), 서버는 SPRING_PROFILES_ACTIVE=prod, 시연 서버는 prod,demo
+  #   local — POST /auth/dev-login 열림, 세션 쿠키 Secure 끔(http://localhost)
+  #   demo  — PUT /demo/clock 으로 서버 날짜를 옮길 수 있음
+  profiles:
+    default: local
+
   # 값은 환경변수로 주입하고, 없으면 로컬 Docker(infra/docker-compose.yml) 기본값을 쓴다.
   # 그래서 로컬에서는 .env 없이도 돈다. 서버에서는 반드시 환경변수로 넣는다.
   datasource:
@@ -32,8 +38,41 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
+  # 로그인 세션은 Redis 에 둔다 (API.md 2-2). 서버를 다시 띄워도 로그인이 풀리지 않게
+  session:
+    redis:
+      namespace: ansimzip:session
+
+  jackson:
+    time-zone: Asia/Seoul
+
+  # 등기부 PDF 10MB 제한 (API.md 8-7). 넘으면 413 FILE_TOO_LARGE
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
 server:
   port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      timeout: 30d
+      cookie:
+        name: SESSION
+        http-only: true
+        secure: true
+        same-site: lax
+        max-age: 30d
+
+# 우리 서비스 설정. 키 값은 환경변수로만 넣는다 (.env.example 에 이름만)
+ansimzip:
+  juso:
+    api-key: ${JUSO_API_KEY:}           # 비면 가짜 주소 검색
+  llm:
+    api-key: ${ANTHROPIC_API_KEY:}      # 비면 가짜 LLM
+    model: ${ANTHROPIC_MODEL:claude-opus-5-5}
+  rate-limit:
+    llm-per-hour: 30
 
 management:
   endpoints:
