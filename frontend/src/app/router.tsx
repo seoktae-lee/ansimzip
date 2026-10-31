@@ -4,9 +4,16 @@ import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import { AppShell, DetailLayout, TabLayout } from "./AppShell";
 import { Placeholder } from "./Placeholder";
 import TimelinePage from "@/features/timeline/TimelinePage";
+import LandlordIdentityPage from "@/features/tasks/LandlordIdentityPage";
 
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
+      {
+        path: "/dev/identity",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/IdentityPreviewPage")).default,
+        }),
+      },
       {
         path: "/dev/health",
         lazy: async () => ({ Component: (await import("@/features/dev/HealthPage")).default }),
@@ -45,6 +52,7 @@ export const router = createBrowserRouter([
         element: <DetailLayout />,
         children: [
           { path: "/onboarding", element: <Placeholder name="온보딩" owner="동규" /> },
+          { path: "/tasks/LANDLORD_IDENTITY", element: <LandlordIdentityPage /> },
           {
             path: "/tasks/:taskCode",
             element: <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />,

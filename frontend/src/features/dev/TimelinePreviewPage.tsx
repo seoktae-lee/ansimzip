@@ -5,6 +5,8 @@ import { createDuringPreview } from "@/mocks/timeline-during";
 
 const STATES = {
   empty: "1 · 날짜 미정",
+  identityDone: "집주인 확인 완료",
+  identitySkipped: "집주인 확인 나중에",
   progress: "7 · 2개 완료",
   complete: "7-1 · 모두 완료",
   skipped: "나중에 할 일 남음",
@@ -15,7 +17,11 @@ export default function TimelinePreviewPage() {
   const navigate = useNavigate();
   const requested = params.get("state");
   const state =
-    requested === "progress" || requested === "complete" || requested === "skipped"
+    requested === "progress" ||
+    requested === "complete" ||
+    requested === "skipped" ||
+    requested === "identityDone" ||
+    requested === "identitySkipped"
       ? requested
       : "empty";
 
@@ -46,6 +52,11 @@ export default function TimelinePreviewPage() {
         </aside>
         <DuringTimeline
           data={createDuringPreview(state)}
+          taskHref={(task) =>
+            task.taskCode === "LANDLORD_IDENTITY"
+              ? "/dev/identity?state=ready"
+              : `/tasks/${task.taskCode}`
+          }
           onAfter={() => navigate("/timeline?phase=AFTER")}
         />
       </div>

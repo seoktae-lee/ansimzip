@@ -1,7 +1,9 @@
 import { createEmptyDuringTimeline, type DuringTimelineData } from "@/features/timeline/model";
 
 /** 석태 담당 PDF 1·7·7-1을 확인하는 개발 전용 데이터. 실제 타임라인에서는 불러오지 않는다. */
-export function createDuringPreview(state: "empty" | "progress" | "complete" | "skipped") {
+export function createDuringPreview(
+  state: "empty" | "progress" | "complete" | "skipped" | "identityDone" | "identitySkipped",
+) {
   const data = createEmptyDuringTimeline();
   if (state === "empty") return data;
 
@@ -13,7 +15,18 @@ export function createDuringPreview(state: "empty" | "progress" | "complete" | "
       ...task,
       dueDate: "2026-10-20",
       dDay: 0,
-      status: complete || index < 2 ? "DONE" : state === "skipped" ? "SKIPPED" : "TODO",
+      status:
+        state === "identityDone" || state === "identitySkipped"
+          ? index === 0
+            ? state === "identityDone"
+              ? "DONE"
+              : "SKIPPED"
+            : "TODO"
+          : complete || index < 2
+            ? "DONE"
+            : state === "skipped"
+              ? "SKIPPED"
+              : "TODO",
     })),
     events: [
       {

@@ -13,10 +13,14 @@ import {
   type TimelineBoundary,
 } from "./model";
 
-type Props = { data: DuringTimelineData; onAfter: () => void };
+type Props = {
+  data: DuringTimelineData;
+  onAfter: () => void;
+  taskHref?: (task: TimelineTask) => string;
+};
 
 /** 석태 담당 시안 1·7·7-1: 왼쪽 내 일정, 가운데 진행 선, 오른쪽 할 일. */
-export function DuringTimeline({ data, onAfter }: Props) {
+export function DuringTimeline({ data, onAfter, taskHref }: Props) {
   const { t, i18n } = useTranslation();
   const progress = getDuringProgress(data.tasks);
   const eventGroups = groupTimelineEvents(data.events);
@@ -149,7 +153,7 @@ export function DuringTimeline({ data, onAfter }: Props) {
                     {task.status === "DONE" && <Check className="size-4" strokeWidth={3} />}
                   </span>
                   <Link
-                    to={`/tasks/${task.taskCode}`}
+                    to={taskHref?.(task) ?? `/tasks/${task.taskCode}`}
                     aria-current={current ? "step" : undefined}
                     aria-label={`${t(`task.${task.taskCode}.title`)} · ${t(`taskStatus.${task.status}`)}`}
                     className={cn(
