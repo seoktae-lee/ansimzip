@@ -154,7 +154,7 @@ ansimzip/
 ## 협업 규칙
 
 > 자세한 절차(이슈 → 브랜치 → PR → 리뷰 → 머지, 충돌 해결, 자주 쓰는 명령)는 **[docs/협업가이드.md](docs/협업가이드.md)** 를 보세요.
-> AI 도구가 읽는 프로젝트 규칙은 [CLAUDE.md](CLAUDE.md) 에 있습니다.
+> AI 도구가 읽는 프로젝트 규칙은 [AGENTS.md](AGENTS.md) 에 있습니다. (Claude Code 는 `CLAUDE.md` 가 이 파일을 불러옵니다)
 
 ### 브랜치
 
