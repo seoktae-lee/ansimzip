@@ -892,7 +892,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 건축물대장 | 건축HUB (data.go.kr 15134735) | 석태 | `DATA_GO_KR_API_KEY` | 승인 |
 | 실거래가 | 국토부 연립다세대·오피스텔·아파트 매매 | 동규 | `DATA_GO_KR_API_KEY` | 호출 확인 (2026-10-31) |
 | 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | `localhost` 호출 확인 (2026-10-31). 키가 도메인별이라 배포 환경엔 배포용 키를 넣는다 |
-| 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31) |
+| 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). **현재 키는 일반 유형**이라 Redis 저장 전에 서버구축 승인 필요 |
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
@@ -959,6 +959,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 
 | 항목 | 누가 | 언제까지 |
 | --- | --- | --- |
+| HUG 키 서버구축 유형 승인 (현재 일반) | 동규 | 명단 캐시 구현 전 |
 | 빌라(집합건물) 등기부 샘플로 파싱 규칙 확인 | 석태 샘플 → 동규 | 11/2 |
 | 국세청·건축HUB 응답 필드 | 석태 | 11/1 |
 | 법정 기한 일수(14·30·15일) 법령 원문 확인 | 석태 | 11/2 |
