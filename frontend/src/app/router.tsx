@@ -10,12 +10,6 @@ import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
-        path: "/dev/schedule-auto",
-        lazy: async () => ({
-          Component: (await import("@/features/dev/ScheduleAutoPreviewPage")).default,
-        }),
-      },
-      {
         path: "/dev/clauses",
         lazy: async () => ({
           Component: (await import("@/features/dev/ClausesPreviewPage")).default,
@@ -173,6 +167,12 @@ export const router = createBrowserRouter([
                       path: "/dev/schedule",
                       lazy: async () => ({
                         Component: (await import("@/features/dev/SchedulePreviewPage")).default,
+                      }),
+                    },
+                    {
+                      path: "/dev/schedule-auto",
+                      lazy: async () => ({
+                        Component: (await import("@/features/dev/ScheduleAutoPreviewPage")).default,
                       }),
                     },
                   ],

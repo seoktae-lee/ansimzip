@@ -3,6 +3,7 @@ export function maskChatForReview(text: string) {
   let count = 0;
   const masked = text
     .replace(/(^|\n)([ \t]*)\[[^\]\n]+\]/g, (_match, line, space) => {
+      if (/\[\s*(?:\d|(?:AM|PM|\uC624\uC804|\uC624\uD6C4)\s*\d)/i.test(_match)) return _match;
       count++;
       return `${line}${space}[참여자]`;
     })

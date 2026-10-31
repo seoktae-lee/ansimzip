@@ -9,6 +9,15 @@ export default function ManualTimelinePreview() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const data = manualPreviewTimeline(flow.draft ?? emptySchedule());
+  if (params.get("origin") === "chat-example")
+    data.events = data.events.map((event) => ({
+      ...event,
+      source: ["downPaymentDate", "balanceDate", "brokerFeeDate", "registryCheckDate"].includes(
+        event.id,
+      )
+        ? "EXTRACTED"
+        : event.source,
+    }));
   const states = parsePreviewTaskStates(params.get("taskStates"));
   if (states) data.tasks = data.tasks.map((task, index) => ({ ...task, status: states[index] }));
   const editPath = `/dev/schedule${params.toString() ? `?${params}` : ""}`;

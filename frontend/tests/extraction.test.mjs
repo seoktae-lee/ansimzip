@@ -6,6 +6,7 @@ import { emptySchedule } from "../src/features/schedule/manualModel.ts";
 test("참여자·휴대전화 표기를 가리고 날짜·시각·금액을 유지하며 자유문장 이름은 탐지했다고 주장하지 않는다", () => {
     const input =
         "[중개사 김안심] 11월 10일 14:00 계약금 800만 원\n[나] 연락 010-1234-5678 / +82 10 1234 5678\n본문 김안심";
+    assert.equal(maskChatForReview("[2026-11-10] 14:00").text, "[2026-11-10] 14:00");
     const masked = maskChatForReview(input);
     assert.equal(masked.count, 4);
     assert.ok(masked.text.includes("11월 10일 14:00 계약금 800만 원"));
