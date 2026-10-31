@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { compareLedger } from "../src/features/tasks/comparisonModel.ts";
+const draft = {
+    address: {},
+    dong: "101동",
+    ho: "301호",
+    use: "다세대주택",
+    exclusiveAreaM2: "29.80",
+};
+const evidence = {
+    building: {
+        isUnitFound: true,
+        unit: { dong: "101", ho: "301", purpose: "다세대주택", exclusiveArea: 29.8 },
+    },
+    ownerMatch: "MATCHED",
+    registryDate: "10.20",
+};
+test("동호 접미사와 소수 표기 차이는 같게 보지만 용도 종류를 추정하지 않는다", () => {
+    assert.equal(
+        compareLedger(draft, evidence).every((row) => row.matches),
+        true,
+    );
+    assert.equal(
+        compareLedger({ ...draft, use: "주택" }, evidence).find((row) => row.key === "use").matches,
+        false,
+    );
+});
+test("없는 호실·비어 있는 면적·확인하지 않은 소유자를 일치로 표시하지 않는다", () => {
+    const rows = compareLedger(
+        { ...draft, exclusiveAreaM2: null },
+        {
+            ...evidence,
+            building: { ...evidence.building, isUnitFound: false },
+            ownerMatch: "NO_REGISTRY",
+        },
+    );
+    assert.equal(
+        rows.every((row) => !row.matches),
+        true,
+    );
+});
+test("다른 동호와 작은 면적 차이도 반올림해 일치시키지 않는다", () => {
+    const rows = compareLedger({ ...draft, ho: "302", exclusiveAreaM2: "29.8001" }, evidence);
+    assert.equal(rows.find((row) => row.key === "unit").matches, false);
+    assert.equal(rows.find((row) => row.key === "area").matches, false);
+});
