@@ -10,6 +10,20 @@ import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
+        path: "/dev/compare",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/LedgerComparisonPreviewFlow")).default,
+        }),
+        children: [
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import("@/features/dev/LedgerComparisonPreviewPage")).default,
+            }),
+          },
+        ],
+      },
+      {
         path: "/dev/ledger",
         lazy: async () => ({
           Component: (await import("@/features/dev/LedgerInputPreviewFlow")).default,
@@ -24,7 +38,7 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
           {
             path: "compare",
             lazy: async () => ({
-              Component: (await import("@/features/dev/LedgerDraftInspector")).default,
+              Component: (await import("@/features/dev/LedgerComparisonPreviewPage")).default,
             }),
           },
         ],

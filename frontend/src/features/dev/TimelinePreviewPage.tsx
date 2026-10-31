@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from "react-router";
 import { DuringTimeline } from "@/features/timeline/DuringTimeline";
 import { TimelinePhaseBar } from "@/features/timeline/TimelinePhaseBar";
+import { parsePreviewTaskStates } from "./previewTaskStates";
 import { createDuringPreview } from "@/mocks/timeline-during";
 
 const STATES = {
@@ -48,6 +49,9 @@ export default function TimelinePreviewPage() {
         ? "SKIPPED"
         : "TODO";
   const data = createDuringPreview(state, identityStatus, proxyStatus);
+  const override = parsePreviewTaskStates(params.get("taskStates"));
+  if (override)
+    data.tasks = data.tasks.map((task, index) => ({ ...task, status: override[index] }));
 
   return (
     <>
@@ -84,7 +88,7 @@ export default function TimelinePreviewPage() {
                 : task.taskCode === "AGENT_LICENSE"
                   ? `/dev/agent?state=idle&identityStatus=${data.tasks[0].status}&proxyStatus=${data.tasks[1].status}`
                   : task.taskCode === "CONTRACT_LEDGER_MATCH"
-                    ? "/dev/ledger?state=idle"
+                    ? `/dev/ledger?state=idle&taskStates=${data.tasks.map((task) => task.status).join(",")}`
                     : `/tasks/${task.taskCode}`
           }
           onAfter={() => navigate("/timeline?phase=AFTER")}
