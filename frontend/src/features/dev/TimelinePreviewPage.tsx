@@ -7,6 +7,8 @@ const STATES = {
   empty: "1 · 날짜 미정",
   identityDone: "집주인 확인 완료",
   identitySkipped: "집주인 확인 나중에",
+  proxySkipped: "대리인 확인 나중에",
+  proxyDone: "대리인 확인 완료",
   progress: "7 · 2개 완료",
   complete: "7-1 · 모두 완료",
   skipped: "나중에 할 일 남음",
@@ -21,9 +23,19 @@ export default function TimelinePreviewPage() {
     requested === "complete" ||
     requested === "skipped" ||
     requested === "identityDone" ||
-    requested === "identitySkipped"
+    requested === "identitySkipped" ||
+    requested === "proxySkipped" ||
+    requested === "proxyDone"
       ? requested
       : "empty";
+
+  const identityStatus =
+    params.get("identityStatus") === "DONE"
+      ? "DONE"
+      : params.get("identityStatus") === "SKIPPED"
+        ? "SKIPPED"
+        : "TODO";
+  const data = createDuringPreview(state, identityStatus);
 
   return (
     <>
@@ -51,11 +63,13 @@ export default function TimelinePreviewPage() {
           </label>
         </aside>
         <DuringTimeline
-          data={createDuringPreview(state)}
+          data={data}
           taskHref={(task) =>
             task.taskCode === "LANDLORD_IDENTITY"
               ? "/dev/identity?state=ready"
-              : `/tasks/${task.taskCode}`
+              : task.taskCode === "PROXY_CHECK"
+                ? `/dev/proxy?state=ready&identityStatus=${data.tasks[0].status}`
+                : `/tasks/${task.taskCode}`
           }
           onAfter={() => navigate("/timeline?phase=AFTER")}
         />

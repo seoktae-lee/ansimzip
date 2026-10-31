@@ -44,7 +44,7 @@ export default function IdentityPreviewPage() {
         onBack={() => navigate("/timeline/preview?state=empty")}
         onDone={() => navigate("/timeline/preview?state=identityDone")}
         onSkip={() => navigate("/timeline/preview?state=identitySkipped")}
-        onProxy={() => navigate("/tasks/PROXY_CHECK")}
+        onProxy={() => navigate("/dev/proxy?state=ready&identityStatus=TODO")}
       />
     </>
   );

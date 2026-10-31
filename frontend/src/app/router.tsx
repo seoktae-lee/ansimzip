@@ -5,9 +5,16 @@ import { AppShell, DetailLayout, TabLayout } from "./AppShell";
 import { Placeholder } from "./Placeholder";
 import TimelinePage from "@/features/timeline/TimelinePage";
 import LandlordIdentityPage from "@/features/tasks/LandlordIdentityPage";
+import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
+      {
+        path: "/dev/proxy",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/ProxyPreviewPage")).default,
+        }),
+      },
       {
         path: "/dev/identity",
         lazy: async () => ({
@@ -53,6 +60,7 @@ export const router = createBrowserRouter([
         children: [
           { path: "/onboarding", element: <Placeholder name="온보딩" owner="동규" /> },
           { path: "/tasks/LANDLORD_IDENTITY", element: <LandlordIdentityPage /> },
+          { path: "/tasks/PROXY_CHECK", element: <ProxyCheckPage /> },
           {
             path: "/tasks/:taskCode",
             element: <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />,

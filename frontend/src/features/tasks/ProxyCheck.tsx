@@ -40,7 +40,10 @@ export function ProxyCheck({
   // 이름은 이 컴포넌트의 메모리에만 둔다. 경로·저장소·분석 이벤트에 넣지 않는다.
   const [accountName, setAccountName] = useState(initialAccountName);
   const canCompare = Boolean(registryName && compareAccountName);
-  const result = canCompare && accountName.trim() ? compareAccountName!(accountName) : null;
+  const result =
+    registryName && compareAccountName && accountName.trim()
+      ? compareAccountName(accountName)
+      : null;
   const landlordCame = visitor === "LANDLORD";
 
   return (
@@ -58,6 +61,7 @@ export function ProxyCheck({
                 type="button"
                 aria-pressed={visitor === value}
                 onClick={() => {
+                  if (visitor === value) return;
                   setVisitor(value);
                   setAccountName("");
                 }}
