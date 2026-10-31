@@ -17,7 +17,7 @@ export const addressSearchMock: AddressSearchResponse = {
       subNo: "0",
       pnu: "1123011000102700000",
       lawdCd: "11230",
-      isApartment: false,
+      isMultiUnitHousing: false,
     },
   ],
 };

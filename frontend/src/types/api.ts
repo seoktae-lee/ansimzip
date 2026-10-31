@@ -143,7 +143,7 @@ export type AddressItem = {
   pnu: string | null;
   lawdCd: string;
   /** 도로명주소 "공동주택" 여부라 연립·다세대도 true. 아파트 판단은 houseType 으로 */
-  isApartment: boolean;
+  isMultiUnitHousing: boolean;
 };
 
 export type AddressSearchResponse = { totalCount: number; items: AddressItem[] };
