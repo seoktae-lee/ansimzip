@@ -10,14 +10,29 @@ export function createDuringPreview(
     | "identityDone"
     | "identitySkipped"
     | "proxySkipped"
-    | "proxyDone",
+    | "proxyDone"
+    | "agentReady"
+    | "agentDone"
+    | "agentSkipped",
   identityStatus: DuringTimelineData["tasks"][number]["status"] = "TODO",
+  proxyStatus: DuringTimelineData["tasks"][number]["status"] = "TODO",
 ) {
   const data = createEmptyDuringTimeline();
   if (state === "empty") return data;
 
   const complete = state === "complete";
   function taskStatus(index: number): DuringTimelineData["tasks"][number]["status"] {
+    if (state === "agentReady" || state === "agentDone" || state === "agentSkipped") {
+      if (index === 0) return identityStatus;
+      if (index === 1) return proxyStatus;
+      return index === 2
+        ? state === "agentDone"
+          ? "DONE"
+          : state === "agentSkipped"
+            ? "SKIPPED"
+            : "TODO"
+        : "TODO";
+    }
     if (state === "proxySkipped" || state === "proxyDone") {
       if (index === 0) return identityStatus;
       return index === 1 ? (state === "proxyDone" ? "DONE" : "SKIPPED") : "TODO";

@@ -10,6 +10,12 @@ import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
+        path: "/dev/agent",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/AgentPreviewPage")).default,
+        }),
+      },
+      {
         path: "/dev/proxy",
         lazy: async () => ({
           Component: (await import("@/features/dev/ProxyPreviewPage")).default,
@@ -61,6 +67,12 @@ export const router = createBrowserRouter([
           { path: "/onboarding", element: <Placeholder name="온보딩" owner="동규" /> },
           { path: "/tasks/LANDLORD_IDENTITY", element: <LandlordIdentityPage /> },
           { path: "/tasks/PROXY_CHECK", element: <ProxyCheckPage /> },
+          {
+            path: "/tasks/AGENT_LICENSE",
+            lazy: async () => ({
+              Component: (await import("@/features/tasks/AgentLicensePage")).default,
+            }),
+          },
           {
             path: "/tasks/:taskCode",
             element: <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />,
