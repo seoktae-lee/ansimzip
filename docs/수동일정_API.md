@@ -39,3 +39,5 @@ V3는 contract(기존 명세의 계약 메타데이터 포함), V4는 timeline_e
 계약 날짜 일정 id는 CONTRACT:DOWN_PAYMENT/BALANCE/BROKER_FEE이고, 수동 등기부 확인은 CONTRACT:REGISTRY_CHECK(eventType=OTHER, title=등기부 확인)다. 추가 일정은 EVENT:<id>. `dDay`는 Clock의 Asia/Seoul 날짜와 해당 일정 날짜의 일수 차이로 GET마다 계산한다. 오늘 이전이면 flag=PAST_DATE, 오늘/이후면 null이다. 이 날짜 차이는 법정 기한 계산이나 알림 예약을 뜻하지 않는다.
 
 시연과 테스트는 별도 DB를 쓰고, production의 dev-login은 계속 닫혀 있어야 한다. 저장 후 프론트는 이 리소스를 다시 조회한다. PUT 응답을 캐시에 반영한 뒤 재조회에 실패해도 이미 성공한 PUT을 실패로 표시하거나 자동 재전송하지 않는다.
+
+추가 일정의 client id가 유지되면 기존 EVENT의 DB id도 유지한다. 기존/향후 계약 PATCH가 날짜를 변경할 때도 동일한 사용자 잠금과 revision 증가 규칙을 따라야 한다. 메타데이터만 바꾸는 별도 구현은 수동 일정 날짜를 덮어쓰지 않는다.
