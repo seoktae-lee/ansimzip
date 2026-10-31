@@ -10,6 +10,12 @@ import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
+        path: "/dev/schedule-save",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/ExtractionSavePreviewPage")).default,
+        }),
+      },
+      {
         path: "/dev/login",
         lazy: async () => ({
           Component: (await import("@/features/dev/LoginPreviewPage")).default,
