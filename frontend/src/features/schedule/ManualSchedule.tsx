@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { StepHeader } from "@/components/app/StepHeader";
 import { BottomCTA } from "@/components/app/BottomCTA";
 import { ActionButton } from "@/components/app/ActionButton";
+import { ExtraScheduleSheet } from "./ExtraScheduleSheet";
 import { SchedulePaste } from "./SchedulePaste";
 import { cn } from "@/lib/utils";
 import {
@@ -12,6 +13,7 @@ import {
   validateSchedule,
   type ManualScheduleDraft,
   type ScheduleErrors,
+  type ExtraSchedule,
 } from "./manualModel";
 
 export type ScheduleAccess = "guest" | "member" | "loading" | "error";
@@ -57,6 +59,8 @@ export function ManualSchedule({
   const [errors, setErrors] = useState<ScheduleErrors>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [extraOpen, setExtraOpen] = useState(false);
+  const [editingExtra, setEditingExtra] = useState<ExtraSchedule | null>(null);
   const canEdit = access === "member" && !saving;
   function update(next: ManualScheduleDraft) {
     if (!canEdit) return;
@@ -212,70 +216,51 @@ export function ManualSchedule({
               </div>
             ))}
             {draft.extras.map((extra, index) => (
-              <fieldset key={extra.id} className="bg-surface space-y-3 rounded-lg p-4">
-                <legend className="text-label font-semibold">
-                  {t("scheduleManual.extra", { count: index + 1 })}
-                </legend>
-                {input(
-                  `${extra.id}.title`,
-                  "text",
-                  t("scheduleManual.eventTitle"),
-                  extra.title,
-                  (value) =>
-                    update({
-                      ...draft,
-                      extras: draft.extras.map((row) =>
-                        row.id === extra.id ? { ...row, title: value } : row,
-                      ),
-                    }),
-                )}
-                {input(`${extra.id}.date`, "date", t("scheduleManual.date"), extra.date, (value) =>
-                  update({
-                    ...draft,
-                    extras: draft.extras.map((row) =>
-                      row.id === extra.id ? { ...row, date: value } : row,
-                    ),
-                  }),
-                )}
-                {input(`${extra.id}.time`, "time", t("scheduleManual.time"), extra.time, (value) =>
-                  update({
-                    ...draft,
-                    extras: draft.extras.map((row) =>
-                      row.id === extra.id ? { ...row, time: value } : row,
-                    ),
-                  }),
-                )}
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  onClick={() =>
-                    update({ ...draft, extras: draft.extras.filter((row) => row.id !== extra.id) })
-                  }
-                  className="text-label text-fg-muted focus-visible:ring-lime flex min-h-11 items-center gap-2 rounded-sm px-2 focus-visible:ring-2 disabled:opacity-40"
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                  {t("scheduleManual.remove")}
-                </button>
-              </fieldset>
+              <div key={extra.id} className="bg-surface rounded-lg p-4">
+                <p className="text-label font-semibold">
+                  {t("scheduleManual.extra", { count: index + 1 })} · {extra.title}
+                </p>
+                <p className="text-caption text-fg-muted mt-2">
+                  {extra.date} {extra.time}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => {
+                      setEditingExtra(extra);
+                      setExtraOpen(true);
+                    }}
+                    className="text-label focus-visible:ring-lime min-h-11 rounded-sm px-2 focus-visible:ring-2 disabled:opacity-40"
+                  >
+                    {t("extraSchedule.edit")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() =>
+                      update({
+                        ...draft,
+                        extras: draft.extras.filter((row) => row.id !== extra.id),
+                      })
+                    }
+                    className="text-label text-fg-muted focus-visible:ring-lime flex min-h-11 items-center gap-2 rounded-sm px-2 focus-visible:ring-2 disabled:opacity-40"
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                    {t("scheduleManual.remove")}
+                  </button>
+                </div>
+              </div>
             ))}
             <button
               type="button"
               disabled={saving || access === "loading" || access === "error"}
               onClick={() => {
                 if (access === "guest") onLogin();
-                else
-                  update({
-                    ...draft,
-                    extras: [
-                      ...draft.extras,
-                      {
-                        id: `${prefix}-extra-${sequence.current++}`,
-                        title: "",
-                        date: "",
-                        time: "",
-                      },
-                    ],
-                  });
+                else {
+                  setEditingExtra(null);
+                  setExtraOpen(true);
+                }
               }}
               className="text-label text-lime focus-visible:ring-lime flex min-h-11 items-center gap-2 rounded-sm font-semibold focus-visible:ring-2 disabled:opacity-40"
             >
@@ -290,6 +275,24 @@ export function ManualSchedule({
           )}
         </div>
       </div>
+      <ExtraScheduleSheet
+        open={extraOpen}
+        onOpenChange={setExtraOpen}
+        initial={editingExtra}
+        onSave={(extra) => {
+          if (!canEdit) return;
+          const next = {
+            ...extra,
+            id: editingExtra?.id ?? `${prefix}-extra-${sequence.current++}`,
+          };
+          update({
+            ...draft,
+            extras: editingExtra
+              ? draft.extras.map((row) => (row.id === editingExtra.id ? next : row))
+              : [...draft.extras, next],
+          });
+        }}
+      />
       {mode === "auto" && (
         <SchedulePaste
           key={pasteAccess}

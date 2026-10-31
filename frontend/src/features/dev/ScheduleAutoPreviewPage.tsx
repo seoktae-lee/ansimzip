@@ -17,6 +17,7 @@ const STATES = {
   loading: "로그인 확인 중",
   error: "로그인 확인 실패",
   checkError: "추출 실패·재시도",
+  partial: "일부 일정만 찾음",
   result: "5 · 일정 4개 예시",
   noDates: "일정 없음 예시",
 } as const;
@@ -63,7 +64,7 @@ function PreviewCase({ view }: { view: View }) {
   const login = useLoginSheet();
   const navigate = useNavigate();
   const [stage, setStage] = useState<"input" | "pending" | "result" | "error">(
-    view === "result" || view === "noDates" ? "result" : "input",
+    view === "result" || view === "noDates" || view === "partial" ? "result" : "input",
   );
   const [retried, setRetried] = useState(false);
   const failed = useRef(false);
@@ -98,7 +99,13 @@ function PreviewCase({ view }: { view: View }) {
   if (stage === "result")
     return (
       <ExtractionResult
-        cards={view === "noDates" ? [] : extractionExample}
+        cards={
+          view === "noDates"
+            ? []
+            : view === "partial"
+              ? extractionExample.filter((card) => card.field === "balanceDate")
+              : extractionExample
+        }
         base={flow.draft}
         onBack={reset}
         onConfirm={(draft) => move(draft, true)}

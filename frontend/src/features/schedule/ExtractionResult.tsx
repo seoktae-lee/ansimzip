@@ -3,6 +3,7 @@ import { CircleAlert } from "lucide-react";
 import { StepHeader } from "@/components/app/StepHeader";
 import { BottomCTA } from "@/components/app/BottomCTA";
 import { formatTimelineDate } from "@/features/timeline/model";
+import { DATE_FIELDS } from "./manualModel";
 import { extractionDraft, type ExtractionCard } from "./extractionModel";
 import type { ManualScheduleDraft } from "./manualModel";
 type Props = {
@@ -29,6 +30,21 @@ export function ExtractionResult({ cards, base, onBack, onEdit, onConfirm, onEmp
         <p className="text-body text-fg-muted">
           {t(empty ? "extraction.emptyIntro" : "extraction.intro")}
         </p>
+        {empty && (
+          <>
+            <ol className="bg-surface text-label list-inside list-decimal space-y-3 rounded-lg p-4">
+              {(["dateHint", "shortHint", "manualHint"] as const).map((key) => (
+                <li key={key}>{t(`emptySchedule.${key}`)}</li>
+              ))}
+            </ol>
+            <p className="text-caption text-fg-muted">{t("emptySchedule.discarded")}</p>
+          </>
+        )}
+        {draft && cards.length < DATE_FIELDS.length && (
+          <p role="status" className="bg-surface text-label rounded-lg p-4">
+            {t("emptySchedule.partial")}
+          </p>
+        )}
         {!empty && !draft && (
           <p role="alert" className="text-label">
             {t("extraction.invalid")}
@@ -65,18 +81,18 @@ export function ExtractionResult({ cards, base, onBack, onEdit, onConfirm, onEmp
       </section>
       <BottomCTA
         primary={{
-          label: empty ? t("extraction.restart") : t("extraction.confirm"),
+          label: empty ? t("emptySchedule.manual") : t("extraction.confirm"),
           disabled: !empty && !draft,
           onClick: () => {
-            if (empty) onBack();
+            if (empty) onEmptyEdit();
             else if (draft) onConfirm(draft);
           },
         }}
         secondary={{
-          label: t("extraction.edit"),
+          label: empty ? t("extraction.restart") : t("extraction.edit"),
           disabled: !empty && !draft,
           onClick: () => {
-            if (empty) onEmptyEdit();
+            if (empty) onBack();
             else if (draft) onEdit(draft);
           },
         }}

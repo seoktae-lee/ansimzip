@@ -8,7 +8,15 @@ export const DATE_FIELDS = [
   "registryCheckDate",
 ] as const;
 export type DateField = (typeof DATE_FIELDS)[number];
-export type ExtraSchedule = { id: string; title: string; date: string; time: string };
+export type ExtraScheduleKind =
+  "MOVE_IN" | "MOVE_IN_REPORT" | "FIXED_DATE" | "INTERIM_PAYMENT" | "CUSTOM";
+export type ExtraSchedule = {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+  kind?: ExtraScheduleKind;
+};
 /** 화면 초안이다. registryCheckDate·시각은 Contract DTO의 필드가 아니다. */
 export type ManualScheduleDraft = Record<DateField, string> & {
   downPaymentTime: string;
@@ -90,7 +98,12 @@ export function manualPreviewTimeline(draft: ManualScheduleDraft) {
     if (isCalendarDate(extra.date))
       events.push({
         id: extra.id,
-        eventType: "OTHER",
+        eventType:
+          extra.kind === "MOVE_IN" ||
+          extra.kind === "MOVE_IN_REPORT" ||
+          extra.kind === "INTERIM_PAYMENT"
+            ? extra.kind
+            : "OTHER",
         source: "USER",
         title: extra.title.trim(),
         date: extra.date,
