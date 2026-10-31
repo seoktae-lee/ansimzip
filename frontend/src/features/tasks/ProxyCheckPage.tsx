@@ -1,0 +1,14 @@
+import { useNavigate } from "react-router";
+import { ProxyCheck } from "./ProxyCheck";
+
+/** 실제 등기부·이름 대조 연결 전에는 비교 결과와 완료 상태를 만들지 않는다. */
+export default function ProxyCheckPage() {
+  const navigate = useNavigate();
+  return (
+    <ProxyCheck
+      registryName={null}
+      identityHref="/tasks/LANDLORD_IDENTITY"
+      onBack={() => navigate("/timeline?phase=DURING")}
+    />
+  );
+}

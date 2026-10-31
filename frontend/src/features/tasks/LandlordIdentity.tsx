@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -6,6 +6,7 @@ import { StepHeader } from "@/components/app/StepHeader";
 import { BottomCTA } from "@/components/app/BottomCTA";
 import { EXTERNAL_LINKS } from "@/constants/externalLinks";
 import { cn } from "@/lib/utils";
+import { TaskDetailStep } from "./TaskDetailStep";
 
 /** 표시용 요약만 받는다. 이 화면에서 실명·신분증 정보를 입력받거나 저장하지 않는다. */
 export type IdentityRegistrySummary = {
@@ -56,7 +57,7 @@ export function LandlordIdentity({
         <h1 className="font-display text-title">{t("identity.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("identity.intro")}</p>
         <ol className="mt-6 space-y-6">
-          <IdentityStep number={1} title={t("identity.ownerTitle")} mode={t("identity.inApp")}>
+          <TaskDetailStep number={1} title={t("identity.ownerTitle")} mode={t("identity.inApp")}>
             {registry ? (
               <div className="bg-surface rounded-lg p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -95,9 +96,9 @@ export function LandlordIdentity({
               </div>
             )}
             <p className="text-caption text-fg-muted mt-2">{t("registryNotice.checkOriginal")}</p>
-          </IdentityStep>
+          </TaskDetailStep>
 
-          <IdentityStep number={2} title={t("identity.compareTitle")} mode={t("identity.manual")}>
+          <TaskDetailStep number={2} title={t("identity.compareTitle")} mode={t("identity.manual")}>
             <fieldset disabled={!registry} className="disabled:opacity-50">
               <legend className="sr-only">{t("identity.compareTitle")}</legend>
               <p className="text-body text-fg-muted">
@@ -160,9 +161,9 @@ export function LandlordIdentity({
                 </p>
               </div>
             )}
-          </IdentityStep>
+          </TaskDetailStep>
 
-          <IdentityStep number={3} title={t("identity.verifyTitle")} mode={t("identity.link")}>
+          <TaskDetailStep number={3} title={t("identity.verifyTitle")} mode={t("identity.link")}>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
@@ -190,11 +191,15 @@ export function LandlordIdentity({
                 </a>
               ))}
             </div>
-          </IdentityStep>
+          </TaskDetailStep>
 
-          <IdentityStep number={4} title={t("identity.multipleTitle")} mode={t("identity.manual")}>
+          <TaskDetailStep
+            number={4}
+            title={t("identity.multipleTitle")}
+            mode={t("identity.manual")}
+          >
             <p className="text-body text-fg-muted">{t("identity.multipleDesc")}</p>
-          </IdentityStep>
+          </TaskDetailStep>
         </ol>
       </div>
       <BottomCTA
@@ -209,39 +214,5 @@ export function LandlordIdentity({
         note={t("identity.note")}
       />
     </>
-  );
-}
-
-function IdentityStep({
-  number,
-  title,
-  mode,
-  children,
-}: {
-  number: number;
-  title: string;
-  mode: string;
-  children: ReactNode;
-}) {
-  return (
-    <li className="relative pl-9">
-      <span className="bg-line absolute top-6 bottom-0 left-3 w-0.5" aria-hidden />
-      <span
-        className={cn(
-          "text-label absolute top-0 left-0 flex size-6 items-center justify-center rounded-full font-semibold",
-          number === 1 ? "bg-lime text-ink" : "bg-surface-2",
-        )}
-        aria-hidden
-      >
-        {number}
-      </span>
-      <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-        <h2 className="text-heading min-w-0 flex-1 font-bold">{title}</h2>
-        <span className="bg-surface-2 text-caption text-fg-muted rounded-sm px-2 py-1 font-semibold">
-          {mode}
-        </span>
-      </div>
-      {children}
-    </li>
   );
 }
