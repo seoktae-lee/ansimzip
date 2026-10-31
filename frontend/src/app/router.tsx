@@ -3,6 +3,7 @@
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import { AppShell, DetailLayout, TabLayout } from "./AppShell";
 import { Placeholder } from "./Placeholder";
+import TimelinePage from "@/features/timeline/TimelinePage";
 
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
@@ -25,7 +26,7 @@ export const router = createBrowserRouter([
       {
         element: <TabLayout />,
         children: [
-          { path: "/timeline", element: <Placeholder name="타임라인" owner="석태" /> },
+          { path: "/timeline", element: <TimelinePage /> },
           { path: "/easy", element: <Placeholder name="쉬운 말" owner="동규" /> },
           { path: "/me", element: <Placeholder name="내 정보" owner="동규" /> },
         ],
