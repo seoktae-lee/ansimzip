@@ -9,6 +9,9 @@ export default defineConfig({
   resolve: {
     // "@/components/..." 처럼 절대 경로 import. tsconfig.app.json 의 paths 와 같이 맞춘다
     alias: { "@": path.resolve(__dirname, "./src") },
+    // 맥에서 iCloud 동기화를 피하려고 node_modules 를 node_modules.nosync 심볼릭 링크로 두면,
+    // Vite 가 실제 경로를 따라가 라이브러리로 인식하지 못해 프리번들을 건너뛰고 흰 화면이 된다
+    preserveSymlinks: true,
   },
   server: {
     port: 5173,
