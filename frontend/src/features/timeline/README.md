@@ -3,6 +3,7 @@
 석태 담당 UI PDF의 **1 · 7 · 7-1**을 구현한 첫 단위다. 기존 AppHeader·PhaseToggle·BottomTabBar와 디자인 토큰을 사용한다.
 
 - `/timeline`: 날짜 미정, 고정 할 일 5개, 일정관리 안내.
+- 계약 전·중·후 토글은 로고 줄 아래에 고정하고, 진행률 카드와 일정은 함께 스크롤한다. 미리보기에도 같은 배치를 적용한다.
 - 개발 서버의 `/timeline/preview?state=progress`: 일부 완료. `empty`, `complete`, `skipped`로 다른 상태를 확인한다. 예시 데이터는 개발 빌드에만 포함되며 저장하지 않는다.
 - 계약 전·후, 할 일 상세, 일정관리는 기존 Placeholder로 연결된다. 실제 조회·완료 저장·일정 편집은 다음 단위다.
 

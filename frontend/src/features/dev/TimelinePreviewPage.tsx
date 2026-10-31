@@ -1,6 +1,6 @@
 import { useNavigate, useSearchParams } from "react-router";
-import { PhaseToggle } from "@/components/app/PhaseToggle";
 import { DuringTimeline } from "@/features/timeline/DuringTimeline";
+import { TimelinePhaseBar } from "@/features/timeline/TimelinePhaseBar";
 import { createDuringPreview } from "@/mocks/timeline-during";
 
 const STATES = {
@@ -20,35 +20,35 @@ export default function TimelinePreviewPage() {
       : "empty";
 
   return (
-    <div className="px-6 pt-3 pb-8">
-      <aside
-        data-preview-controls
-        className="bg-surface text-label mb-4 space-y-2 rounded-md p-3"
-        aria-label="개발용 미리보기"
-      >
-        <p>개발용 예시 · 입력·저장되지 않아요</p>
-        <label className="flex items-center gap-2">
-          시안 상태
-          <select
-            value={state}
-            onChange={(event) => setParams({ state: event.target.value })}
-            className="bg-surface-2 min-h-11 min-w-0 flex-1 rounded-sm px-2"
-          >
-            {Object.entries(STATES).map(([value, title]) => (
-              <option key={value} value={value}>
-                {title}
-              </option>
-            ))}
-          </select>
-        </label>
-      </aside>
-      <div className="pb-4">
-        <PhaseToggle value="DURING" onChange={(phase) => navigate(`/timeline?phase=${phase}`)} />
+    <>
+      <TimelinePhaseBar value="DURING" onChange={(phase) => navigate(`/timeline?phase=${phase}`)} />
+      <div className="px-6 pb-8">
+        <aside
+          data-preview-controls
+          className="bg-surface text-label mb-4 space-y-2 rounded-md p-3"
+          aria-label="개발용 미리보기"
+        >
+          <p>개발용 예시 · 입력·저장되지 않아요</p>
+          <label className="flex items-center gap-2">
+            시안 상태
+            <select
+              value={state}
+              onChange={(event) => setParams({ state: event.target.value })}
+              className="bg-surface-2 min-h-11 min-w-0 flex-1 rounded-sm px-2"
+            >
+              {Object.entries(STATES).map(([value, title]) => (
+                <option key={value} value={value}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          </label>
+        </aside>
+        <DuringTimeline
+          data={createDuringPreview(state)}
+          onAfter={() => navigate("/timeline?phase=AFTER")}
+        />
       </div>
-      <DuringTimeline
-        data={createDuringPreview(state)}
-        onAfter={() => navigate("/timeline?phase=AFTER")}
-      />
-    </div>
+    </>
   );
 }

@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { Placeholder } from "@/app/Placeholder";
-import { PhaseToggle } from "@/components/app/PhaseToggle";
 import type { Phase } from "@/types/api";
 import { DuringTimeline } from "./DuringTimeline";
 import { createEmptyDuringTimeline } from "./model";
+import { TimelinePhaseBar } from "./TimelinePhaseBar";
 
 /** 첫 단위는 계약 중 템플릿. 실제 조회·완료 저장은 다음 단위에서 연결한다. */
 const emptyTimeline = createEmptyDuringTimeline();
@@ -26,9 +26,7 @@ export default function TimelinePage() {
 
   return (
     <>
-      <div className="px-6 pt-3 pb-4">
-        <PhaseToggle value={phase} onChange={changePhase} />
-      </div>
+      <TimelinePhaseBar value={phase} onChange={changePhase} />
       {phase === "DURING" ? (
         <div className="px-6 pb-8">
           <DuringTimeline data={emptyTimeline} onAfter={() => changePhase("AFTER")} />
