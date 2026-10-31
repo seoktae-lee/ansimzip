@@ -403,11 +403,12 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
       "subNo": "0",
       "pnu": "1123011000102700000",
       "lawdCd": "11230",
-      "isApartment": false
+      "isMultiUnitHousing": false
     }
   ]
 }
 ```
+- `isMultiUnitHousing`은 도로명주소 `bdKdcd=1`(공동주택: 아파트·연립·다세대) 여부다. 아파트만 구분할 때는 계약의 `houseType`을 쓴다.
 - 동·호는 이 결과에 없다. 화면의 동·호 칸에서 따로 받는다.
 - 결과 0건이면 `items: []`(에러 아님). 외부 장애는 `502 EXTERNAL_API_FAILED`.
 
