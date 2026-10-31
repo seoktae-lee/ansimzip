@@ -69,7 +69,7 @@ class AddressKeysTest {
         assertThat(item.bjdongCd()).isEqualTo("11000");
         assertThat(item.lawdCd()).isEqualTo("11230");
         assertThat(item.isMountain()).isFalse();
-        assertThat(item.isApartment()).isFalse();
+        assertThat(item.isMultiUnitHousing()).isFalse();
     }
 
     @Test

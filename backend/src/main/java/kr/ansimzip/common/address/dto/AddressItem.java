@@ -17,7 +17,7 @@ public record AddressItem(
         String subNo,
         String pnu,
         String lawdCd,
-        boolean isApartment) {
+        boolean isMultiUnitHousing) {
 
     public static AddressItem from(JusoClient.Row row) {
         boolean mountain = "1".equals(row.mtYn());
