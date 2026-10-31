@@ -1,0 +1,218 @@
+package kr.ansimzip.timeline.service;
+
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import kr.ansimzip.common.error.*;
+import kr.ansimzip.common.error.FieldErrorDto.Reason;
+import kr.ansimzip.common.time.ClockConfig;
+import kr.ansimzip.contract.domain.Contract;
+import kr.ansimzip.contract.repository.ContractRepository;
+import kr.ansimzip.timeline.domain.TimelineEvent;
+import kr.ansimzip.timeline.dto.*;
+import kr.ansimzip.timeline.dto.ManualScheduleResponse.*;
+import kr.ansimzip.timeline.repository.TimelineEventRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ManualScheduleService {
+    private final ContractRepository contracts;
+    private final TimelineEventRepository events;
+    private final Clock clock;
+
+    public ManualScheduleService(
+            ContractRepository contracts, TimelineEventRepository events, Clock clock) {
+        this.contracts = contracts;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public ManualScheduleResponse get(long userId) {
+        lock(userId);
+        return response(
+                contracts.findByUserId(userId).orElse(null),
+                events.findByUserIdAndSourceOrderBySortOrderAscIdAsc(userId, "USER"));
+    }
+
+    @Transactional
+    public ManualScheduleResponse put(long userId, ManualScheduleRequest input) {
+        lock(userId);
+        Contract contract =
+                contracts.findByUserId(userId).orElseGet(() -> Contract.forUser(userId));
+        if (input.revision() == null || input.revision() != contract.getRevision())
+            throw new ApiException(ErrorCode.SCHEDULE_CHANGED);
+        LocalDate down = date(input.downPaymentDate(), "downPaymentDate");
+        LocalDate balance = date(input.balanceDate(), "balanceDate");
+        LocalDate fee = date(input.brokerFeeDate(), "brokerFeeDate");
+        LocalDate registry = date(input.registryCheckDate(), "registryCheckDate");
+        LocalTime downTime = time(input.downPaymentTime(), "downPaymentTime");
+        if (downTime != null && down == null)
+            throw ApiException.invalid("downPaymentDate", Reason.REQUIRED);
+        if (down != null && balance != null && balance.isBefore(down))
+            throw ApiException.invalid("balanceDate", Reason.OUT_OF_RANGE);
+        if (balance != null
+                && contract.getLeaseEndDate() != null
+                && !contract.getLeaseEndDate().isAfter(balance))
+            throw ApiException.invalid("balanceDate", Reason.OUT_OF_RANGE);
+        List<TimelineEvent> replacement = new ArrayList<>();
+        Set<String> keys = new HashSet<>();
+        if (input.extras() == null || input.extras().size() > 100)
+            throw ApiException.invalid("extras", Reason.OUT_OF_RANGE);
+        for (int i = 0; i < input.extras().size(); i++) {
+            ManualScheduleRequest.Extra extra = input.extras().get(i);
+            String field = "extras[" + i + "]";
+            if (extra == null
+                    || extra.id() == null
+                    || !extra.id().matches("[A-Za-z0-9:_-]{1,100}")
+                    || !keys.add(extra.id())
+                    || extra.kind() == null)
+                throw ApiException.invalid(field, Reason.INVALID_FORMAT);
+            String title = extra.title() == null ? "" : extra.title().strip();
+            if (title.isBlank()) throw ApiException.invalid(field + ".title", Reason.REQUIRED);
+            if (title.codePointCount(0, title.length()) > 30)
+                throw ApiException.invalid(field + ".title", Reason.TOO_LONG);
+            LocalDate day = date(extra.date(), field + ".date");
+            if (day == null) throw ApiException.invalid(field + ".date", Reason.REQUIRED);
+            replacement.add(
+                    TimelineEvent.user(
+                            userId,
+                            extra.id(),
+                            extra.kind(),
+                            title,
+                            day,
+                            time(extra.time(), field + ".time"),
+                            i));
+        }
+        // 모든 검증을 통과한 뒤 한 트랜잭션에서 교체한다. 다른 출처는 지우지 않는다.
+        contract.replaceDates(
+                down,
+                downTime,
+                balance,
+                fee,
+                registry,
+                OffsetDateTime.now(clock.withZone(ClockConfig.SEOUL))
+                        .truncatedTo(ChronoUnit.MICROS));
+        contracts.saveAndFlush(contract);
+        events.deleteUserEvents(userId);
+        events.flush();
+        events.saveAllAndFlush(replacement);
+        return response(contract, replacement);
+    }
+
+    private void lock(long userId) {
+        contracts.lockUser(userId).orElseThrow(() -> new ApiException(ErrorCode.AUTH_REQUIRED));
+    }
+
+    static LocalDate date(String value, String field) {
+        if (value == null) return null;
+        try {
+            if (!value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) throw new IllegalArgumentException();
+            LocalDate parsed = LocalDate.parse(value);
+            if (parsed.getYear() < 1) throw new IllegalArgumentException();
+            return parsed;
+        } catch (RuntimeException error) {
+            throw ApiException.invalid(field, Reason.INVALID_FORMAT);
+        }
+    }
+
+    static LocalTime time(String value, String field) {
+        if (value == null) return null;
+        if (!value.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]"))
+            throw ApiException.invalid(field, Reason.INVALID_FORMAT);
+        return LocalTime.parse(value);
+    }
+
+    private ManualScheduleResponse response(Contract contract, List<TimelineEvent> extras) {
+        LocalDate today = LocalDate.now(clock.withZone(ClockConfig.SEOUL));
+        LocalDate down = contract == null ? null : contract.getDownPaymentDate();
+        LocalDate balance = contract == null ? null : contract.getBalanceDate();
+        LocalDate fee = contract == null ? null : contract.getBrokerFeeDate();
+        LocalDate registry = contract == null ? null : contract.getRegistryCheckDate();
+        LocalTime downTime = contract == null ? null : contract.getDownPaymentTime();
+        List<Item> items = new ArrayList<>();
+        add(
+                items,
+                "CONTRACT:DOWN_PAYMENT",
+                "DOWN_PAYMENT",
+                "CONTRACT",
+                null,
+                down,
+                downTime,
+                today);
+        add(items, "CONTRACT:BALANCE", "BALANCE", "CONTRACT", null, balance, null, today);
+        add(items, "CONTRACT:BROKER_FEE", "BROKER_FEE", "CONTRACT", null, fee, null, today);
+        add(items, "CONTRACT:REGISTRY_CHECK", "OTHER", "CONTRACT", "등기부 확인", registry, null, today);
+        List<ManualScheduleRequest.Extra> rows = new ArrayList<>();
+        for (TimelineEvent extra : extras) {
+            add(
+                    items,
+                    "EVENT:" + extra.getId(),
+                    extra.getEventType(),
+                    "USER",
+                    extra.getTitle(),
+                    extra.getDate(),
+                    extra.getTime(),
+                    today);
+            rows.add(
+                    new ManualScheduleRequest.Extra(
+                            extra.getClientKey(),
+                            extra.getKind(),
+                            extra.getTitle(),
+                            string(extra.getDate()),
+                            timeString(extra.getTime())));
+        }
+        return new ManualScheduleResponse(
+                contract == null ? 0 : contract.getRevision(),
+                string(today),
+                contract == null
+                        ? null
+                        : contract.getUpdatedAt().withOffsetSameInstant(ZoneOffset.ofHours(9)),
+                string(down),
+                timeString(downTime),
+                string(balance),
+                string(fee),
+                string(registry),
+                List.copyOf(rows),
+                boundary(down, today),
+                boundary(balance, today),
+                List.copyOf(items));
+    }
+
+    public static Boundary boundary(LocalDate date, LocalDate today) {
+        return new Boundary(
+                string(date), date == null ? null : ChronoUnit.DAYS.between(today, date));
+    }
+
+    private static void add(
+            List<Item> items,
+            String id,
+            String type,
+            String source,
+            String title,
+            LocalDate date,
+            LocalTime time,
+            LocalDate today) {
+        if (date == null) return;
+        items.add(
+                new Item(
+                        id,
+                        type,
+                        source,
+                        title,
+                        string(date),
+                        timeString(time),
+                        ChronoUnit.DAYS.between(today, date),
+                        date.isBefore(today) ? new Flag("PAST_DATE") : null));
+    }
+
+    private static String string(LocalDate date) {
+        return date == null ? null : date.toString();
+    }
+
+    private static String timeString(LocalTime time) {
+        return time == null ? null : time.format(DateTimeFormatter.ofPattern("HH:mm"));
+    }
+}

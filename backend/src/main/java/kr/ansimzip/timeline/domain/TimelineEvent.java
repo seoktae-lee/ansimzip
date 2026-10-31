@@ -1,0 +1,63 @@
+package kr.ansimzip.timeline.domain;
+
+import jakarta.persistence.*;
+import java.time.*;
+import kr.ansimzip.timeline.dto.ManualScheduleRequest.Kind;
+import lombok.*;
+
+@Entity
+@Table(name = "timeline_event")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class TimelineEvent {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private Long userId;
+
+    @Column(length = 100)
+    private String clientKey;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private Kind kind;
+
+    @Column(length = 30)
+    private String eventType;
+
+    @Column(length = 20)
+    private String source;
+
+    @Column(length = 120)
+    private String title;
+
+    private LocalDate date;
+    private LocalTime time;
+    private int sortOrder;
+
+    public static TimelineEvent user(
+            long userId,
+            String key,
+            Kind kind,
+            String title,
+            LocalDate date,
+            LocalTime time,
+            int order) {
+        TimelineEvent value = new TimelineEvent();
+        value.userId = userId;
+        value.clientKey = key;
+        value.kind = kind;
+        value.title = title;
+        value.date = date;
+        value.time = time;
+        value.sortOrder = order;
+        value.source = "USER";
+        value.eventType =
+                switch (kind) {
+                    case MOVE_IN, MOVE_IN_REPORT, INTERIM_PAYMENT -> kind.name();
+                    default -> "OTHER";
+                };
+        return value;
+    }
+}

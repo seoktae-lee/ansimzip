@@ -1,0 +1,51 @@
+package kr.ansimzip.contract.domain;
+
+import jakarta.persistence.*;
+import java.time.*;
+import lombok.*;
+
+@Entity
+@Table(name = "contract")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Contract {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true)
+    private Long userId;
+
+    private LocalDate contractDate;
+    private LocalDate downPaymentDate;
+    private LocalTime downPaymentTime;
+    private LocalDate balanceDate;
+    private LocalDate brokerFeeDate;
+    private LocalDate registryCheckDate;
+    private LocalDate leaseEndDate;
+    private long revision;
+    private OffsetDateTime updatedAt;
+
+    public static Contract forUser(long userId) {
+        Contract value = new Contract();
+        value.userId = userId;
+        return value;
+    }
+
+    public void replaceDates(
+            LocalDate down,
+            LocalTime time,
+            LocalDate balance,
+            LocalDate fee,
+            LocalDate registry,
+            OffsetDateTime now) {
+        contractDate = down;
+        downPaymentDate = down;
+        downPaymentTime = time;
+        balanceDate = balance;
+        brokerFeeDate = fee;
+        registryCheckDate = registry;
+        updatedAt = now;
+        revision++;
+    }
+}
