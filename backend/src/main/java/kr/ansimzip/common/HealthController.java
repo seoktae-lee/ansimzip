@@ -1,7 +1,7 @@
 package kr.ansimzip.common;
 
+import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,16 +15,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class HealthController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final Clock clock;
 
-    public HealthController(JdbcTemplate jdbcTemplate) {
+    public HealthController(JdbcTemplate jdbcTemplate, Clock clock) {
         this.jdbcTemplate = jdbcTemplate;
+        this.clock = clock;
     }
 
     @GetMapping("/health")
     public Map<String, Object> health() {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("status", "UP");
-        body.put("time", OffsetDateTime.now(ZoneId.of("Asia/Seoul")).toString());
+        body.put("time", OffsetDateTime.now(clock).toString());
 
         try {
             String initialized =

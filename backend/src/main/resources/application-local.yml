@@ -1,0 +1,6 @@
+# 내 컴퓨터(local 프로필) 전용. http://localhost 라서 Secure 쿠키를 끈다 — 켜 두면 Safari 에서 로그인이 안 될 수 있다.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false

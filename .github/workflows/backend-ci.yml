@@ -26,6 +26,13 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U ansimzip -d ansimzip"
           --health-interval 5s --health-timeout 3s --health-retries 12
+      # 로그인 세션 · job · 호출 제한이 Redis 를 쓴다
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 12
     defaults:
       run:
         working-directory: backend

@@ -1,5 +1,7 @@
 # 배포 형태 그대로 로컬에서 띄워 보는 구성. 구성도의 "서버 1대 · Docker Compose: nginx · Spring · Redis".
 #   npm run prod:up      (= docker compose -f infra/docker-compose.prod.yml up -d --build)
+#   기본 프로필은 prod(HTTPS용 Secure 쿠키). http://localhost 로그인 확인 때만 .env에
+#   SPRING_PROFILES_ACTIVE=local 설정 후 실행한다. 서버에서는 prod 또는 prod,demo를 쓴다.
 #   http://localhost  → nginx → React 정적 파일, /api → backend
 #
 # 실제 서버에서는 DB 를 대회 클라우드의 Cloud DB 로 바꾸고 (DB_URL 환경변수), postgres 서비스를 지운다.
@@ -18,12 +20,19 @@ services:
     build: ../backend
     image: ${BACKEND_IMAGE:-ansimzip-backend:local}
     container_name: ansimzip-backend
+    # 외부 API 키 등은 루트 .env에서 전달. 파일이 없어도 기본 구성 확인은 가능하다.
+    env_file:
+      - path: ../.env
+        required: false
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/ansimzip}
       DB_USERNAME: ${DB_USERNAME:-ansimzip}
       DB_PASSWORD: ${DB_PASSWORD:-ansimzip}
       REDIS_HOST: redis
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # .env.example의 빈 값이 application.yml의 기본 모델을 덮어쓰지 않게 한다.
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
       KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
