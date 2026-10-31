@@ -1,6 +1,51 @@
 // 한국어 문구. 키 구조의 기준이라 다른 언어 파일은 이 파일과 같은 키를 쓴다.
 // 화면 글자는 코드에 직접 쓰지 않고 t("키") 로 가져온다 (API.md 10장). enum 값은 키 이름에 그대로 쓴다.
 const ko = {
+  scheduleManual: {
+    mode: "일정 입력 방식",
+    auto: "자동",
+    manual: "수동",
+    title: "날짜를 직접 넣어요",
+    optional: "정해진 날짜만 넣어 주세요. 날짜가 없는 칸은 비워 둘 수 있어요.",
+    fields: {
+      downPaymentDate: "계약금 지불 날짜",
+      balanceDate: "잔금 치르는 날짜",
+      brokerFeeDate: "중개보수(복비) 지급 날짜",
+      registryCheckDate: "등기부 확인 날짜",
+    },
+    hints: {
+      downPaymentDate: "계약서를 쓰는 날이에요",
+      balanceDate: "계약서의 잔금일을 확인해 주세요",
+      brokerFeeDate: "보통 잔금일에 같이 내요",
+      registryCheckDate: "잔금일 아침 재확인은 서버 연결 후 자동으로 넣어 드려요",
+    },
+    time: "시각 (선택)",
+    date: "날짜",
+    extra: "다른 일정 {{count}}",
+    eventTitle: "일정 이름 (30자 이내)",
+    remove: "이 일정 삭제",
+    add: "다른 일정 추가",
+    loading: "계약 날짜를 불러오고 있어요",
+    loadError: "날짜를 불러오지 못했어요. 다시 시도해 주세요.",
+    retry: "다시 불러오기",
+    save: "저장하고 타임라인에 반영",
+    retrySave: "다시 저장하기",
+    saveError: "반영하지 못했어요. 입력한 내용은 남아 있어요. 다시 시도해 주세요.",
+    pending: "날짜 조회만 연결했어요. 실제 저장은 아직 준비 중이에요.",
+    loginNote: "로그인하면 날짜를 입력할 수 있어요",
+    previewNote: "개발 미리보기 · 서버 저장·알림 예약은 하지 않아요",
+    autoTitle: "대화에서 일정 찾기",
+    autoPending:
+      "카톡 일정 추출은 다음 작업에서 연결해요. 수동으로 넣던 날짜는 그대로 남아 있어요.",
+    errors: {
+      date: "실제 있는 날짜를 YYYY-MM-DD로 입력해 주세요",
+      time: "시각을 00:00~23:59로 입력해 주세요",
+      order: "잔금일은 계약금 지불 날짜와 같거나 뒤여야 해요",
+      required: "이 칸을 입력해 주세요",
+      long: "일정 이름은 30자 이내로 줄여 주세요",
+    },
+  },
+
   app: {
     name: "안심집",
     schedule: "일정관리",

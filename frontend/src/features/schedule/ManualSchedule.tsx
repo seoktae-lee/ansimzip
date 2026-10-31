@@ -1,0 +1,291 @@
+import { useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Plus, Trash2 } from "lucide-react";
+import { StepHeader } from "@/components/app/StepHeader";
+import { BottomCTA } from "@/components/app/BottomCTA";
+import { ActionButton } from "@/components/app/ActionButton";
+import { cn } from "@/lib/utils";
+import {
+  DATE_FIELDS,
+  emptySchedule,
+  validateSchedule,
+  type ManualScheduleDraft,
+  type ScheduleErrors,
+} from "./manualModel";
+
+export type ScheduleAccess = "guest" | "member" | "loading" | "error";
+type Props = {
+  initialDraft?: ManualScheduleDraft;
+  access: ScheduleAccess;
+  onBack: () => void;
+  onLogin: () => void;
+  onRetry: () => void;
+  onSave?: (draft: ManualScheduleDraft) => Promise<void>;
+};
+const INPUT =
+  "bg-surface-2 text-body text-fg focus-visible:ring-lime mt-2 min-h-14 min-w-0 w-full rounded-md px-3 py-2 focus-visible:ring-2 disabled:opacity-40";
+export function ManualSchedule({ initialDraft, access, onBack, onLogin, onRetry, onSave }: Props) {
+  const { t } = useTranslation();
+  const prefix = useId();
+  const sequence = useRef(initialDraft?.extras.length ?? 0);
+  const busy = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
+  const [draft, setDraft] = useState(initialDraft ?? emptySchedule);
+  const [mode, setMode] = useState<"manual" | "auto">("manual");
+  const [errors, setErrors] = useState<ScheduleErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const canEdit = access === "member" && !saving;
+  function update(next: ManualScheduleDraft) {
+    if (!canEdit) return;
+    setDraft(next);
+    setErrors({});
+    setSaveError(false);
+  }
+  async function save() {
+    if (!canEdit || !onSave || busy.current) return;
+    const nextErrors = validateSchedule(draft);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      requestAnimationFrame(() =>
+        form.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus(),
+      );
+      return;
+    }
+    busy.current = true;
+    setSaving(true);
+    setSaveError(false);
+    try {
+      await onSave(draft);
+    } catch {
+      setSaveError(true);
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
+  function input(
+    id: string,
+    type: "date" | "time" | "text",
+    label: string,
+    value: string,
+    change: (value: string) => void,
+  ) {
+    const error = errors[id];
+    return (
+      <label className="text-label block min-w-0 font-semibold" key={id}>
+        {label}
+        <input
+          id={`${prefix}-${id}`}
+          type={type}
+          value={value}
+          onChange={(event) => change(event.target.value)}
+          readOnly={access === "guest"}
+          disabled={access === "loading" || access === "error" || saving}
+          onFocus={access === "guest" ? onLogin : undefined}
+          onPointerDown={
+            access === "guest"
+              ? (event) => {
+                  event.preventDefault();
+                  onLogin();
+                }
+              : undefined
+          }
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${prefix}-${id}-error` : undefined}
+          className={INPUT}
+        />
+        {error && (
+          <span
+            id={`${prefix}-${id}-error`}
+            role="alert"
+            className="text-caption text-fg mt-2 block font-normal"
+          >
+            {t(`scheduleManual.errors.${error}`)}
+          </span>
+        )}
+      </label>
+    );
+  }
+  return (
+    <>
+      <StepHeader context={t("app.schedule")} onBack={onBack} />
+      <div className="px-6 pt-4 pb-8">
+        <div
+          className="bg-surface grid grid-cols-2 gap-1 rounded-full p-1"
+          aria-label={t("scheduleManual.mode")}
+        >
+          {(["auto", "manual"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={mode === value}
+              disabled={saving}
+              onClick={() => setMode(value)}
+              className={cn(
+                "text-label focus-visible:ring-lime min-h-11 rounded-full font-semibold focus-visible:ring-2",
+                mode === value ? "bg-lime text-ink" : "text-fg-muted",
+              )}
+            >
+              {t(`scheduleManual.${value}`)}
+            </button>
+          ))}
+        </div>
+        <div hidden={mode !== "manual"}>
+          <h1 className="font-display text-title mt-6">{t("scheduleManual.title")}</h1>
+          <p className="text-caption text-fg-muted mt-3">{t("scheduleManual.optional")}</p>
+          {access === "loading" && (
+            <p role="status" className="text-body mt-6">
+              {t("scheduleManual.loading")}
+            </p>
+          )}
+          {access === "error" && (
+            <div role="alert" className="bg-surface mt-6 space-y-3 rounded-lg p-4">
+              <p>{t("scheduleManual.loadError")}</p>
+              <ActionButton size="sub" variant="secondary" onClick={onRetry}>
+                {t("scheduleManual.retry")}
+              </ActionButton>
+            </div>
+          )}
+          <form
+            ref={form}
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+            className="mt-6 space-y-5"
+          >
+            {DATE_FIELDS.map((field, index) => (
+              <div key={field}>
+                <div
+                  className={
+                    field === "downPaymentDate"
+                      ? "grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2"
+                      : undefined
+                  }
+                >
+                  {input(
+                    field,
+                    "date",
+                    `${index + 1} · ${t(`scheduleManual.fields.${field}`)}`,
+                    draft[field],
+                    (value) => update({ ...draft, [field]: value }),
+                  )}
+                  {field === "downPaymentDate" &&
+                    input(
+                      "downPaymentTime",
+                      "time",
+                      t("scheduleManual.time"),
+                      draft.downPaymentTime,
+                      (value) => update({ ...draft, downPaymentTime: value }),
+                    )}
+                </div>
+                <p className="text-caption text-fg-muted mt-2">
+                  {t(`scheduleManual.hints.${field}`)}
+                </p>
+              </div>
+            ))}
+            {draft.extras.map((extra, index) => (
+              <fieldset key={extra.id} className="bg-surface space-y-3 rounded-lg p-4">
+                <legend className="text-label font-semibold">
+                  {t("scheduleManual.extra", { count: index + 1 })}
+                </legend>
+                {input(
+                  `${extra.id}.title`,
+                  "text",
+                  t("scheduleManual.eventTitle"),
+                  extra.title,
+                  (value) =>
+                    update({
+                      ...draft,
+                      extras: draft.extras.map((row) =>
+                        row.id === extra.id ? { ...row, title: value } : row,
+                      ),
+                    }),
+                )}
+                {input(`${extra.id}.date`, "date", t("scheduleManual.date"), extra.date, (value) =>
+                  update({
+                    ...draft,
+                    extras: draft.extras.map((row) =>
+                      row.id === extra.id ? { ...row, date: value } : row,
+                    ),
+                  }),
+                )}
+                {input(`${extra.id}.time`, "time", t("scheduleManual.time"), extra.time, (value) =>
+                  update({
+                    ...draft,
+                    extras: draft.extras.map((row) =>
+                      row.id === extra.id ? { ...row, time: value } : row,
+                    ),
+                  }),
+                )}
+                <button
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() =>
+                    update({ ...draft, extras: draft.extras.filter((row) => row.id !== extra.id) })
+                  }
+                  className="text-label text-fg-muted focus-visible:ring-lime flex min-h-11 items-center gap-2 rounded-sm px-2 focus-visible:ring-2 disabled:opacity-40"
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                  {t("scheduleManual.remove")}
+                </button>
+              </fieldset>
+            ))}
+            <button
+              type="button"
+              disabled={saving || access === "loading" || access === "error"}
+              onClick={() => {
+                if (access === "guest") onLogin();
+                else
+                  update({
+                    ...draft,
+                    extras: [
+                      ...draft.extras,
+                      {
+                        id: `${prefix}-extra-${sequence.current++}`,
+                        title: "",
+                        date: "",
+                        time: "",
+                      },
+                    ],
+                  });
+              }}
+              className="text-label text-lime focus-visible:ring-lime flex min-h-11 items-center gap-2 rounded-sm font-semibold focus-visible:ring-2 disabled:opacity-40"
+            >
+              <Plus className="size-5" aria-hidden />
+              {t("scheduleManual.add")}
+            </button>
+          </form>
+          {saveError && (
+            <p role="alert" className="text-label bg-surface mt-4 rounded-md p-4">
+              {t("scheduleManual.saveError")}
+            </p>
+          )}
+        </div>
+        <div hidden={mode !== "auto"} className="mt-6 space-y-4">
+          <h1 className="font-display text-title">{t("scheduleManual.autoTitle")}</h1>
+          <p className="text-body text-fg-muted">{t("scheduleManual.autoPending")}</p>
+        </div>
+      </div>
+      {mode === "manual" && (
+        <BottomCTA
+          primary={{
+            label: saveError ? t("scheduleManual.retrySave") : t("scheduleManual.save"),
+            onClick: access === "guest" ? onLogin : () => void save(),
+            loading: saving,
+            disabled: access !== "guest" && (!canEdit || !onSave),
+          }}
+          note={
+            access === "guest"
+              ? t("scheduleManual.loginNote")
+              : !onSave
+                ? t("scheduleManual.pending")
+                : t("scheduleManual.previewNote")
+          }
+        />
+      )}
+    </>
+  );
+}
