@@ -742,7 +742,13 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 
 ---
 
-### 8-8. 상습 채무불이행자 명단 [미확정: HUG 실제 호출 확인 후] — 동규
+### 8-8. 상습 채무불이행자 명단 [미확정: HUG 인증키로 실제 호출 확인 후] — 동규
+
+**외부 API** — HUG OPEN API "상습 채무불이행자 명단공개"
+- 요청: `GET https://www.khug.or.kr/defaultOnDebitList.do`. 공식 안내의 요청변수 이름은 `API KEY`(공백 포함, 샘플 주소 기준). 키를 넣은 호출은 아직 확인하지 못했다.
+- 응답: JSON 배열. 항목 필드는 `STDD_DT` · `CUST_NM` · `AGE` · `ADDR`.
+- 오류도 **HTTP 200**이다. 키 없이 호출한 결과: `[{"ERROR_CODE":"31","ERROR_MSG":"EXPIRED API_KEY."}]`. 항목에 `ERROR_CODE`가 있으면 실패로 처리하고 **기존 캐시를 지우지 않는다.**
+- 응답을 Redis에 저장하므로 키 신청 때 시스템 유형은 **서버구축**을 고른다.
 
 #### `GET /defaulters?name=홍길동` → `200`
 ```json
@@ -770,14 +776,15 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 
 ---
 
-### 8-9. 공시가격 · 실거래가 [미확정: 브이월드·실거래 실제 호출 확인 후] — 동규
+### 8-9. 공시가격 · 실거래가 [확정] — 동규
 
-#### `GET /housing-prices?houseType=VILLA&pnu=…&lawdCd=11230&jibun=270&dong=101&ho=1204&deposit=200000000&exclusiveArea=49.93`
+#### `GET /housing-prices?houseType=VILLA&pnu=…&lawdCd=11230&jibunAddress=…&dong=101&ho=1204&deposit=200000000&exclusiveArea=49.93`
 | 파라미터 | 필수 | 규칙 |
 | --- | --- | --- |
 | `houseType` | 필수 | `VILLA` `OFFICETEL` `APARTMENT` |
-| `pnu`, `lawdCd`, `jibun` | 필수 | 주소 검색 결과 그대로 (`jibun` = `mainNo` + `-subNo`, 부번 0이면 본번만) |
-| `dong`, `ho` | 필수 | 숫자만 |
+| `pnu`, `lawdCd`, `jibunAddress` | 필수 | 주소 검색 결과 그대로 |
+| `dong` | 선택 | 동이 없는 건물은 비운다. `가`·`B`처럼 숫자가 아닌 값도 있어 글자를 제한하지 않는다 |
+| `ho` | 필수 | 숫자만 |
 | `deposit` | 필수 | 원 |
 | `exclusiveArea` | 선택 | ㎡. 있으면 실거래를 ±3㎡로 거름 |
 
@@ -801,14 +808,49 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 필드 | 규칙 |
 | --- | --- |
 | `officialPriceStatus` | `FOUND` · `NOT_FOUND`(해당 호 없음) · `UNAVAILABLE`(브이월드 장애) |
-| `officialPrice` | 빌라·아파트: 브이월드 `pblntfPc`, 연도 없이 조회해서 가장 최근 `stdrYear` 값. 오피스텔: 매년 1월 1일 공개 파일을 DB에 적재한 값 (테이블·마이그레이션은 동규 V6) |
+| `officialPrice` | 빌라·아파트: 브이월드 `pblntfPc`, 연도 없이 조회해서 가장 최근 `stdrYear` 값. 같은 연도가 두 줄씩 올 수 있으므로 `lastUpdtDt`가 늦은 줄을 쓴다. 오피스텔: 매년 1월 1일 공개 파일을 DB에 적재한 값 (테이블·마이그레이션은 동규 V6) |
 | `depositRatio` | `deposit ÷ officialPrice × 100`, 소수 첫째 자리 반올림. 공시가격 없으면 `null` |
-| `trades.items` | 최근 12개월, **같은 건물**(지번 일치)만, 해제 거래(`cdealType == "O"`) 제외, 최신순. `dealAmount`는 `"36,900"`(만 원) → 원으로 |
+| `trades.items` | 최근 12개월, **같은 건물**(법정동 + 지번 일치)만, 해제 거래(`cdealType` 공백 제거 값이 `"O"`) 제외, 최신순. `dealAmount`는 `"36,900"`(만 원) → 원으로. `dealDate`는 `dealYear`·`dealMonth`·`dealDay`로 만든다. `floor`는 지하면 음수(`-1`) |
 | 평균 | **보내지 않는다** |
 
 - 실거래 API는 월 단위라 12번 호출 → `(종류, lawdCd, 연월)` 단위로 Redis 24시간 캐시, 가상 스레드로 병렬 호출.
-- 브이월드 `dongNm`·`hoNm`은 "동"·"호" 글자를 빼고 비교.
 - 단독·다가구(`HOUSE`)는 이번 범위 밖 → 화면에서 고를 수 없음.
+
+**외부 API — 브이월드 공동주택가격** `GET https://api.vworld.kr/ned/data/getApartHousingPriceAttr`
+
+| 파라미터 | 값 |
+| --- | --- |
+| `key`, `domain` | 키는 도메인마다 다르다. 등록하지 않은 도메인은 `INCORRECT_KEY` |
+| `pnu` | 19자리 |
+| `dongNm`, `hoNm` | 정확히 일치해야 한다. `hoNm`은 숫자만(`1103호`는 0건) |
+| `stdrYear` | 쓰지 않는다 (연도 없이 호출하면 전 연도가 온다) |
+| `format` | `json` |
+| `numOfRows`, `pageNo` | `numOfRows` 최대 1000. 넘으면 `INVALID_RANGE` |
+
+- 응답 필드: `apartHousingPrices.field[]`의 `pblntfPc`(문자열, 원) · `stdrYear` · `stdrMt` · `dongNm` · `hoNm` · `floorNm` · `prvuseAr` · `aphusNm` · `aphusSeCodeNm` · `pnu` · `lastUpdtDt`.
+- `dongNm` 형식은 건물마다 다르다: `401동`, `가`, `B`, 건물명, 빈 문자열(마포구 빌라 표본 다수). 입력값 그대로 호출하고, 0건이면 뒤에 `동`을 붙여 한 번 더 호출한다. `dong`을 비운 요청은 `hoNm`만 보내고 결과 중 `dongNm`이 빈 줄만 쓴다.
+- 결과 판정은 HTTP 상태로 하지 않는다(모두 200):
+
+| 응답 | 처리 |
+| --- | --- |
+| `apartHousingPrices.field` 있음 | `FOUND` |
+| 최상위 키가 `response`이고 `totalCount: "0"` | `NOT_FOUND` |
+| `apartHousingPrices.resultCode` 있음 (`INVALID_KEY` `INCORRECT_KEY` `INVALID_TYPE` `INVALID_RANGE` 등) | `UNAVAILABLE` |
+
+**외부 API — 국토부 실거래가** (공통 파라미터 `serviceKey` · `LAWD_CD`(5자리) · `DEAL_YMD`(YYYYMM) · `pageNo` · `numOfRows`)
+
+| `houseType` | 엔드포인트 (`https://apis.data.go.kr/1613000/` 뒤) | 건물명 |
+| --- | --- | --- |
+| `VILLA` | `RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2` | `mhouseNm` |
+| `OFFICETEL` | `RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade` | `offiNm` |
+| `APARTMENT` | `RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev` | `aptNm` |
+
+- 세 API 공통 필드: `dealAmount` · `dealYear` · `dealMonth` · `dealDay` · `floor` · `excluUseAr` · `jibun` · `umdNm` · `sggCd` · `cdealType` · `cdealDay` · `buildYear` · `dealingGbn`.
+- 기본 응답은 XML이다. `_type=json`을 쓰면 결과가 1건일 때 `item`이 배열이 아닌 객체로 오므로 XML로 파싱한다.
+- 값이 없는 칸은 빈 문자열이 아니라 공백 한 칸(`" "`)으로 온다. 비교 전에 공백을 제거한다.
+- 거래가 없는 달은 `resultCode` `000`, `totalCount` 0으로 온다(오류 아님). `numOfRows=1000`으로 호출하고 `totalCount`를 넘으면 다음 페이지를 받는다.
+- 잘못된 키는 **HTTP 403 + XML**(`SERVICE_KEY_IS_NOT_REGISTERED_ERROR`)로 온다. 거래 0건으로 보이면 안 되므로 `502 EXTERNAL_API_FAILED`로 처리한다.
+- **같은 건물 판정:** `lawdCd`는 시·군·구까지라 지번만 비교하면 다른 동의 건물이 섞인다(마포구 `429-1`이 합정동·망원동 양쪽에 있음). `jibunAddress`에 `"{umdNm} {jibun}"`이 온전한 단어로 들어 있는 거래만 쓴다. 군 지역 `umdNm`은 `설악면 선촌리`처럼 읍·면과 리를 함께 담는다. 산 지번의 표기는 표본에 없어 구현 때 확인한다.
 
 ---
 
@@ -847,9 +889,9 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 주소 검색 | 도로명주소 검색 (business.juso.go.kr) | 석태 | `JUSO_API_KEY` | 승인 |
 | 사업자 상태 | 국세청 상태조회 (data.go.kr 15081808) | 석태 | `DATA_GO_KR_API_KEY` | 승인 |
 | 건축물대장 | 건축HUB (data.go.kr 15134735) | 석태 | `DATA_GO_KR_API_KEY` | 승인 |
-| 실거래가 | 국토부 연립다세대·오피스텔·아파트 매매 | 동규 | `DATA_GO_KR_API_KEY` | **키 확인 필요**: 공유 문서에는 브이월드 키가 적혀 있음. data.go.kr 활용신청 후 공용 키로 |
-| 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | 개발 중엔 `localhost`도 등록 필요 |
-| 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 실제 호출 확인 필요 |
+| 실거래가 | 국토부 연립다세대·오피스텔·아파트 매매 | 동규 | `DATA_GO_KR_API_KEY` | 호출 확인 (2026-10-31) |
+| 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | `localhost` 호출 확인 (2026-10-31). 키가 도메인별이라 배포 환경엔 배포용 키를 넣는다 |
+| 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | **인증키 필요**: 키를 넣은 호출 미확인 |
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
@@ -916,9 +958,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 
 | 항목 | 누가 | 언제까지 |
 | --- | --- | --- |
-| HUG 명단 엔드포인트 실제 응답 | 동규 | 11/1 |
-| 실거래가 키(data.go.kr) 활용신청·호출 확인 | 동규 | 11/1 |
-| 브이월드 `localhost` 도메인 등록·호출 확인 | 동규 | 11/1 |
+| HUG 명단: 인증키로 실제 응답 확인 (키 요청변수 이름, 법인 `AGE`, 빈 `ADDR`) | 동규 | 11/1 |
 | 빌라(집합건물) 등기부 샘플로 파싱 규칙 확인 | 석태 샘플 → 동규 | 11/2 |
 | 국세청·건축HUB 응답 필드 | 석태 | 11/1 |
 | 법정 기한 일수(14·30·15일) 법령 원문 확인 | 석태 | 11/2 |
@@ -932,3 +972,4 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 2026-10-30 | v1.0.1 | 4-2 예시를 지번 기준으로 바로잡음(이문로 107 → 이문동 270), 9장 `ANTHROPIC_MODEL` 추가 |
 | 2026-10-30 | v1.0.2 | 동규형 리뷰 반영: 오피스텔 공시가격은 공개 파일 DB 적재로 조회, HUG 보증 한도(`hugLimit`·126%) 삭제 |
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
+| 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8은 HUG 엔드포인트·오류 형식 추가(인증키 확인 전이라 미확정 유지) |
