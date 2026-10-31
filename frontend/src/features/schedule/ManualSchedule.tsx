@@ -45,6 +45,11 @@ export function ManualSchedule({ initialDraft, access, onBack, onLogin, onRetry,
   async function save() {
     if (!canEdit || !onSave || busy.current) return;
     const nextErrors = validateSchedule(draft);
+    // 기본 날짜 칸은 선택 입력이지만, 입력기에서 덜 쓴 날짜/시각을 빈 값으로 저장하면 안 된다.
+    for (const field of form.current?.querySelectorAll<HTMLInputElement>("input") ?? []) {
+      if (field.validity.badInput && field.dataset.field)
+        nextErrors[field.dataset.field] = field.type === "time" ? "time" : "date";
+    }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       requestAnimationFrame(() =>
@@ -77,6 +82,7 @@ export function ManualSchedule({ initialDraft, access, onBack, onLogin, onRetry,
         {label}
         <input
           id={`${prefix}-${id}`}
+          data-field={id}
           type={type}
           value={value}
           onChange={(event) => change(event.target.value)}
@@ -158,13 +164,7 @@ export function ManualSchedule({ initialDraft, access, onBack, onLogin, onRetry,
           >
             {DATE_FIELDS.map((field, index) => (
               <div key={field}>
-                <div
-                  className={
-                    field === "downPaymentDate"
-                      ? "grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2"
-                      : undefined
-                  }
-                >
+                <div className={field === "downPaymentDate" ? "space-y-3" : undefined}>
                   {input(
                     field,
                     "date",
