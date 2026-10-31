@@ -27,6 +27,16 @@ export const router = createBrowserRouter([
         element: <TabLayout />,
         children: [
           { path: "/timeline", element: <TimelinePage /> },
+          ...(import.meta.env.DEV
+            ? [
+                {
+                  path: "/timeline/preview",
+                  lazy: async () => ({
+                    Component: (await import("@/features/dev/TimelinePreviewPage")).default,
+                  }),
+                },
+              ]
+            : []),
           { path: "/easy", element: <Placeholder name="쉬운 말" owner="동규" /> },
           { path: "/me", element: <Placeholder name="내 정보" owner="동규" /> },
         ],
