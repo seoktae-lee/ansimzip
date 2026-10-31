@@ -3,6 +3,8 @@ import { ClipboardPaste, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BottomCTA } from "@/components/app/BottomCTA";
 import { ActionButton } from "@/components/app/ActionButton";
+import { maskChatForReview } from "./chatMask";
+import { MaskedChatReview } from "./MaskedChatReview";
 import { chatInputIssue, MAX_CHAT_LENGTH } from "./pasteModel";
 import type { ScheduleAccess } from "./ManualSchedule";
 
@@ -10,8 +12,8 @@ type Props = {
   access: ScheduleAccess;
   onLogin: () => void;
   onRetry: () => void;
-  /** 입력 검증 예시만 실행한다. 원문을 밖으로 전달하는 콜백은 아직 제공하지 않는다. */
-  onPreviewCheck?: () => Promise<void>;
+  /** 사용자 확인을 거친 가린 대화만 전달한다. 현재는 개발 예시 전용이다. */
+  onPreviewCheck?: (maskedText: string) => Promise<void>;
 };
 
 export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Props) {
@@ -22,18 +24,20 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
   const busy = useRef(false);
   const [text, setText] = useState("");
   const [pasting, setPasting] = useState(false);
-  const [checking, setChecking] = useState(false);
+  const [review, setReview] = useState<ReturnType<typeof maskChatForReview> | null>(null);
+  const epoch = useRef(0);
   const [clipboardError, setClipboardError] = useState(false);
-  const [checkError, setCheckError] = useState(false);
-  const [checked, setChecked] = useState(false);
-  const canEdit = access === "member" && !pasting && !checking;
+
+  const canEdit = access === "member" && !pasting;
   const issue = chatInputIssue(text);
   useEffect(() => {
     mounted.current = true;
     // 외부 페이지에서 뒤로 돌아와도 브라우저 캐시에 원문을 남기지 않는다.
     const clearOnLeave = () => {
+      epoch.current++;
       setText("");
-      setChecked(false);
+      setReview(null);
+
       if (input.current) input.current.value = "";
     };
     window.addEventListener("pagehide", clearOnLeave);
@@ -46,8 +50,7 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
   function change(value: string) {
     if (!canEdit) return;
     setText(value);
-    setChecked(false);
-    setCheckError(false);
+
     setClipboardError(false);
   }
   async function paste() {
@@ -57,15 +60,14 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
     }
     if (!canEdit || busy.current) return;
     busy.current = true;
+    const requestEpoch = epoch.current;
     setPasting(true);
     setClipboardError(false);
     try {
       if (!navigator.clipboard?.readText) throw new Error("Clipboard unavailable");
       const next = await navigator.clipboard.readText();
-      if (mounted.current) {
+      if (mounted.current && requestEpoch === epoch.current) {
         setText(next);
-        setChecked(false);
-        setCheckError(false);
       }
     } catch {
       // LAN HTTP·권한 거절·지원하지 않는 브라우저는 기본 붙여넣기로 계속 입력한다.
@@ -78,22 +80,15 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
       }
     }
   }
-  async function check() {
-    if (!canEdit || issue || !onPreviewCheck || busy.current) return;
-    busy.current = true;
-    setChecking(true);
-    setChecked(false);
-    setCheckError(false);
-    try {
-      await onPreviewCheck();
-      if (mounted.current) setChecked(true);
-    } catch {
-      if (mounted.current) setCheckError(true);
-    } finally {
-      busy.current = false;
-      if (mounted.current) setChecking(false);
-    }
+  function check() {
+    if (!canEdit || issue) return;
+    setReview(maskChatForReview(text));
+    setText("");
   }
+  if (review)
+    return (
+      <MaskedChatReview initial={review} onBack={() => setReview(null)} onFind={onPreviewCheck} />
+    );
   return (
     <>
       <section className="px-6 pt-2 pb-8" aria-labelledby={`${id}-title`}>
@@ -127,7 +122,7 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
             autoComplete="off"
             spellCheck={false}
             readOnly={access === "guest"}
-            disabled={access === "loading" || access === "error" || pasting || checking}
+            disabled={access === "loading" || access === "error" || pasting}
             onChange={(event) => change(event.target.value)}
             onFocus={access === "guest" ? onLogin : undefined}
             onPointerDown={
@@ -160,7 +155,7 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
             <button
               type="button"
               onClick={() => void paste()}
-              disabled={access === "loading" || access === "error" || pasting || checking}
+              disabled={access === "loading" || access === "error" || pasting}
               className="bg-surface-2 text-label focus-visible:ring-lime inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold focus-visible:ring-2 disabled:opacity-40"
             >
               <ClipboardPaste className="size-4" aria-hidden />
@@ -185,23 +180,12 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
           </p>
           <p className="text-caption text-fg-muted">{t("schedulePaste.privacyBody")}</p>
         </aside>
-        {checkError && (
-          <p role="alert" className="text-label bg-surface mt-4 rounded-md p-4">
-            {t("schedulePaste.checkError")}
-          </p>
-        )}
-        {checked && (
-          <p role="status" className="text-label bg-surface mt-4 rounded-md p-4">
-            {t("schedulePaste.checked")}
-          </p>
-        )}
       </section>
       <BottomCTA
         primary={{
-          label: checkError ? t("schedulePaste.retryCheck") : t("schedulePaste.find"),
+          label: t("scheduleReview.prepare"),
           onClick: () => void check(),
-          loading: checking,
-          disabled: !canEdit || Boolean(issue) || !onPreviewCheck,
+          disabled: !canEdit || Boolean(issue),
         }}
         note={
           access === "guest"

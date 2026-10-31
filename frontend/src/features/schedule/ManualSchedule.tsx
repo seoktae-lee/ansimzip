@@ -22,7 +22,7 @@ type Props = {
   onModeChange?: (mode: ScheduleMode) => void;
   pasteAccess?: ScheduleAccess;
   onPasteRetry?: () => void;
-  onPreviewCheck?: () => Promise<void>;
+  onPreviewCheck?: (maskedText: string) => Promise<void>;
   initialDraft?: ManualScheduleDraft;
   access: ScheduleAccess;
   onBack: () => void;
