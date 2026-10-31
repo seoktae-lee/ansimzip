@@ -363,8 +363,9 @@ export type HousingPriceQuery = {
   houseType: Exclude<HouseType, "HOUSE">;
   pnu: string;
   lawdCd: string;
-  jibun: string;
-  dong: string;
+  jibunAddress: string;
+  /** 동이 없는 건물은 보내지 않는다. "가" · "B" 처럼 숫자가 아닌 값도 있다 */
+  dong?: string;
   ho: string;
   deposit: number;
   exclusiveArea?: number;
