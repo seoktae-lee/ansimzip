@@ -742,12 +742,12 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 
 ---
 
-### 8-8. 상습 채무불이행자 명단 [미확정: HUG 인증키로 실제 호출 확인 후] — 동규
+### 8-8. 상습 채무불이행자 명단 [확정] — 동규
 
 **외부 API** — HUG OPEN API "상습 채무불이행자 명단공개"
-- 요청: `GET https://www.khug.or.kr/defaultOnDebitList.do`. 공식 안내의 요청변수 이름은 `API KEY`(공백 포함, 샘플 주소 기준). 키를 넣은 호출은 아직 확인하지 못했다.
-- 응답: JSON 배열. 항목 필드는 `STDD_DT` · `CUST_NM` · `AGE` · `ADDR`.
-- 오류도 **HTTP 200**이다. 키 없이 호출한 결과: `[{"ERROR_CODE":"31","ERROR_MSG":"EXPIRED API_KEY."}]`. 항목에 `ERROR_CODE`가 있으면 실패로 처리하고 **기존 캐시를 지우지 않는다.**
+- 요청: `GET https://www.khug.or.kr/defaultOnDebitList.do?API_KEY=…`. 공식 안내에는 `API KEY`로 적혀 있지만 실제로는 **`API_KEY`만 동작한다.**
+- 응답: JSON 배열. 항목 필드는 `STDD_DT` · `CUST_NM` · `AGE` · `ADDR`이고 값은 모두 문자열이다. 2026-10-31 호출 기준 1,980건(약 185KB).
+- 오류도 **HTTP 200**이다. 키가 없거나 틀리면 `[{"ERROR_CODE":"31","ERROR_MSG":"EXPIRED API_KEY."}]`. 항목에 `ERROR_CODE`가 있으면 실패로 처리하고 **기존 캐시를 지우지 않는다.**
 - 응답을 Redis에 저장하므로 키 신청 때 시스템 유형은 **서버구축**을 고른다.
 
 #### `GET /defaulters?name=홍길동` → `200`
@@ -763,13 +763,14 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 ```
 | 필드 | 만드는 법 (HUG 원본 → 우리) |
 | --- | --- |
-| `baseDate` | `STDD_DT` `"20260228"` → `"2026-02-28"` |
-| `name` | `CUST_NM`. 법인은 `"(주)회사 (대표자)"` 그대로 |
-| `isCorporation` | `AGE == "0"` 또는 이름에 `(주)` |
+| `baseDate` | `STDD_DT`는 행마다 다르다(55종). **명단 전체의 가장 늦은 값**을 `"20260228"` → `"2026-02-28"`로 |
+| `name` | `CUST_NM`. 법인은 원문 그대로 |
+| `isCorporation` | `AGE == "0"` (법인 78건 모두 해당, 이름에 괄호가 있는 행과 정확히 일치) |
 | `age` | `AGE` 숫자. 법인은 `null` |
-| `region` | `ADDR`에서 시·도 + 시·군·구 + 읍·면·동까지만(괄호 안 동 이름 포함). 비면 `null`. **상세 주소는 보내지 않는다** |
+| `region` | `ADDR`에서 시·도 + 시·군·구 + 읍·면·동까지만. 시·도 표기는 `서울`·`서울특별시`가 섞여 있어 원문 그대로 쓴다. 시 아래 구까지 있는 주소도 있다(`고양시 일산동구` 형태). 읍·면·동은 괄호 안 첫 항목에서 먼저 찾고, 없으면 괄호 앞에서 찾는다(`10동`처럼 숫자로 시작하는 건물 동은 제외). 못 찾으면 시·군·구까지. `ADDR`이 비면(5건) `null`. **상세 주소는 보내지 않는다** |
 
 - 비교: 입력 이름과 `CUST_NM`의 공백 제거 값이 같거나, 법인명 또는 괄호 안 대표자 이름과 같으면 일치.
+- 법인 이름 형식은 일정하지 않다: `(주)회사 (대표자)`, `회사(주) (대표자)`, `(유)회사 (대표자)`, `회사 (대표자)`, `(주)회사 (대표자, 대표자)`, `(주)회사`, `회사(-)`. `주`·`유`·`-`는 이름으로 보지 않고, 대표자가 여러 명이면 쉼표로 나눠 각각 비교한다.
 - 캐시: 서버가 매일 04:00 전체 명단을 받아 **Redis에 통째로 교체**(TTL 25시간). DB 테이블은 만들지 않는다(명단에서 빠진 사람이 남지 않게). 캐시가 비었고 HUG도 실패하면 `match: "UNAVAILABLE"`.
 - 입력 이름은 로그·DB에 남기지 않는다.
 - 화면 고정 문구: "명단에 없다고 해서 보증금 반환 능력을 보증하지 않아요" / "동명이인일 수 있어요".
@@ -891,7 +892,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 건축물대장 | 건축HUB (data.go.kr 15134735) | 석태 | `DATA_GO_KR_API_KEY` | 승인 |
 | 실거래가 | 국토부 연립다세대·오피스텔·아파트 매매 | 동규 | `DATA_GO_KR_API_KEY` | 호출 확인 (2026-10-31) |
 | 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | `localhost` 호출 확인 (2026-10-31). 키가 도메인별이라 배포 환경엔 배포용 키를 넣는다 |
-| 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | **인증키 필요**: 키를 넣은 호출 미확인 |
+| 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31) |
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
@@ -958,7 +959,6 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 
 | 항목 | 누가 | 언제까지 |
 | --- | --- | --- |
-| HUG 명단: 인증키로 실제 응답 확인 (키 요청변수 이름, 법인 `AGE`, 빈 `ADDR`) | 동규 | 11/1 |
 | 빌라(집합건물) 등기부 샘플로 파싱 규칙 확인 | 석태 샘플 → 동규 | 11/2 |
 | 국세청·건축HUB 응답 필드 | 석태 | 11/1 |
 | 법정 기한 일수(14·30·15일) 법령 원문 확인 | 석태 | 11/2 |
@@ -972,4 +972,4 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 2026-10-30 | v1.0.1 | 4-2 예시를 지번 기준으로 바로잡음(이문로 107 → 이문동 270), 9장 `ANTHROPIC_MODEL` 추가 |
 | 2026-10-30 | v1.0.2 | 동규형 리뷰 반영: 오피스텔 공시가격은 공개 파일 DB 적재로 조회, HUG 보증 한도(`hugLimit`·126%) 삭제 |
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
-| 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8은 HUG 엔드포인트·오류 형식 추가(인증키 확인 전이라 미확정 유지) |
+| 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙 |
