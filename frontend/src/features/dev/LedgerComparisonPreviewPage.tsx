@@ -71,7 +71,11 @@ export default function LedgerComparisonPreviewPage() {
         onRetry={() => changeView("matched")}
         onDone={() => returnTimeline("DONE")}
         onSkip={() => returnTimeline("SKIPPED")}
-        onNext={() => navigate("/tasks/STANDARD_CLAUSE")}
+        onNext={() =>
+          navigate(
+            `/dev/clauses?view=idle&taskStates=${params.get("taskStates") ?? "TODO,TODO,TODO,TODO,TODO"}`,
+          )
+        }
       />
     </>
   );

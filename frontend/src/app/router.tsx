@@ -10,6 +10,12 @@ import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
+        path: "/dev/clauses",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/ClausesPreviewPage")).default,
+        }),
+      },
+      {
         path: "/dev/compare",
         lazy: async () => ({
           Component: (await import("@/features/dev/LedgerComparisonPreviewFlow")).default,
@@ -126,6 +132,12 @@ export const router = createBrowserRouter([
                 }),
               },
             ],
+          },
+          {
+            path: "/tasks/STANDARD_CLAUSE",
+            lazy: async () => ({
+              Component: (await import("@/features/tasks/StandardClausePage")).default,
+            }),
           },
           {
             path: "/tasks/:taskCode",
