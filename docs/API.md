@@ -165,7 +165,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | 외국인 / 언어 | `isForeigner` / `language`: `ko` `en` `zh` `vi` `ja` | 온보딩 화면 4개 언어 + 한국어 |
 | 닉네임 | `nickname` | 실명 아님 |
 | 도로명주소 / 지번주소 | `roadAddress` / `jibunAddress` | |
-| 동 / 호 | `dong` / `ho` | 숫자만 문자열로 (`"101"`, `"1204"`). "동"·"호" 글자는 프론트가 붙임 |
+| 동 / 호 | `dong` / `ho` | `dong`은 문자열이고 숫자가 아닌 값도 허용(`"101"`, `"가"`, `"B"`). `ho`는 숫자만 문자열로(`"1204"`). "동"·"호" 글자는 프론트가 붙임 |
 | 행정코드 · 필지번호 | `admCd`(10자리) · `pnu`(19자리) | 4-2 |
 | 공시가격 / 보증금 비율 | `officialPrice` / `depositRatio` | |
 | 실거래 | `trade` | 매매 실거래 |
@@ -975,4 +975,4 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 2026-10-30 | v1.0.1 | 4-2 예시를 지번 기준으로 바로잡음(이문로 107 → 이문동 270), 9장 `ANTHROPIC_MODEL` 추가 |
 | 2026-10-30 | v1.0.2 | 동규형 리뷰 반영: 오피스텔 공시가격은 공개 파일 DB 적재로 조회, HUG 보증 한도(`hugLimit`·126%) 삭제 |
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
-| 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출 |
+| 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |

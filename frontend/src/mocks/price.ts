@@ -1,6 +1,6 @@
 import type { HousingPriceResponse } from "@/types/api";
 
-/** API.md 8-9 GET /housing-prices — [미확정] 브이월드·실거래 실제 응답 확인 후 바뀔 수 있다 */
+/** API.md 8-9 GET /housing-prices */
 export const housingPriceMock: HousingPriceResponse = {
   houseType: "VILLA",
   deposit: 200000000,
