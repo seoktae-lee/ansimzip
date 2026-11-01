@@ -457,6 +457,8 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 ### 8-4. 타임라인 [확정] — 석태 (세 토글 공통, 동규형 화면도 이 API를 씀)
 
 #### `GET /timeline?phase=AFTER&foreigner=true`
+
+계약 중 조회의 응답 보완·첫 구현 범위는 [계약 중 타임라인 API](계약중타임라인_API.md)를 따른다. `contract`·`balance` 날짜 요약을 추가하며, 첫 연결은 `phase=DURING`을 명시해 호출한다. 계약 전·후 조회와 phase 생략 시 자동 선택은 후속 구현이며, 첫 구현에서 미지원 phase·생략은 `400 VALIDATION_FAILED`로 응답한다. 아래 세 단계 공통 규칙은 전체 연결의 목표 명세다.
 | 파라미터 | 규칙 |
 | --- | --- |
 | `phase` | 없으면 `currentPhase` |
