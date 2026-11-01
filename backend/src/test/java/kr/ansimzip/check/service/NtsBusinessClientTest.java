@@ -112,6 +112,23 @@ class NtsBusinessClientTest {
     }
 
     @Test
+    void 실제미등록응답의_matchCount생략을_허용하되_명시적안내와_건수는검증() {
+        json =
+                """
+                {"request_cnt":1,"status_code":"OK","data":[{"b_no":"0000000000","b_stt_cd":"","tax_type":"국세청에 등록되지 않은 사업자등록번호입니다.","end_dt":""}]}
+                """;
+        assertEquals(Status.NOT_REGISTERED, client("test").lookup("0000000000").status());
+        var c = client("test");
+        for (var body :
+                List.of(
+                        new NtsBusinessClient.Response("OK", 1, null, List.of(row("", "", ""))),
+                        response(1, row("", "국세청에 등록되지 않은 사업자등록번호입니다.", "")),
+                        new NtsBusinessClient.Response(
+                                "OK", 1, null, List.of(row("01", "type", "")))))
+            assertThrows(ApiException.class, () -> c.map("0000000000", body));
+    }
+
+    @Test
     void 키없음은_외부호출없이_조회실패() {
         assertEquals(
                 ErrorCode.EXTERNAL_API_FAILED,

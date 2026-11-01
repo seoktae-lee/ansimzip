@@ -104,7 +104,8 @@ public class NtsBusinessClient {
                         String message = row.taxType() == null ? "" : row.taxType().strip();
                         if (message.endsWith("."))
                             message = message.substring(0, message.length() - 1);
-                        if (!Integer.valueOf(0).equals(body.matchCount())
+                        // 실제 미등록 응답에는 match_cnt가 생략될 수 있다. 안내 문구는 반드시 검증한다.
+                        if ((body.matchCount() != null && body.matchCount() != 0)
                                 || !message.equals("국세청에 등록되지 않은 사업자등록번호입니다")) throw failed();
                         yield Status.NOT_REGISTERED;
                     }
