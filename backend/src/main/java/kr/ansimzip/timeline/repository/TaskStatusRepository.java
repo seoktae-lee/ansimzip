@@ -29,6 +29,13 @@ public class TaskStatusRepository {
                 .findFirst();
     }
 
+    public java.util.List<TaskStatusResponse> findAll(long userId) {
+        return jdbc.query(
+                "select task_code, status, updated_at from task_status where user_id=?",
+                TaskStatusRepository::row,
+                userId);
+    }
+
     public void save(long userId, TaskStatusResponse value) {
         jdbc.update(
                 """
