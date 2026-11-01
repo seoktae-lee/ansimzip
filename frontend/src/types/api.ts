@@ -279,6 +279,8 @@ export type BusinessStatusResponse = {
 };
 
 export type BuildingLedgerResponse = {
+  unitMatchStatus: "MATCHED" | "NOT_FOUND" | "AMBIGUOUS" | "NOT_REQUESTED" | "INCOMPLETE";
+  checkedAt: IsoDateTime;
   buildingName: string | null;
   mainPurpose: string | null;
   detailPurpose: string | null;
