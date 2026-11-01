@@ -263,7 +263,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | V4 | `timeline_event`, `task_status` | 석태 | |
 | V5 | `registry_check`, `registry_entry` | 동규 | 원본·실명 없음 |
 | V6 | `officetel_price` (오피스텔 공시가격 적재) | 동규 | 매년 1월 1일 파일 갱신 |
-| V7 | `push_subscription` | 석태 | |
+| V7 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
 | V8~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
 ```
@@ -889,6 +889,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 - `POST /push/subscriptions` `{ "endpoint", "keys": { "p256dh", "auth" } }` → `201` · `DELETE /push/subscriptions` `{ "endpoint" }` → `204`
 - 알림 시각: 할 일 `dueDate` 전날 20:00, 당일 08:00. `users.notification_enabled = false`면 안 보냄.
 - `PUT /demo/clock` `{ "now": "2026-11-28T07:59:00+09:00" }` · `POST /demo/notify-now` — `demo` 프로필에서만 열림.
+- 구독 허용 호스트·묶음 발송·중복 방지·알림 문구·기기 조건은 [웹 푸시 알림 · 시연 시계](알림_API.md)를 따른다.
 
 ---
 
@@ -905,7 +906,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
-| 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY` | |
+| 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT` | |
 
 - `.env.example`에는 **이름만**. 키가 적힌 자료(PDF·캡처)는 저장소·노션에 올리지 않는다.
 - 외부 API 호출 코드는 인터페이스 뒤에 두고 가짜 구현(`Fake…Client`)을 같이 만든다. 키 없이도 화면 개발이 되게.
