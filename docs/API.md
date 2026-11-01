@@ -911,11 +911,12 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
+| 이메일 링크 | 발송 업체 미정 | 석태 | `AUTH_EMAIL_ORIGIN`, `AUTH_EMAIL_DATA_KEY`, `AUTH_EMAIL_RATE_KEY` (발송 키는 업체 선택 후) | 명세 초안, 실제 발송 후속 |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
 | 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY` | |
 
 - `.env.example`에는 **이름만**. 키가 적힌 자료(PDF·캡처)는 저장소·노션에 올리지 않는다.
-- 외부 API 호출 코드는 인터페이스 뒤에 두고 가짜 구현(`Fake…Client`)을 같이 만든다. 키 없이도 화면 개발이 되게.
+- 외부 API 호출 코드는 인터페이스 뒤에 두고 가짜 구현(`Fake…Client`)을 같이 만든다. 키 없이도 화면 개발이 되게. 단, 인증은 키가 없을 때 실제 가입/SESSION 로그인을 가짜 성공시키지 않는다. 이메일 발송 예시는 개발 화면/테스트에만 둔다.
 
 ---
 
