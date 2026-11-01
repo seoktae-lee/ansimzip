@@ -205,8 +205,7 @@ public class TimelineService {
     }
 
     static String currentPhase(LocalDate start, LocalDate end, LocalDate today) {
-        if (start == null || today.isBefore(start)) return "BEFORE";
-        return end != null && !today.isBefore(end) ? "AFTER" : "DURING";
+        return Contract.phaseOf(start, end, today);
     }
 
     private static Long days(LocalDate day, LocalDate today) {
