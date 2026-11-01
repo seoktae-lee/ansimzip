@@ -1,11 +1,13 @@
 import { useNavigate } from "react-router";
+import { lookupBusinessStatus } from "@/lib/api/business";
 import { AgentLicense } from "./AgentLicense";
 
-/** 조회·저장 API 연결 전에는 공식 외부 조회를 안내하고 가짜 성공 결과를 표시하지 않는다. */
+/** 사업자 상태 조회만 연결한다. 완료 저장과 중개사 등록 자동 조회는 후속이다. */
 export default function AgentLicensePage() {
   const navigate = useNavigate();
   return (
     <AgentLicense
+      lookup={lookupBusinessStatus}
       onBack={() => navigate("/timeline?phase=DURING")}
       onNext={() => navigate("/tasks/CONTRACT_LEDGER_MATCH")}
     />
