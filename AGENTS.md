@@ -56,7 +56,7 @@
 ### 패키지 구조 — 도메인별, 담당자별
 ```
 backend/src/main/java/kr/ansimzip/
-├─ auth/       카카오 로그인 · 세션 · GET /me            (석태)
+├─ auth/       카카오·이메일 링크 로그인 · 세션 · GET /me            (석태)
 ├─ user/       내 정보 수정 · 탈퇴                       (동규)
 ├─ contract/   내 계약(주소·금액·날짜)                   (석태)
 ├─ timeline/   할 일 · 내 일정 · D-Day · 카톡 추출 · 알림 (⑧, 석태)

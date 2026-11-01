@@ -24,7 +24,7 @@
 
 | 패키지 (`kr.ansimzip.*`) | 내용 | 담당 |
 | --- | --- | --- |
-| `auth/` | 카카오 로그인 · 로그아웃 · `GET /me` · users 테이블 | 석태 |
+| `auth/` | 카카오·이메일 링크 로그인 · 로그아웃 · `GET /me` · 회원 식별자 | 석태 |
 | `user/` | `PATCH /me` · `DELETE /me` (내 정보 · 탈퇴) | 동규 |
 | `contract/` | 내 계약(주소·금액·날짜) | 석태 |
 | `timeline/` | 계약 전·중·후 할 일, 내 일정, D-Day, 완료 상태, 카톡 일정 추출, 알림 | 석태 |
@@ -66,7 +66,7 @@
 
 ### 2-2. 로그인 (세션 쿠키)
 
-- 카카오 로그인만. 서버 세션(Spring Session + Redis), 쿠키 이름 `SESSION`, httpOnly · Secure · SameSite=Lax, 30일.
+- 카카오 로그인 + 이메일 링크 로그인(2026-11-01 석태님 결정). 이메일은 비밀번호 없이 메일 링크를 확인하며 첫 구현은 요청한 같은 브라우저만 지원한다. 상세: [이메일 로그인 부록](이메일로그인_API.md). 서버 세션(Spring Session + Redis), 쿠키 이름 `SESSION`, httpOnly · Secure · SameSite=Lax, 30일.
 - 프론트는 토큰을 다루지 않는다. `fetch`에 `credentials: "include"` 불필요(같은 도메인).
 - 로그인이 필요한 API에 로그인 없이 오면 `401` + `code: "AUTH_REQUIRED"` → 프론트가 **로그인 바텀시트**를 띄운다.
 - 로그인 없이 되는 것: 할 일 목록(템플릿), 주소 검색, 공시가격, 명단 조회, 쉬운 말, 계약 전 등기부 분석(결과만 보고 저장 안 함), 사업자 상태, 건축물대장.
@@ -269,6 +269,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 ```
 users            id, kakao_id(unique), nickname, is_foreigner, language, notification_enabled,
                  onboarded_at, created_at, updated_at
+email_login_identity id, user_id(unique, FK), email_normalized(unique), verified_at, created_at
 contract         id, user_id(unique, FK), house_type, lease_type, deposit, monthly_rent,
                  road_address, jibun_address, dong, ho, adm_cd, pnu,
                  contract_date, down_payment_date, interim_payment_date, balance_date,
@@ -293,6 +294,8 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 
 | 메서드 | 경로 | 로그인 | 담당 | 화면 |
 | --- | --- | --- | --- | --- |
+| POST | `/auth/email/links` | 비로그인 | 석태 | 이메일 링크 요청(S2) |
+| POST | `/auth/email/confirm` | 비로그인 | 석태 | 메일 링크의 사용자 확인 |
 | GET | `/auth/kakao/login?redirect=` | — | 석태 | 로그인 바텀시트 |
 | GET | `/auth/kakao/callback` | — | 석태 | (카카오가 호출) |
 | POST | `/auth/logout` | 필요 | 석태 | 내 정보 |
@@ -331,6 +334,10 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 ## 8. API 상세
 
 ### 8-1. 로그인 · 내 정보
+
+#### 이메일 로그인 링크 (리뷰 초안, 구현 전)
+
+`POST /auth/email/links` → `202 {requestId, expiresInSeconds:600, retryAfterSeconds:60}`. `POST /auth/email/confirm` → `200 {redirect}` + SESSION. 프론트 `/auth/email/verify#token=…`에서 사용자 확인 후에만 POST한다. 이메일 주소는 수신 도메인으로 제한하지 않고 카카오/개발 계정과 자동 병합하지 않는다. 요청/응답·만료/재발송·발송 제한·브라우저 바인딩·회원 보존 규칙은 [이메일 로그인 부록](이메일로그인_API.md)이 기준이다. 실제 발송/검증은 후속 PR이다.
 
 #### `GET /auth/kakao/login?redirect=/timeline` [확정]
 카카오 로그인 화면으로 `302`. `redirect`는 로그인 후 돌아올 앱 경로(같은 도메인 경로만 허용, 아니면 `/timeline`).
@@ -939,12 +946,15 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | `TEXT_TOO_LONG` | 400 | 카톡 3,000자 / 쉬운 말 200자 초과 | 글자 수 안내 |
 | `REGISTRY_NOT_PDF` | 400 | PDF 아님 | "PDF 파일만 올릴 수 있어요" |
 | `FILE_TOO_LARGE` | 413 | 10MB 초과 | |
+| `EMAIL_LINK_INVALID` | 410 | 이메일 링크 만료·사용 완료·무효 | 로그인 상태 확인 후 새 링크 요청 |
+| `EMAIL_LINK_BROWSER_MISMATCH` | 409 | 요청한 브라우저와 다름 | 요청 브라우저에서 열기 |
+| `AUTH_ALREADY_SIGNED_IN` | 409 | 로그인 상태의 이메일 발송/확인 | 현재 계정 유지, 계정 전환은 로그아웃 후 |
 | `AUTH_REQUIRED` | 401 | 로그인 필요 | 로그인 바텀시트 |
 | `FORBIDDEN` | 403 | 남의 리소스 | |
 | `NOT_FOUND` | 404 | 없는 리소스 | |
 | `JOB_NOT_FOUND` | 404 | 30분 지난 작업 | "다시 시도해 주세요" |
-| `RATE_LIMITED` | 429 | 시간당 30회 초과 | "잠시 후 다시" |
-| `EXTERNAL_API_FAILED` | 502 | 공공 API 장애 | "기관 서버가 응답하지 않아요" + 링크 |
+| `RATE_LIMITED` | 429 | LLM 시간당30회 또는 이메일별 발송 제한 | 이메일은 Retry-After 초만큼 대기 |
+| `EXTERNAL_API_FAILED` | 502 | 외부 API·메일 접수 장애 | 기능에 맞는 재시도 안내 |
 | `EXTERNAL_API_TIMEOUT` | 504 | 5초(LLM 20초) 초과 | 위와 같음 |
 | `LLM_FAILED` | 502 | LLM 오류 | "다시 시도해 주세요" |
 | `INTERNAL_ERROR` | 500 | 그 밖 | |
