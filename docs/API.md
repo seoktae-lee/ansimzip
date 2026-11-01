@@ -687,8 +687,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 #### `GET /standard-clauses` [확정] → `200`
 법무부·국토부 주택임대차 표준계약서 특약 **원문 그대로**. 서버 리소스 파일 `backend/src/main/resources/clauses/standard-clauses.json`.
 ```json
-[ { "clauseCode": "NO_NEW_MORTGAGE_UNTIL_MOVE_IN", "order": 1, "originalText": "(표준계약서 원문)", "source": "주택임대차표준계약서(법무부·국토교통부)" } ]
+[ { "clauseCode": "NO_NEW_MORTGAGE_UNTIL_MOVE_IN", "order": 1, "originalText": "(표준계약서 원문)", "source": "주택임대차표준계약서(법무부·국토교통부·서울시), 2023.10.6 개정, 2쪽 특약사항", "sourceUrl": "https://www.moj.go.kr/bbs/moj/118/575868/artclView.do" } ]
 ```
+- 첫 연결 범위·원문 전사 기준·빈칸 안내는 [표준 특약 목록](표준특약_원문목록.md)을 따른다. 비로그인 조회 가능, 개인정보·LLM 호출·DB 저장 없음.
+- `sourceUrl`은 공식 출처 게시물의 HTTPS URL이다. 원문을 임의로 늘리거나 날짜·금액 빈칸을 채우지 않는다. 전체 계약서 검토나 법률 검수가 완료됐다는 의미가 아니다.
 
 #### `POST /clause-checks` → `202` [확정]
 ```json
