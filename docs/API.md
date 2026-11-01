@@ -700,12 +700,16 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 ```json
 {
   "items": [
-    { "clauseCode": "NO_NEW_MORTGAGE_UNTIL_MOVE_IN", "status": "MISSING" }
+    { "clauseCode": "NO_NEW_MORTGAGE_UNTIL_MOVE_IN", "status": "INCLUDED" },
+    { "clauseCode": "REMEDY_FOR_NEW_MORTGAGE", "status": "MISSING" },
+    { "clauseCode": "UNDISCLOSED_PRIORITY_OR_TAX", "status": "INCLUDED" }
   ],
-  "requestMessage": "안녕하세요. 계약서 특약에 아래 표준계약서 특약을 넣어 주실 수 있을까요?\n\n1. (원문)"
+  "requestMessage": "안녕하세요. 주택임대차 표준계약서에 있는 아래 특약을 계약서에 넣어 주실 수 있을까요?\n\n(2번 특약 원문)"
 }
 ```
 - `status`: `INCLUDED` · `MISSING` · `UNCLEAR`. **AI는 대조만 하고 특약 문구를 새로 쓰지 않는다.** `requestMessage`는 서버 고정 템플릿 + 원문.
+- 실제 연결의 입력·마스킹·소유자 job·결과 검증·후보 확인 흐름은 [GPT 특약 대조](GPT특약대조_API.md)를 따른다. 로그인 필수, `contractClauseText`는 공백 아닌 문자열 1~3,000자(UTF-16), 공통 LLM 30회/시간 제한. 접수/폴링은 private,no-store.
+- 결과는 목록의 세 코드가 각각 한 번씩 있어야 하며 누락·중복·알 수 없는 상태는 job `FAILED` + `CLAUSE_CHECK_FAILED`. `UNCLEAR`가 하나라도 있거나 빠진 항목이 없으면 `requestMessage`는 빈 문자열이다. 비교 결과/복사는 완료 저장이 아니며 사용자가 각 항목을 재확인한 뒤 명시적으로 기존 상태 API를 호출한다.
 
 ---
 
@@ -1070,7 +1074,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | code | HTTP | 언제 | 화면 |
 | --- | --- | --- | --- |
 | `VALIDATION_FAILED` | 400 | 입력 형식·필수 누락 | `errors[].field` 칸 테두리 강조 + 칸 아래 안내 문구(신호색 없음) |
-| `TEXT_TOO_LONG` | 400 | 카톡 3,000자 / 쉬운 말 200자 초과 | 글자 수 안내 |
+| `TEXT_TOO_LONG` | 400 | 카톡·특약 3,000자 / 쉬운 말 200자 초과 | 글자 수 안내 |
 | `REGISTRY_NOT_PDF` | 400 | PDF 아님 | "PDF 파일만 올릴 수 있어요" |
 | `FILE_TOO_LARGE` | 413 | 10MB 초과 | |
 | `AUTH_REQUIRED` | 401 | 로그인 필요 | 로그인 바텀시트 |
