@@ -17,7 +17,7 @@ API.md 8-4의 계약 중 첫 연결 부록이다. 경로는 `/api/v1/timeline?ph
 
 - `today`와 모든 D-Day는 요청당 한 번 얻은 Clock의 Asia/Seoul 날짜 기준이다. 브라우저가 재계산하지 않는다. summary의 contract.date는 계약일이고 계약금 날짜와 혼동하지 않는다.
 - tasks는 API.md 5장의 DURING 5개를 order 1~5로 반환한다. isApplicable=true, dueDate=contractDate, deadline/effectiveAt/registryCheckId=null. 저장된 status가 없으면 TODO. DONE만 doneCount에 포함하며 SKIPPED는 포함하지 않는다. totalCount=5, nextTask는 TODO 중 order가 가장 빠른 것, TODO가 없으면 null이다. SKIPPED만 남았다고 전체 완료로 표시하지 않는다.
-- 내 일정은 계약 날짜에서 만든 항목과 timeline_event의 USER·EXTRACTED를 모두 읽는다. 기존 EVENT ID·source·title·time을 유지하며 새로 저장하거나 복제하지 않는다. 기존 수동 일정의 계약 날짜 항목/구식 registryCheckDate도 삭제하지 않는다. 정렬은 date → time(null 먼저) → id 순이다.
+- 내 일정은 수동 일정 API가 지원하는 계약 날짜 항목(계약금·잔금·중개보수·기존 등기부 확인)과 timeline_event의 USER·EXTRACTED를 모두 읽는다. 기존 EVENT ID·source·title·time을 유지하며 새로 저장하거나 복제하지 않는다. 기존 수동 일정의 계약 날짜 항목/구식 registryCheckDate도 삭제하지 않는다. 정렬은 date → time(null 먼저) → id 순이다.
 - DURING 기간은 계약일 이상·잔금일 미만이다. 없는 경계는 해당 방향을 제한하지 않는다(두 날짜 모두 없으면 모든 저장 일정). 잔금 당일 일정은 DURING events에 중복 표시하지 않고 balance 요약으로 경계를 표시한다. 날짜가 과거이면 기존 PAST_DATE flag를 쓴다. 필터는 조회에만 적용하며 원본 일정을 지우지 않는다.
 - 읽기는 계약·상태·일정이 하나의 DB 스냅샷에서 나오게 한다. 응답은 private/no-store로 중간 캐시·공용 캐시에 저장하지 않는다.
 
