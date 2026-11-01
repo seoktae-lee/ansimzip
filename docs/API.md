@@ -475,6 +475,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 ### 8-4. 타임라인 [확정] — 석태 (세 토글 공통, 동규형 화면도 이 API를 씀)
 
 #### `GET /timeline?phase=AFTER&foreigner=true`
+
+계약 중 조회의 응답 보완·첫 구현 범위는 [계약 중 타임라인 API](계약중타임라인_API.md)를 따른다. `contract`·`balance` 날짜 요약을 추가하며, 첫 연결은 `phase=DURING`을 명시해 호출한다. 계약 전·후 조회와 phase 생략 시 자동 선택은 후속 구현이며, 첫 구현에서 미지원 phase·생략은 `400 VALIDATION_FAILED`로 응답한다. 아래 세 단계 공통 규칙은 전체 연결의 목표 명세다.
 | 파라미터 | 규칙 |
 | --- | --- |
 | `phase` | 없으면 `currentPhase` |
@@ -617,7 +619,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 ### 8-6. 계약 중 외부 조회 — 석태
 
-#### `POST /business-status` [미확정: 국세청 응답 확인 후] → `200`
+#### `POST /business-status` [미등록 실호출 확인 · 영업 상태 실표본 확인 대기] → `200`
 ```json
 { "businessNumber": "1234567890" }
 ```
@@ -629,7 +631,12 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
   "checkedAt": "2026-11-03T10:05:00+09:00"
 }
 ```
-- `status`: `ACTIVE`(계속) · `SUSPENDED`(휴업) · `CLOSED`(폐업) · `NOT_REGISTERED`(국세청에 없음). 국세청 `b_stt_cd` 01/02/03, 없음 매핑.
+- 로그인 없이 조회 가능. 외부 요청은 `POST https://api.odcloud.kr/api/nts-businessman/v1/status` + `{"b_no":["숫자10자리"]}`. 일반 인증키(Decoding)를 서버에서 주입하고 JSON만 요청한다. 번호·키·원문 응답은 DB/Redis/로그에 저장하지 않고 매 조회마다 호출한다.
+- `status`: 국세청 `b_stt_cd` 01→ACTIVE, 02→SUSPENDED, 03→CLOSED. `status_code=OK`, `request_cnt=1`, 반환1건의 `b_no`가 요청과 같아야 한다.
+- NOT_REGISTERED는 코드가 비어 있고 `match_cnt`가 0이거나 생략됐으며 `tax_type`이 공식 ‘국세청에 등록되지 않은 사업자등록번호입니다’ 안내일 때만 반환한다(말미 마침표 유무 허용). 빈 data/알 수 없는 코드/다른 번호/실패 본문을 미등록이나 영업 중으로 바꾸지 않는다.
+- `closedDate`는 CLOSED일 때만 `end_dt`(YYYYMMDD)를 실제 달력 날짜로 검증해 YYYY-MM-DD로 변환한다. 빈 값은 null, 잘못된 날짜는 외부 응답 오류다. 그 밖의 상태는 null이다. `checkedAt`은 조회를 마친 서버 Clock 시각을 Asia/Seoul(+09:00)로 표시한다. 기관 데이터 갱신 시각과 같은 뜻이 아니다.
+- 키 미설정/기관 오류/비정상 본문은502 EXTERNAL_API_FAILED, 외부 연결/읽기5초 초과는504 EXTERNAL_API_TIMEOUT. 키가 없다고 개발 예시로 성공시키지 않는다. HTTP리다이렉트는 따라가지 않는다. 실패 시 번호를 보존하고 재시도/홈택스 직접 조회를 제공한다.
+- 공식 근거: [공공데이터포털15081808](https://www.data.go.kr/data/15081808/openapi.do), 포털에 연결된 [제공기관 OpenAPI 스키마](https://infuser.odcloud.kr/api/stages/28493/api-docs). 2026-11-01 합성번호 `0000000000` 실호출에서 HTTP200/status_code=OK 및 명시적인 미등록 안내를 확인했다. 이 응답에는 `match_cnt`가 생략됐다. 01/02/03은 공식 스키마 및 대체 응답 테스트로 검증했으며 실제 영업 상태 표본은 아직 확인하지 않았다. 영업 상태 응답의 `match_cnt`는 1이어야 한다.
 - 숫자 10자리가 아니면 `400 VALIDATION_FAILED`. 이건 **사업자 상태**지 중개사 등록 여부가 아니라서, 화면에 브이월드 조회 링크를 같이 둔다.
 
 #### `GET /building-ledgers?pnu=…&dong=101&ho=1204` [미확정: 건축HUB 응답 확인 후] → `200`
@@ -1031,4 +1038,11 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-10-30 | v1.0.2 | 동규형 리뷰 반영: 오피스텔 공시가격은 공개 파일 DB 적재로 조회, HUG 보증 한도(`hugLimit`·126%) 삭제 |
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
 | 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |
+
 | 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
+
+
+## 수동 일정 편집 부록
+
+네 날짜·시각·추가 일정의 원자적 저장과 revision 충돌 처리는 [수동일정_API.md](수동일정_API.md)를 따른다. 기존 8-3/8-4의 부분 PATCH 및 전체 타임라인과 구분한다. 신규 오류 `SCHEDULE_CHANGED`는 HTTP409다.
+
