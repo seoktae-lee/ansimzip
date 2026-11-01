@@ -19,6 +19,12 @@ import org.springframework.transaction.annotation.*;
 
 @Service
 public class TimelineService {
+    public static final List<TaskCode> BEFORE =
+            List.of(
+                    TaskCode.REGISTRY_BEFORE_CONTRACT,
+                    TaskCode.DEPOSIT_RATIO,
+                    TaskCode.DEFAULTER_LIST,
+                    TaskCode.LANDLORD_TAX);
     public static final List<TaskCode> DURING =
             List.of(
                     TaskCode.LANDLORD_IDENTITY,
@@ -26,6 +32,14 @@ public class TimelineService {
                     TaskCode.AGENT_LICENSE,
                     TaskCode.CONTRACT_LEDGER_MATCH,
                     TaskCode.STANDARD_CLAUSE);
+    public static final List<TaskCode> AFTER =
+            List.of(
+                    TaskCode.MOVE_IN_REPORT,
+                    TaskCode.LEASE_REPORT,
+                    TaskCode.REGISTRY_AFTER_MOVE_IN,
+                    TaskCode.DEPOSIT_GUARANTEE,
+                    TaskCode.RESIDENCE_CHANGE_REPORT);
+    public static final Set<String> PHASES = Set.of("BEFORE", "DURING", "AFTER");
     private final ContractRepository contracts;
     private final TimelineEventRepository events;
     private final TaskStatusRepository statuses;
@@ -45,39 +59,52 @@ public class TimelineService {
         this.clock = clock;
     }
 
+    // 내부 호출은 프록시를 거치지 않으므로 같은 스냅샷 트랜잭션을 여기에도 건다.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public TimelineResponse during(Long userId) {
+        return read(userId, "DURING", null);
+    }
+
+    /** phase가 null이면 오늘 기준 현재 단계. foreigner는 비로그인일 때만 쓴다(8-4). */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public TimelineResponse read(Long userId, String requested, Boolean foreigner) {
         LocalDate today = LocalDate.now(clock.withZone(ClockConfig.SEOUL));
         Contract contract = null;
+        boolean isForeigner = Boolean.TRUE.equals(foreigner);
         Map<TaskCode, TaskStatus> stored = new EnumMap<>(TaskCode.class);
         List<TimelineEvent> rows = List.of();
         if (userId != null) {
-            if (!users.existsById(userId)) throw new ApiException(ErrorCode.AUTH_REQUIRED);
+            var user =
+                    users.findById(userId)
+                            .orElseThrow(() -> new ApiException(ErrorCode.AUTH_REQUIRED));
+            isForeigner = user.isForeigner();
             contract = contracts.findByUserId(userId).orElse(null);
             for (var value : statuses.findAll(userId)) stored.put(value.taskCode(), value.status());
             rows = events.findByUserIdOrderByDateAscIdAsc(userId);
         }
         LocalDate start = contract == null ? null : contract.getContractDate();
         LocalDate end = contract == null ? null : contract.getBalanceDate();
+        String current = currentPhase(start, end, today);
+        String phase = requested == null ? current : requested;
+        var facts = facts(contract, isForeigner);
+        var codes = codes(phase);
         var tasks = new ArrayList<Task>();
-        for (int i = 0; i < DURING.size(); i++)
+        for (int i = 0; i < codes.size(); i++)
             tasks.add(
-                    new Task(
-                            DURING.get(i),
+                    TaskDates.task(
+                            codes.get(i),
                             i + 1,
-                            stored.getOrDefault(DURING.get(i), TaskStatus.TODO),
-                            true,
-                            string(start),
-                            days(start, today),
-                            null,
-                            null,
-                            null));
-        int done = (int) tasks.stream().filter(t -> t.status() == TaskStatus.DONE).count();
+                            stored.getOrDefault(codes.get(i), TaskStatus.TODO),
+                            facts,
+                            today));
+        // 비대상 항목은 분모·다음 할 일에서 뺀다(사용자가 고른 SKIPPED와 구분).
+        var applicable = tasks.stream().filter(Task::isApplicable).toList();
+        int done = (int) applicable.stream().filter(t -> t.status() == TaskStatus.DONE).count();
         var next =
-                tasks.stream()
+                applicable.stream()
                         .filter(t -> t.status() == TaskStatus.TODO)
                         .findFirst()
-                        .map(t -> new Next(t.taskCode(), "DURING", t.dDay()))
+                        .map(t -> new Next(t.taskCode(), phase, t.dDay()))
                         .orElse(null);
         var items = new ArrayList<Item>();
         if (contract != null) {
@@ -122,7 +149,7 @@ public class TimelineService {
                     today);
         var filtered =
                 items.stream()
-                        .filter(e -> includes(LocalDate.parse(e.date()), start, end))
+                        .filter(e -> inPhase(phase, LocalDate.parse(e.date()), start, end))
                         .sorted(
                                 Comparator.comparing(Item::date)
                                         .thenComparing(
@@ -132,15 +159,45 @@ public class TimelineService {
                         .toList();
         return new TimelineResponse(
                 today.toString(),
-                currentPhase(start, end, today),
-                "DURING",
+                current,
+                phase,
                 done,
-                5,
+                applicable.size(),
                 next,
                 List.copyOf(tasks),
                 filtered,
                 ManualScheduleService.boundary(start, today),
                 ManualScheduleService.boundary(end, today));
+    }
+
+    static List<TaskCode> codes(String phase) {
+        return switch (phase) {
+            case "BEFORE" -> BEFORE;
+            case "AFTER" -> AFTER;
+            default -> DURING;
+        };
+    }
+
+    /** BEFORE는 계약일 미만, DURING은 [계약일, 잔금일), AFTER는 잔금일 이상. */
+    static boolean inPhase(String phase, LocalDate day, LocalDate start, LocalDate end) {
+        return switch (phase) {
+            case "BEFORE" -> start == null || day.isBefore(start);
+            case "AFTER" -> end != null && !day.isBefore(end);
+            default -> includes(day, start, end);
+        };
+    }
+
+    static TaskDates.Facts facts(Contract c, boolean foreigner) {
+        if (c == null) return TaskDates.Facts.visitor(foreigner);
+        return new TaskDates.Facts(
+                c.getContractDate(),
+                c.getBalanceDate(),
+                c.getMoveInDate(),
+                c.getMoveInReportDate(),
+                c.getLeaseEndDate(),
+                c.getDeposit(),
+                c.getMonthlyRent(),
+                foreigner);
     }
 
     static boolean includes(LocalDate day, LocalDate start, LocalDate end) {
@@ -150,10 +207,6 @@ public class TimelineService {
     static String currentPhase(LocalDate start, LocalDate end, LocalDate today) {
         if (start == null || today.isBefore(start)) return "BEFORE";
         return end != null && !today.isBefore(end) ? "AFTER" : "DURING";
-    }
-
-    private static String string(LocalDate day) {
-        return day == null ? null : day.toString();
     }
 
     private static Long days(LocalDate day, LocalDate today) {

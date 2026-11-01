@@ -30,6 +30,10 @@ public class Contract {
     private LocalDate registryCheckDate;
     private LocalDate leaseEndDate;
     private LocalDate moveInReportDate;
+    // 타임라인 법정 기한 계산용 읽기 값. 입력 경로(PATCH /contracts/current)는 후속.
+    private LocalDate moveInDate;
+    private Long deposit;
+    private Long monthlyRent;
     private long revision;
     private OffsetDateTime updatedAt;
 

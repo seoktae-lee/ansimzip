@@ -26,7 +26,7 @@ class TimelineControllerTest {
                         header().string(
                                         "Cache-Control",
                                         org.hamcrest.Matchers.containsString("no-store")));
-        verify(service).during(null);
+        verify(service).read(null, "DURING", true);
     }
 
     @Test
@@ -35,18 +35,24 @@ class TimelineControllerTest {
         session.setAttribute("ansimzip.userId", 7L);
         mvc.perform(get("/api/v1/timeline?phase=DURING&userId=999").session(session))
                 .andExpect(status().isOk());
-        verify(service).during(7L);
+        verify(service).read(7L, "DURING", null);
     }
 
     @Test
-    void unsupportedOrMissingPhaseAndBadBooleanAreExplicitErrors() throws Exception {
+    void allPhasesAndOmittedPhaseAreRead() throws Exception {
+        mvc.perform(get("/api/v1/timeline")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/timeline?phase=BEFORE")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/timeline?phase=AFTER&foreigner=false")).andExpect(status().isOk());
+        verify(service).read(null, null, null);
+        verify(service).read(null, "BEFORE", null);
+        verify(service).read(null, "AFTER", false);
+    }
+
+    @Test
+    void unknownPhaseAndBadBooleanAreExplicitErrors() throws Exception {
         for (String query :
                 new String[] {
-                    "",
-                    "?phase=AFTER",
-                    "?phase=BEFORE",
-                    "?phase=wrong",
-                    "?phase=DURING&foreigner=wrong"
+                    "?phase=wrong", "?phase=after", "?phase=", "?phase=DURING&foreigner=wrong"
                 })
             mvc.perform(get("/api/v1/timeline" + query))
                     .andExpect(status().isBadRequest())

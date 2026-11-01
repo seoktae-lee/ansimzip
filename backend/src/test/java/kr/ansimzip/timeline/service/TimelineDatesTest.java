@@ -4,10 +4,16 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.time.*;
+import java.util.*;
+import kr.ansimzip.auth.domain.User;
 import kr.ansimzip.auth.repository.UserRepository;
+import kr.ansimzip.contract.domain.Contract;
 import kr.ansimzip.contract.repository.ContractRepository;
+import kr.ansimzip.timeline.domain.*;
+import kr.ansimzip.timeline.dto.*;
 import kr.ansimzip.timeline.repository.*;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class TimelineDatesTest {
     final LocalDate day = LocalDate.parse("2026-11-01");
@@ -50,5 +56,107 @@ class TimelineDatesTest {
         assertEquals("2026-10-31", before.during(null).today());
         assertEquals("2026-11-01", after.during(null).today());
         verifyNoInteractions(contracts, events, statuses, users);
+    }
+
+    final ContractRepository contracts = mock(ContractRepository.class);
+    final TimelineEventRepository events = mock(TimelineEventRepository.class);
+    final TaskStatusRepository statuses = mock(TaskStatusRepository.class);
+    final UserRepository users = mock(UserRepository.class);
+
+    TimelineService service(String instant, boolean foreigner, Contract contract) {
+        var user = User.dev("dates", OffsetDateTime.now());
+        ReflectionTestUtils.setField(user, "isForeigner", foreigner);
+        when(users.findById(1L)).thenReturn(Optional.of(user));
+        when(contracts.findByUserId(1L)).thenReturn(Optional.ofNullable(contract));
+        when(statuses.findAll(1L)).thenReturn(List.of());
+        when(events.findByUserIdOrderByDateAscIdAsc(1L)).thenReturn(List.of());
+        return new TimelineService(
+                contracts,
+                events,
+                statuses,
+                users,
+                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
+    }
+
+    static Contract contract(String start, String balance, Long deposit, Long rent) {
+        var value = Contract.forUser(1L);
+        value.replaceDates(
+                LocalDate.parse(start),
+                null,
+                LocalDate.parse(balance),
+                null,
+                null,
+                OffsetDateTime.now());
+        ReflectionTestUtils.setField(value, "deposit", deposit);
+        ReflectionTestUtils.setField(value, "monthlyRent", rent);
+        return value;
+    }
+
+    @Test
+    void afterDDayFlipsAtKstMidnightNotUtc() {
+        var c = contract("2026-11-03", "2026-11-28", 150_000_000L, null);
+        var late = service("2026-11-26T14:59:59Z", false, c).read(1L, "AFTER", null);
+        var midnight = service("2026-11-26T15:00:00Z", false, c).read(1L, "AFTER", null);
+        assertEquals("2026-11-26", late.today());
+        assertEquals(2L, late.tasks().getFirst().dDay());
+        assertEquals("2026-11-27", midnight.today());
+        assertEquals(1L, midnight.tasks().getFirst().dDay());
+        assertEquals("2026-11-29T00:00:00+09:00", midnight.tasks().getFirst().effectiveAt());
+    }
+
+    @Test
+    void nonApplicableTasksAreExcludedFromCountsAndNext() {
+        var small = contract("2026-11-03", "2026-11-28", 10_000_000L, 300_000L);
+        TimelineResponse korean =
+                service("2026-11-27T03:00:00Z", false, small).read(1L, "AFTER", true);
+        // 로그인 상태면 foreigner 쿼리는 무시하고 회원 값(내국인)을 쓴다.
+        assertEquals(3, korean.totalCount());
+        assertEquals(TaskCode.MOVE_IN_REPORT, korean.nextTask().taskCode());
+        assertEquals("AFTER", korean.nextTask().phase());
+        var foreigner = service("2026-11-27T03:00:00Z", true, small);
+        when(statuses.findAll(1L))
+                .thenReturn(List.of(status(TaskCode.MOVE_IN_REPORT, TaskStatus.DONE)));
+        var value = foreigner.read(1L, "AFTER", false);
+        assertEquals(3, value.totalCount());
+        assertEquals(0, value.doneCount());
+        assertEquals(TaskCode.REGISTRY_AFTER_MOVE_IN, value.nextTask().taskCode());
+        assertEquals(5, value.tasks().size());
+        assertEquals(List.of(1, 2, 3, 4, 5), value.tasks().stream().map(t -> t.order()).toList());
+    }
+
+    static TaskStatusResponse status(TaskCode code, TaskStatus value) {
+        return new TaskStatusResponse(code, value, OffsetDateTime.now());
+    }
+
+    @Test
+    void omittedPhaseUsesCurrentAndVisitorUsesForeignerQuery() {
+        var c = contract("2026-11-03", "2026-11-28", 150_000_000L, null);
+        assertEquals(
+                "AFTER", service("2026-11-28T03:00:00Z", false, c).read(1L, null, null).phase());
+        assertEquals(
+                "DURING", service("2026-11-27T03:00:00Z", false, c).read(1L, null, null).phase());
+        var visitor = service("2026-11-27T03:00:00Z", false, null).read(null, "AFTER", true);
+        assertEquals("AFTER", visitor.phase());
+        assertEquals("BEFORE", visitor.currentPhase());
+        assertFalse(visitor.tasks().getFirst().isApplicable());
+        assertTrue(visitor.tasks().getLast().isApplicable());
+        assertNull(visitor.tasks().getLast().dueDate());
+        var before = service("2026-11-27T03:00:00Z", false, null).read(null, null, null);
+        assertEquals("BEFORE", before.phase());
+        assertEquals(4, before.totalCount());
+    }
+
+    @Test
+    void eventsAppearInExactlyOnePhaseWhenContractAndBalanceShareDay() {
+        var day = LocalDate.parse("2026-11-10");
+        for (var date : List.of(day.minusDays(1), day, day.plusDays(1))) {
+            int hits = 0;
+            for (var phase : TimelineService.PHASES)
+                if (TimelineService.inPhase(phase, date, day, day)) hits++;
+            assertEquals(1, hits, date.toString());
+        }
+        assertTrue(TimelineService.inPhase("AFTER", day, day, day));
+        assertTrue(TimelineService.inPhase("BEFORE", day, null, null));
+        assertFalse(TimelineService.inPhase("AFTER", day, null, null));
     }
 }

@@ -22,11 +22,10 @@ public class TimelineController {
             @CurrentUser(required = false) Long userId,
             @RequestParam(required = false) String phase,
             @RequestParam(required = false) Boolean foreigner) {
-        if (!"DURING".equals(phase))
-            throw ApiException.invalid(
-                    "phase", phase == null ? Reason.REQUIRED : Reason.INVALID_FORMAT);
+        if (phase != null && !TimelineService.PHASES.contains(phase))
+            throw ApiException.invalid("phase", Reason.INVALID_FORMAT);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().cachePrivate())
-                .body(service.during(userId));
+                .body(service.read(userId, phase, foreigner));
     }
 }
