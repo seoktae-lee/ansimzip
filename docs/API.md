@@ -381,7 +381,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 - **온보딩 연결**: 로그인 전 온보딩 선택은 브라우저 `localStorage["ansimzip.profile"] = {"isForeigner":true,"language":"en"}`. 로그인 직후 `GET /me`의 `onboardedAt`이 `null`이면 이 값으로 `PATCH /me` 한 번(서버가 `onboardedAt` 기록).
 
 #### `DELETE /me` → `204`
-계약·일정·완료 상태·등기부 결과·알림 구독·세션 전부 삭제. 프론트는 `localStorage`의 `ansimzip.*`도 지우고 온보딩으로.
+계약·일정·완료 상태·등기부 결과·알림 구독·세션 전부 삭제. 이메일 식별자와 해당 주소의 모든 SESSION에 남은 접수 대기·미사용 로그인 링크도 주소 HMAC 색인으로 찾아 폐기한다. 발송/확인 경합·부분 실패 처리와 색인 수명은 [이메일 로그인 부록 5장](이메일로그인_API.md#5-데이터와-보존)을 따른다. 프론트는 `localStorage`의 `ansimzip.*`도 지우고 온보딩으로.
 
 ---
 
