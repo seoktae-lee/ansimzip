@@ -513,6 +513,7 @@ const ko = {
   task: {
     REGISTRY_BEFORE_CONTRACT: { title: "등기부 올려서 주소·빚 확인" },
     DEPOSIT_RATIO: { title: "보증금이 공시가격의 몇 %인지" },
+    RENT_CONVERSION: { title: "전월세 전환율 확인" },
     DEFAULTER_LIST: { title: "집주인 이름 공개 명단 조회" },
     LANDLORD_TAX: { title: "집주인 밀린 세금 확인" },
     LANDLORD_IDENTITY: { title: "집주인 본인 확인" },

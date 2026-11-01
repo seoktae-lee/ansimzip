@@ -2,7 +2,7 @@
 create table task_status (
     user_id bigint not null references users(id) on delete cascade,
     task_code varchar(40) not null check (task_code in (
-        'REGISTRY_BEFORE_CONTRACT','DEPOSIT_RATIO','DEFAULTER_LIST','LANDLORD_TAX',
+        'REGISTRY_BEFORE_CONTRACT','DEPOSIT_RATIO','RENT_CONVERSION','DEFAULTER_LIST','LANDLORD_TAX',
         'LANDLORD_IDENTITY','PROXY_CHECK','AGENT_LICENSE','CONTRACT_LEDGER_MATCH','STANDARD_CLAUSE',
         'MOVE_IN_REPORT','LEASE_REPORT','REGISTRY_AFTER_MOVE_IN','DEPOSIT_GUARANTEE','RESIDENCE_CHANGE_REPORT'
     )),
