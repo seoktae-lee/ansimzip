@@ -3,6 +3,9 @@ package kr.ansimzip.common.ai;
 import static org.assertj.core.api.Assertions.*;
 
 import com.sun.net.httpserver.HttpServer;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -20,9 +23,10 @@ class OpenAiLlmClientTest {
     int status = 200;
     long delay;
 
-    public record Row(String date, String time) {}
+    public record Row(
+            @NotNull @Pattern(regexp = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$") String date, String time) {}
 
-    public record Rows(List<Row> candidates) {}
+    public record Rows(@Size(max = 3) List<Row> candidates) {}
 
     @BeforeEach
     void start() throws Exception {
@@ -101,6 +105,16 @@ class OpenAiLlmClientTest {
         assertThat(body.get())
                 .doesNotContain("김안심", "1234-5678")
                 .contains("[참여자]", "[전화]", "2026-11-28");
+        var array =
+                sent.path("text")
+                        .path("format")
+                        .path("schema")
+                        .path("properties")
+                        .path("candidates");
+        assertThat(array.path("maxItems").asInt()).isEqualTo(3);
+        var date = array.path("items").path("properties").path("date");
+        assertThat(date.path("type").asString()).isEqualTo("string");
+        assertThat(date.path("pattern").asString()).isEqualTo("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
     }
 
     @Test
@@ -131,6 +145,8 @@ class OpenAiLlmClientTest {
                 List.of(
                         "{\"candidates\":null}",
                         "{}",
+                        "{\"candidates\":[{\"date\":null,\"time\":null}]}",
+                        "{\"candidates\":[{\"date\":\"null\",\"time\":null}]}",
                         "{\"candidates\":[],\"extra\":1}",
                         "{\"candidates\":[{\"date\":123,\"time\":null}]}",
                         "{\"candidates\":[{\"date\":\"2026-11-28\"}]}")) {

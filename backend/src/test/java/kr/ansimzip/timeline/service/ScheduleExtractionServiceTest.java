@@ -14,6 +14,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 class ScheduleExtractionServiceTest {
+    @Test
+    void relativeWeekUsesMondayBoundaryAcrossSundayAndNewYear() {
+        assertThat(ScheduleExtractionService.nextWeekMonday(LocalDate.of(2026, 11, 1)))
+                .isEqualTo(LocalDate.of(2026, 11, 2));
+        assertThat(ScheduleExtractionService.nextWeekMonday(LocalDate.of(2026, 11, 2)))
+                .isEqualTo(LocalDate.of(2026, 11, 9));
+        assertThat(ScheduleExtractionService.nextWeekMonday(LocalDate.of(2026, 12, 31)))
+                .isEqualTo(LocalDate.of(2027, 1, 4));
+    }
+
     LocalDate today = LocalDate.of(2026, 11, 1);
 
     @Test

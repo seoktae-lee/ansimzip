@@ -1,5 +1,8 @@
 package kr.ansimzip.common.ai;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.net.URI;
@@ -141,8 +144,21 @@ public class OpenAiLlmClient implements LlmClient {
         if (type == boolean.class) return Map.of("type", "boolean");
         if (!(type instanceof Class<?> c) || !c.isRecord()) throw failed();
         Map<String, Object> properties = new LinkedHashMap<>();
-        for (var part : c.getRecordComponents())
-            properties.put(part.getName(), schema(part.getGenericType(), depth + 1));
+        for (var part : c.getRecordComponents()) {
+            Map<String, Object> property =
+                    new LinkedHashMap<>(schema(part.getGenericType(), depth + 1));
+            var accessor = part.getAccessor();
+            if (part.getType() == String.class && accessor.isAnnotationPresent(NotNull.class))
+                property.put("type", "string");
+            Pattern pattern = accessor.getAnnotation(Pattern.class);
+            if (pattern != null) property.put("pattern", pattern.regexp());
+            Size size = accessor.getAnnotation(Size.class);
+            if (size != null && part.getType() == List.class) {
+                property.put("minItems", size.min());
+                property.put("maxItems", size.max());
+            }
+            properties.put(part.getName(), property);
+        }
         return Map.of(
                 "type",
                 "object",
@@ -166,7 +182,19 @@ public class OpenAiLlmClient implements LlmClient {
             if (!value.isObject() || value.size() != c.getRecordComponents().length) throw failed();
             for (var part : c.getRecordComponents()) {
                 if (!value.has(part.getName())) throw failed();
-                validate(part.getGenericType(), value.path(part.getName()));
+                JsonNode child = value.path(part.getName());
+                var accessor = part.getAccessor();
+                if (child.isNull() && accessor.isAnnotationPresent(NotNull.class)) throw failed();
+                validate(part.getGenericType(), child);
+                Pattern pattern = accessor.getAnnotation(Pattern.class);
+                if (pattern != null
+                        && !child.isNull()
+                        && (!child.isString() || !child.asString().matches(pattern.regexp())))
+                    throw failed();
+                Size size = accessor.getAnnotation(Size.class);
+                if (size != null
+                        && child.isArray()
+                        && (child.size() < size.min() || child.size() > size.max())) throw failed();
             }
         } else throw failed();
     }
