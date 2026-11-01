@@ -6,7 +6,7 @@
 
 | 화면 | 시안 | 이 명세서 | 이유 |
 | --- | --- | --- | --- |
-| 계약 전 목록 | 5개(전월세 전환율 포함) | **4개**. 전월세 전환율 화면 제외, 기획서엔 "추후 확장" | 법정 전환율은 기존 계약을 바꿀 때만 적용. 신규 계약 "적정 월세"로 쓰면 오안내 |
+| 전월세 전환율 결과 | 적정 월세 | 계약 전 목록 3번으로 두되 **"적정 월세"라고 표시하지 않는다** | 법정 전환율은 기존 계약을 바꿀 때만 적용. 신규 계약 "적정 월세"로 쓰면 오안내 |
 | 공시가격 결과 | 실거래 평균가 | **평균가 삭제**, 같은 건물 거래 목록만 | 가격 추정 금지 규칙 |
 | 공시가격 결과 | 보증금 비율 없음 | **`depositRatio`(보증금 ÷ 공시가격 %) 맨 위에 추가** | 화면 제목이 묻는 값 |
 | 공시가격 · 오피스텔 | 공시가격 표시 | 오피스텔은 **공개 파일을 DB에 적재**해서 조회 | 오피스텔 공시가격은 API가 없고 파일로만 공개(매년 1월 1일 갱신) |
@@ -220,8 +220,9 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | --- | --- | --- | --- | --- | --- |
 | BEFORE | 1 | `REGISTRY_BEFORE_CONTRACT` | 등기부 올려서 주소·빚 확인 | 동규 | `POST /registry-checks` |
 | BEFORE | 2 | `DEPOSIT_RATIO` | 보증금이 공시가격의 몇 %인지 | 동규 | `GET /housing-prices` |
-| BEFORE | 3 | `DEFAULTER_LIST` | 집주인 이름 공개 명단 조회 | 동규 | `GET /defaulters` |
-| BEFORE | 4 | `LANDLORD_TAX` | 집주인 밀린 세금 확인 | 동규 | 없음(안내 + 링크) |
+| BEFORE | 3 | `RENT_CONVERSION` | 전월세 전환율 확인 | 동규 | 구현 전 확정(12장) |
+| BEFORE | 4 | `DEFAULTER_LIST` | 집주인 이름 공개 명단 조회 | 동규 | `GET /defaulters` |
+| BEFORE | 5 | `LANDLORD_TAX` | 집주인 밀린 세금 확인 | 동규 | 없음(안내 + 링크) |
 | DURING | 1 | `LANDLORD_IDENTITY` | 집주인 본인 확인 | 석태 | `POST /registry-checks/owner-match` |
 | DURING | 2 | `PROXY_CHECK` | 대리인 위임 확인 | 석태 | 없음(예금주 비교는 브라우저에서) |
 | DURING | 3 | `AGENT_LICENSE` | 중개사 등록·영업 확인 | 석태 | `POST /business-status` |
@@ -239,7 +240,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 
 | taskCode | `dueDate` (하라고 띄울 날) | `deadline` (법정 기한, 화면 보조 문구) | 필요한 값 |
 | --- | --- | --- | --- |
-| BEFORE 4개 | `contractDate` | 없음 | `contractDate` |
+| BEFORE 5개 | `contractDate` | 없음 | `contractDate` |
 | DURING 5개 | `contractDate` | 없음 | `contractDate` |
 | `MOVE_IN_REPORT` | `balanceDate` | `moveInDate` + 14일 | `balanceDate`, `moveInDate` |
 | `LEASE_REPORT` | `balanceDate` | `contractDate` + 30일 | `contractDate`, `balanceDate` |
@@ -318,7 +319,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | GET | `/registry-checks/{id}` | 필요 | 동규 | 등기부 결과 |
 | GET | `/registry-checks?purpose=` | 필요 | 동규 | 타임라인 완료 표시 |
 | POST | `/registry-checks/owner-match` | 필요 | 동규 | 계약 중 1 |
-| GET | `/defaulters?name=` | — | 동규 | 계약 전 3 |
+| GET | `/defaulters?name=` | — | 동규 | 계약 전 4 |
 | GET | `/housing-prices` | — | 동규 | 계약 전 2 |
 | POST | `/easy-texts` | — | 동규 | 쉬운 말 |
 | POST | `/push/subscriptions` · DELETE | 필요 | 석태 | 알림 켜기 |
@@ -973,6 +974,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 국세청·건축HUB 응답 필드 | 석태 | 11/1 |
 | 법정 기한 일수(14·30·15일) 법령 원문 확인 | 석태 | 11/2 |
 | 표준계약서 특약 원문 JSON | 석태 | 11/5 |
+| 전월세 전환율 화면의 입력값·계산 위치(서버/브라우저)·안내 문구 | 동규 | 화면 구현 전 |
 
 ## 변경 이력
 
@@ -983,6 +985,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 2026-10-30 | v1.0.2 | 동규형 리뷰 반영: 오피스텔 공시가격은 공개 파일 DB 적재로 조회, HUG 보증 한도(`hugLimit`·126%) 삭제 |
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
 | 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |
+| 2026-11-01 | v1.0.6 | 계약 전 할 일을 5개로 변경: 3번 `RENT_CONVERSION`(전월세 전환율 확인) 추가, 명단 4번·세금 5번. "적정 월세" 표현 금지 유지 |
 
 ## 수동 일정 편집 부록
 
