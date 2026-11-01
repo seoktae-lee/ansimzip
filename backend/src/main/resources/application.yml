@@ -86,8 +86,8 @@ ansimzip:
   registry:                             # 등기부 소유자 이름 HMAC 키. 비면 local 은 로컬용 키, prod 는 켜지지 않음
     name-hash-secret: ${NAME_HASH_SECRET:}
   llm:
-    api-key: ${ANTHROPIC_API_KEY:}      # 비면 가짜 LLM
-    model: ${ANTHROPIC_MODEL:claude-opus-5-5}
+    api-key: ${OPENAI_API_KEY:}        # 비면 일반 AI 요청 실패
+    model: ${OPENAI_MODEL:}           # 팀에서 검증해 선택, 기본 모델 없음
   rate-limit:
     llm-per-hour: 30
 

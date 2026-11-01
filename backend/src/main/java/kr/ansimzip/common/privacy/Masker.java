@@ -16,6 +16,10 @@ public final class Masker {
     private static final Pattern RRN = Pattern.compile("(?<!\\d)\\d{6}\\s?-\\s?[1-8]\\d{6}(?!\\d)");
     private static final Pattern EMAIL =
             Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
+    private static final Pattern PARTICIPANT =
+            Pattern.compile("(?m)^(\\h*)\\[(?!\\s*(?:\\d|(?:AM|PM|오전|오후)\\s*\\d))[^\\]\\r\\n]+\\]");
+    private static final Pattern INTERNATIONAL_PHONE =
+            Pattern.compile("(?<!\\d)\\+82[-. ]?0?1[016789][-. ]?\\d{3,4}[-. ]?\\d{4}(?!\\d)");
     // 휴대폰 010-1234-5678 / 01012345678, 유선 02-123-4567, 031-1234-5678, 대표번호 1588-1234
     private static final Pattern PHONE =
             Pattern.compile(
@@ -40,7 +44,9 @@ public final class Masker {
         if (text == null || text.isEmpty()) {
             return text;
         }
-        String masked = RRN.matcher(text).replaceAll("[주민번호]");
+        String masked = PARTICIPANT.matcher(text).replaceAll("$1[참여자]");
+        masked = INTERNATIONAL_PHONE.matcher(masked).replaceAll("[전화]");
+        masked = RRN.matcher(masked).replaceAll("[주민번호]");
         masked = EMAIL.matcher(masked).replaceAll("[이메일]");
         masked = PHONE.matcher(masked).replaceAll("[전화]");
         masked = maskAccounts(masked);

@@ -27,7 +27,6 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.flywaydb:flyway-database-postgresql")
-	implementation("com.anthropic:anthropic-java:3.2.0")
 	// 등기부 PDF 글자층·취소선 읽기 (registry/)
 	implementation("org.apache.pdfbox:pdfbox:3.0.5")
 	compileOnly("org.projectlombok:lombok")

@@ -7,6 +7,12 @@ import org.junit.jupiter.api.Test;
 class MaskerTest {
 
     @Test
+    void 카톡_참여자와_국제번호는_가리고_시각은_보존한다() {
+        assertThat(Masker.mask("[김안심] [오후 2:00] 잔금 2026-11-28\n[오전 10:00] +82 10-1234-5678"))
+                .isEqualTo("[참여자] [오후 2:00] 잔금 2026-11-28\n[오전 10:00] [전화]");
+    }
+
+    @Test
     void 전화번호() {
         assertThat(Masker.mask("연락처 010-1234-5678 / 01098765432 / 02-123-4567"))
                 .isEqualTo("연락처 [전화] / [전화] / [전화]");
