@@ -623,7 +623,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 
 #### `GET /building-ledgers?pnu=…&dong=101&ho=1204` → `200`
 
-공식 스키마·실응답에 따른 호실 매핑·실패 처리는 [건축물대장 조회 API](건축물대장_API.md)를 따른다. 아래 기존 응답에 `unitMatchStatus`와 `checkedAt`을 추가한다.
+공식 스키마·실응답에 따른 호실 매핑·실패 처리는 [건축물대장 조회 API](건축물대장_API.md)를 따른다. 건축HUB는 주소 검색 결과의 현재 법정동코드를 그대로 사용한다. 2026-11-01 인천·화성 두 필지의 신구 코드 비교에서는 새 코드로 자료가 조회되고 옛 코드는0건이었다(부록의 표본·검증 범위 참조). 다른 외부 자료의 옛 코드 변환 규칙을 자동 적용하지 않는다. 아래 기존 응답에 `unitMatchStatus`와 `checkedAt`을 추가한다.
 ```json
 {
   "buildingName": "OO빌라",
