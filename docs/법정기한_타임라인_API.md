@@ -18,7 +18,7 @@ API.md 5-1·8-4의 후속 부록이다. 계약 중 부록([계약중타임라인
 
 - `phase`는 BEFORE·DURING·AFTER 모두 지원한다. 생략하면 `currentPhase`(8-3 판정)로 조회한다. 그 밖의 값만 `400 VALIDATION_FAILED`, `errors[].field: phase`.
 - BEFORE tasks는 5장의 BEFORE 전부, AFTER tasks는 5장의 AFTER 5개를 order 순서로 낸다. 응답의 `phase`는 요청한(또는 자동 선택된) 단계다.
-- events 기간: BEFORE는 계약일 **미만**(계약일이 없으면 제한 없음), DURING은 기존대로 계약일 이상·잔금일 미만, AFTER는 잔금일 **이상**(잔금일이 없으면 빈 목록). 한 일정이 두 단계에 겹쳐 나오지 않는다. 원본 일정은 지우지 않는다.
+- events 기간: BEFORE는 계약일 **미만**(계약일이 없으면 제한 없음), DURING은 기존대로 계약일 이상·잔금일 미만, AFTER는 잔금일 **이상**(잔금일이 없으면 빈 목록). 계약일·잔금일이 모두 있으면 한 일정은 한 단계에만 나온다. 계약일이 없으면 BEFORE와 DURING(계약 중 부록의 기존 규칙)이 같은 일정을 함께 보여 줄 수 있다. 원본 일정은 지우지 않는다.
 - 비로그인·계약 없음: 날짜가 필요한 항목은 `dueDate: null`, `deadline: null`, `effectiveAt: null`. `foreigner` 쿼리는 비로그인일 때만 쓰고, 로그인이면 users.is_foreigner를 쓴다(8-4).
 
 ## 날짜 계산
