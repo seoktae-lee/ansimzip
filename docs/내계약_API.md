@@ -21,7 +21,7 @@ API.md 8-3의 부록이다. 경로·응답 모양은 8-3 그대로이고, 수동
 | `address` | 객체 통째로 교체 | 아래 |
 
 - **다른 API가 소유한 키는 받지 않는다**: `contractDate` `downPaymentDate` `balanceDate` `brokerFeeDate`(수동 일정 PUT, revision 충돌 검사 포함), `moveInReportDate`(할 일 완료 `doneDate`), `interimPaymentDate`(입력 화면 없음). 이 키나 모르는 키가 오면 `400 VALIDATION_FAILED`, `errors[].field`=그 키, `reason: INVALID_FORMAT`. 8-3의 "날짜 수정은 PATCH"는 이 부록으로 대체한다.
-- `address`: `roadAddress`·`jibunAddress`(필수, 공백 제외 1~200자), `admCd`(숫자 10자리, 필수), `pnu`(숫자 19자리, 필수), `dong`(선택, 1~20자), `ho`(선택, 숫자 1~10자리). 모르는 하위 키는 `INVALID_FORMAT`(`field: address.<키>`). 주소 검색(8-2) 결과를 프론트가 그대로 보내며 서버가 다시 조회하지 않는다.
+- `address`: `roadAddress`·`jibunAddress`(필수, 공백 제외 1~200자), `admCd`(숫자 10자리, 필수), `pnu`(숫자 19자리, 필수), `dong`(선택, 1~20자), `ho`(선택, 숫자 1~10자리). 주소 검색(8-2) 결과 항목을 프론트가 그대로 보내도 되므로 8-2의 나머지 키(`zipCode` `buildingName` `sigunguCd` `bjdongCd` `isMountain` `mainNo` `subNo` `lawdCd` `isMultiUnitHousing`)는 받되 저장하지 않는다(`admCd`·`pnu`에서 다시 만들 수 있음). 그 밖의 하위 키는 `INVALID_FORMAT`(`field: address.<키>`). 저장·응답하는 키는 8-3의 6개뿐이며 서버가 주소를 다시 조회하지 않는다.
 - 여러 칸이 틀리면 `errors[]`에 모두 담고 아무것도 저장하지 않는다.
 
 ## 잠금·저장
