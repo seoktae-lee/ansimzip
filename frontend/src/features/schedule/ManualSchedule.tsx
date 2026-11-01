@@ -16,6 +16,7 @@ import {
   type ScheduleErrors,
   type ExtraSchedule,
 } from "./manualModel";
+import { validateConditions, type ConditionsDraft } from "./conditionsModel";
 
 export type ScheduleAccess = "guest" | "member" | "loading" | "error";
 export type ScheduleMode = "manual" | "auto";
@@ -29,16 +30,19 @@ type Props = {
   onPasteRetry?: () => void;
   onPreviewCheck?: (maskedText: string) => Promise<void>;
   initialDraft?: ManualScheduleDraft;
+  /** 넘기면 "계약 조건"(입주일·전세/월세·금액)을 함께 받는다. 개발 미리보기는 넘기지 않는다. */
+  initialConditions?: ConditionsDraft;
   access: ScheduleAccess;
   onBack: () => void;
   onLogin: () => void;
   onRetry: () => void;
-  onSave?: (draft: ManualScheduleDraft) => Promise<void>;
+  onSave?: (draft: ManualScheduleDraft, conditions?: ConditionsDraft) => Promise<void>;
 };
 const INPUT =
   "bg-surface-2 text-body text-fg focus-visible:ring-lime mt-2 min-h-14 min-w-0 w-full rounded-md px-3 py-2 focus-visible:ring-2 disabled:opacity-40";
 export function ManualSchedule({
   initialDraft,
+  initialConditions,
   saveNote,
   saveErrorText,
   access,
@@ -58,6 +62,7 @@ export function ManualSchedule({
   const busy = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const [draft, setDraft] = useState(initialDraft ?? emptySchedule);
+  const [conditions, setConditions] = useState(initialConditions);
   const [localMode, setMode] = useState<ScheduleMode>(initialMode);
   const mode = controlledMode ?? localMode;
   const [errors, setErrors] = useState<ScheduleErrors>({});
@@ -72,9 +77,18 @@ export function ManualSchedule({
     setErrors({});
     setSaveError(false);
   }
+  function updateConditions(next: ConditionsDraft) {
+    if (!canEdit) return;
+    setConditions(next);
+    setErrors({});
+    setSaveError(false);
+  }
   async function save() {
     if (!canEdit || !onSave || busy.current) return;
-    const nextErrors = validateSchedule(draft);
+    const nextErrors: ScheduleErrors = {
+      ...validateSchedule(draft),
+      ...(conditions ? validateConditions(conditions) : {}),
+    };
     // 기본 날짜 칸은 선택 입력이지만, 입력기에서 덜 쓴 날짜/시각을 빈 값으로 저장하면 안 된다.
     for (const field of form.current?.querySelectorAll<HTMLInputElement>("input") ?? []) {
       if (field.validity.badInput && field.dataset.field)
@@ -91,7 +105,7 @@ export function ManualSchedule({
     setSaving(true);
     setSaveError(false);
     try {
-      await onSave(draft);
+      await onSave(draft, conditions);
     } catch {
       setSaveError(true);
     } finally {
@@ -105,6 +119,7 @@ export function ManualSchedule({
     label: string,
     value: string,
     change: (value: string) => void,
+    inputMode?: "decimal",
   ) {
     const error = errors[id];
     return (
@@ -114,6 +129,7 @@ export function ManualSchedule({
           id={`${prefix}-${id}`}
           data-field={id}
           type={type}
+          inputMode={inputMode}
           value={value}
           onChange={(event) => change(event.target.value)}
           readOnly={access === "guest"}
@@ -286,6 +302,87 @@ export function ManualSchedule({
               <Plus className="size-5" aria-hidden />
               {t("scheduleManual.add")}
             </button>
+            {conditions && (
+              <section aria-labelledby={`${prefix}-conditions`} className="space-y-5 pt-4">
+                <div>
+                  <h2 id={`${prefix}-conditions`} className="text-heading font-bold">
+                    {t("scheduleManual.conditions.title")}
+                  </h2>
+                  <p className="text-caption text-fg-muted mt-2">
+                    {t("scheduleManual.conditions.desc")}
+                  </p>
+                </div>
+                <div>
+                  {input(
+                    "moveInDate",
+                    "date",
+                    t("scheduleManual.conditions.moveInDate"),
+                    conditions.moveInDate,
+                    (value) => updateConditions({ ...conditions, moveInDate: value }),
+                  )}
+                  <p className="text-caption text-fg-muted mt-2">
+                    {t("scheduleManual.conditions.moveInHint")}
+                  </p>
+                </div>
+                <fieldset>
+                  <legend className="text-label font-semibold">
+                    {t("scheduleManual.conditions.leaseType")}
+                  </legend>
+                  <div className="mt-2 flex gap-2">
+                    {(["JEONSE", "MONTHLY"] as const).map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={conditions.leaseType === value}
+                        disabled={access === "loading" || access === "error" || saving}
+                        onClick={() =>
+                          access === "guest"
+                            ? onLogin()
+                            : updateConditions({
+                                ...conditions,
+                                // 다시 누르면 선택을 지워 "모름"으로 되돌린다.
+                                leaseType: conditions.leaseType === value ? "" : value,
+                              })
+                        }
+                        className={cn(
+                          "text-label focus-visible:ring-lime min-h-11 rounded-full px-5 font-semibold focus-visible:ring-2 disabled:opacity-40",
+                          conditions.leaseType === value
+                            ? "bg-lime text-ink"
+                            : "bg-surface text-fg-muted",
+                        )}
+                      >
+                        {t(`scheduleManual.conditions.${value}`)}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                {input(
+                  "deposit",
+                  "text",
+                  `${t("scheduleManual.conditions.deposit")} (${t("scheduleManual.conditions.unit")})`,
+                  conditions.deposit,
+                  (value) => updateConditions({ ...conditions, deposit: value }),
+                  "decimal",
+                )}
+                {conditions.leaseType !== "JEONSE" &&
+                  input(
+                    "monthlyRent",
+                    "text",
+                    `${t("scheduleManual.conditions.monthlyRent")} (${t("scheduleManual.conditions.unit")})`,
+                    conditions.monthlyRent,
+                    (value) => updateConditions({ ...conditions, monthlyRent: value }),
+                    "decimal",
+                  )}
+                <div>
+                  <p className="text-caption text-fg-muted">
+                    {t("scheduleManual.conditions.note")}
+                  </p>
+                  <p className="text-caption text-fg-dim mt-1">
+                    {t("scheduleManual.conditions.law")}
+                  </p>
+                </div>
+              </section>
+            )}
           </form>
           {saveError && (
             <p role="alert" className="text-label bg-surface mt-4 rounded-md p-4">
