@@ -1,3 +1,4 @@
+import { TaskCompletionNotice } from "./TaskCompletionNotice";
 import { useState } from "react";
 import { Check, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -22,6 +23,7 @@ type Props = {
   onBack: () => void;
   onDone?: () => void;
   onSkip?: () => void;
+  onNext?: () => void;
 };
 
 export function ProxyCheck({
@@ -34,6 +36,7 @@ export function ProxyCheck({
   onBack,
   onDone,
   onSkip,
+  onNext,
 }: Props) {
   const { t } = useTranslation();
   const [visitor, setVisitor] = useState(initialVisitor);
@@ -52,6 +55,7 @@ export function ProxyCheck({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("proxy.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("proxy.intro")}</p>
+        {!onDone && <TaskCompletionNotice />}
         <fieldset className="bg-surface mt-6 rounded-full p-1">
           <legend className="sr-only">{t("proxy.visitorQuestion")}</legend>
           <div className="grid grid-cols-2 gap-1">
@@ -205,7 +209,13 @@ export function ProxyCheck({
           onClick: onDone,
           disabled: result !== "MATCHED" || !onDone,
         }}
-        secondary={onSkip ? { label: t("taskStatus.SKIPPED"), onClick: onSkip } : undefined}
+        secondary={
+          onSkip
+            ? { label: t("taskStatus.SKIPPED"), onClick: onSkip }
+            : onNext
+              ? { label: t("taskDetail.nextAgent"), onClick: onNext }
+              : undefined
+        }
         note={t("proxy.note")}
       />
     </>
