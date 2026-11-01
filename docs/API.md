@@ -447,6 +447,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 
 #### `PATCH /contracts/current` → `200` (위와 같은 본문)
 보낸 키만 바꾸고, `null`을 보내면 지운다. `address`는 통째로 바꾼다.
+- 첫 구현 범위(받는 키·잠금·검증)는 [내 계약 조회·수정 첫 구현](내계약_API.md)을 따른다. 계약일·잔금일 같은 일정 날짜는 수동 일정 PUT이 맡는다.
 - 검증: `balanceDate ≥ contractDate`, `leaseEndDate > balanceDate`, 금액 ≥ 0 → 어기면 `400 VALIDATION_FAILED`(`reason: OUT_OF_RANGE`).
 - **날짜가 바뀌면 타임라인·알림이 다시 계산된다**(서버가 처리, 프론트는 `GET /timeline` 다시 부르기).
 - `currentPhase` 자동 판단: 계약일 전 `BEFORE`, 계약일 ~ 잔금일 전 `DURING`, 잔금일부터 `AFTER`, 날짜 없으면 `BEFORE`.
