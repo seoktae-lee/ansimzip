@@ -49,7 +49,15 @@ class TaskStatusControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         for (String body :
-                new String[] {"{}", "{\"status\":null}", "{\"status\":\"INVALID\"}", "null", "{"}) {
+                new String[] {
+                    "{}",
+                    "{\"status\":null}",
+                    "{\"status\":1}",
+                    "{\"status\":true}",
+                    "{\"status\":\"INVALID\"}",
+                    "null",
+                    "{"
+                }) {
             mvc.perform(
                             put("/api/v1/tasks/AGENT_LICENSE/status")
                                     .session(session())
