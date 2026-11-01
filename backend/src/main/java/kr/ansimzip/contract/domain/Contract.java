@@ -23,6 +23,7 @@ public class Contract {
     private LocalDate brokerFeeDate;
     private LocalDate registryCheckDate;
     private LocalDate leaseEndDate;
+    private LocalDate moveInReportDate;
     private long revision;
     private OffsetDateTime updatedAt;
 
@@ -30,6 +31,12 @@ public class Contract {
         Contract value = new Contract();
         value.userId = userId;
         return value;
+    }
+
+    public void recordMoveInReport(LocalDate day, OffsetDateTime now) {
+        moveInReportDate = day;
+        updatedAt = now;
+        revision++;
     }
 
     public void replaceDates(
