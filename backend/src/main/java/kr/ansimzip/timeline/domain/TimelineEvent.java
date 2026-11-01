@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import java.time.*;
 import kr.ansimzip.timeline.dto.ManualScheduleRequest.Kind;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "timeline_event")
@@ -33,7 +35,11 @@ public class TimelineEvent {
     private String title;
 
     private LocalDate date;
+
+    // 시각만 있는 TIME을 서버 기본 시간대에 따라 변환하지 않는다.
+    @JdbcTypeCode(SqlTypes.LOCAL_TIME)
     private LocalTime time;
+
     private int sortOrder;
 
     public static TimelineEvent user(

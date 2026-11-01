@@ -108,6 +108,26 @@ class TimelineStorageTest {
                 "insert into timeline_event(user_id,event_type,source,title,date,time) values(?,'OTHER','EXTRACTED','extracted','2026-11-01','15:00')",
                 id);
         var value = timeline.during(id);
+        assertEquals(
+                "14:00:00",
+                jdbc.queryForObject(
+                        "select down_payment_time::text from contract where user_id=?",
+                        String.class,
+                        id));
+        assertEquals(
+                "14:00",
+                value.events().stream()
+                        .filter(e -> e.id().equals("CONTRACT:DOWN_PAYMENT"))
+                        .findFirst()
+                        .orElseThrow()
+                        .time());
+        assertEquals(
+                "15:00",
+                value.events().stream()
+                        .filter(e -> "EXTRACTED".equals(e.source()))
+                        .findFirst()
+                        .orElseThrow()
+                        .time());
         assertEquals("DURING", value.currentPhase());
         assertEquals(0, value.contract().dDay());
         assertEquals(19, value.balance().dDay());
