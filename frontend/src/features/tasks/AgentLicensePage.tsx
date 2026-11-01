@@ -1,3 +1,4 @@
+import { TaskCompletionBoundary } from "./TaskCompletionBoundary";
 import { useNavigate } from "react-router";
 import { lookupBusinessStatus } from "@/lib/api/business";
 import { AgentLicense } from "./AgentLicense";
@@ -6,10 +7,15 @@ import { AgentLicense } from "./AgentLicense";
 export default function AgentLicensePage() {
   const navigate = useNavigate();
   return (
-    <AgentLicense
-      lookup={lookupBusinessStatus}
-      onBack={() => navigate("/timeline?phase=DURING")}
-      onNext={() => navigate("/tasks/CONTRACT_LEDGER_MATCH")}
-    />
+    <TaskCompletionBoundary taskCode="AGENT_LICENSE">
+      {(completion) => (
+        <AgentLicense
+          {...completion}
+          lookup={lookupBusinessStatus}
+          onBack={() => navigate("/timeline?phase=DURING")}
+          onNext={() => navigate("/tasks/CONTRACT_LEDGER_MATCH")}
+        />
+      )}
+    </TaskCompletionBoundary>
   );
 }

@@ -1,3 +1,4 @@
+import { useMe } from "@/lib/api/auth";
 import { useState } from "react";
 import { Outlet } from "react-router";
 import { searchAddresses } from "@/lib/api/addresses";
@@ -16,6 +17,28 @@ export default function ContractLedgerFlow({
   search?: LedgerAddressSearch;
   searchScope?: string;
   basePath?: string;
+}) {
+  const me = useMe({ staleTime: 0, refetchOnWindowFocus: true });
+  return (
+    <LedgerWorkspace
+      key={basePath.startsWith("/dev/") ? "preview" : (me.data?.id ?? "guest")}
+      initialDraft={initialDraft}
+      search={search}
+      searchScope={searchScope}
+      basePath={basePath}
+    />
+  );
+}
+function LedgerWorkspace({
+  initialDraft,
+  search,
+  searchScope,
+  basePath,
+}: {
+  initialDraft: ContractLedgerDraft | null;
+  search: LedgerAddressSearch;
+  searchScope: string;
+  basePath: string;
 }) {
   const [draft, setDraft] = useState(initialDraft);
   return (

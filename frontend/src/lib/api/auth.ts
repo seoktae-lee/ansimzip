@@ -15,8 +15,8 @@ export async function getMe(): Promise<MeResponse | null> {
   }
 }
 
-export function useMe() {
-  return useQuery({ queryKey: meQueryKey, queryFn: getMe, staleTime: 5 * 60_000 });
+export function useMe(options: { staleTime?: number; refetchOnWindowFocus?: boolean } = {}) {
+  return useQuery({ queryKey: meQueryKey, queryFn: getMe, staleTime: 5 * 60_000, ...options });
 }
 
 /** 카카오 로그인 페이지로 이동. 끝나면 서버가 redirect 경로로 돌려보낸다 */

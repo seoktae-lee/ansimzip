@@ -1,3 +1,4 @@
+import { TaskCompletionBoundary } from "./TaskCompletionBoundary";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { getStandardClauses } from "@/lib/api/clauses";
@@ -13,14 +14,19 @@ export default function StandardClausePage() {
   });
   const clauses = query.data ?? [];
   return (
-    <StandardClauseCheck
-      key={JSON.stringify(clauses)}
-      clauses={clauses}
-      state={query.isFetching ? "loading" : query.isError ? "error" : "ready"}
-      onRetry={() => {
-        void query.refetch();
-      }}
-      onBack={() => navigate("/timeline?phase=DURING")}
-    />
+    <TaskCompletionBoundary taskCode="STANDARD_CLAUSE">
+      {(completion) => (
+        <StandardClauseCheck
+          {...completion}
+          key={JSON.stringify(clauses)}
+          clauses={clauses}
+          state={query.isFetching ? "loading" : query.isError ? "error" : "ready"}
+          onRetry={() => {
+            void query.refetch();
+          }}
+          onBack={() => navigate("/timeline?phase=DURING")}
+        />
+      )}
+    </TaskCompletionBoundary>
   );
 }
