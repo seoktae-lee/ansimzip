@@ -20,10 +20,13 @@ import org.springframework.beans.factory.annotation.*;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.*;
 import org.xml.sax.*;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class BuildingLedgerClient {
     static final String ENDPOINT = "https://apis.data.go.kr/1613000/BldRgstHubService/";
+    private static final JsonMapper JSON = JsonMapper.builder().build();
     static final int PAGE_SIZE = 1000, MAX_ROWS = 10000;
     private final String key, endpoint;
     private final Clock clock;
@@ -148,7 +151,7 @@ public class BuildingLedgerClient {
                             + PAGE_SIZE
                             + "&pageNo="
                             + page
-                            + "&_type=xml";
+                            + "&_type=json";
             String body;
             try {
                 var response =
@@ -156,7 +159,7 @@ public class BuildingLedgerClient {
                                 HttpRequest.newBuilder(
                                                 URI.create(endpoint + operation + "?" + query))
                                         .timeout(Duration.ofNanos(remaining))
-                                        .header("Accept", "application/xml")
+                                        .header("Accept", "application/json, application/xml")
                                         .GET()
                                         .build(),
                                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -193,6 +196,7 @@ public class BuildingLedgerClient {
 
     static Page parse(String xml, int page) {
         if (xml == null || xml.length() > 4_000_000) throw failed();
+        if (xml.stripLeading().startsWith("{")) return parseJson(xml, page);
         try {
             var factory = DocumentBuilderFactory.newInstance();
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
@@ -242,6 +246,43 @@ public class BuildingLedgerClient {
         } catch (Exception e) {
             throw failed();
         }
+    }
+
+    static Page parseJson(String json, int page) {
+        try {
+            JsonNode root = JSON.readTree(json).path("response");
+            if (!"00".equals(scalar(root.path("header").path("resultCode")))) throw failed();
+            JsonNode body = root.path("body");
+            int total = number(scalar(body.path("totalCount")));
+            if (number(scalar(body.path("pageNo"))) != page
+                    || number(scalar(body.path("numOfRows"))) != PAGE_SIZE) throw failed();
+            JsonNode items = body.path("items");
+            JsonNode item = items.path("item");
+            List<Row> rows = new ArrayList<>();
+            if (item.isObject()) rows.add(jsonRow(item));
+            else if (item.isArray()) for (JsonNode row : item) rows.add(jsonRow(row));
+            else if (total != 0) throw failed();
+            return new Page(total, rows);
+        } catch (ApiException e) {
+            throw e;
+        } catch (Exception e) {
+            throw failed();
+        }
+    }
+
+    private static Row jsonRow(JsonNode node) {
+        if (!node.isObject()) throw failed();
+        Map<String, String> fields = new HashMap<>();
+        for (var field : node.properties()) {
+            if (field.getValue().isNull()) fields.put(field.getKey(), "");
+            else fields.put(field.getKey(), scalar(field.getValue()));
+        }
+        return new Row(fields);
+    }
+
+    private static String scalar(JsonNode node) {
+        if (!node.isString() && !node.isNumber()) throw failed();
+        return node.asString().strip();
     }
 
     private static Element child(Element element, String name) {

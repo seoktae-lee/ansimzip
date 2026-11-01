@@ -270,6 +270,29 @@ class BuildingLedgerClientTest {
     }
 
     @Test
+    void acceptsDocumentedSingleObjectAndArrayJsonAndExplicitZero() {
+        String titleJson =
+                "{\"mainAtchGbCd\":\"0\",\"sigunguCd\":\"11680\",\"bjdongCd\":\"10600\",\"platGbCd\":\"0\",\"bun\":316,\"ji\":0,\"dongNm\":\"101\",\"bldNm\":\"test\"}";
+        String areaJson =
+                titleJson.substring(0, titleJson.length() - 1)
+                        + ",\"hoNm\":\"1204호\",\"exposPubuseGbCd\":\"1\",\"area\":49.93,\"etcPurps\":\"아파트\"}";
+        for (boolean array : List.of(false, true)) {
+            response = op -> jsonPage(op.contains("Title") ? titleJson : areaJson, array);
+            assertEquals(Match.MATCHED, client().lookup(PNU, "101", "1204").unitMatchStatus());
+        }
+        response =
+                op ->
+                        "{\"response\":{\"header\":{\"resultCode\":\"00\"},\"body\":{\"numOfRows\":1000,\"pageNo\":1,\"totalCount\":0,\"items\":\"\"}}}";
+        assertEquals(Match.NOT_FOUND, client().lookup(PNU, "101", "1204").unitMatchStatus());
+    }
+
+    static String jsonPage(String item, boolean array) {
+        return "{\"response\":{\"header\":{\"resultCode\":\"00\"},\"body\":{\"numOfRows\":1000,\"pageNo\":1,\"totalCount\":1,\"items\":{\"item\":"
+                + (array ? "[" + item + "]" : item)
+                + "}}}}";
+    }
+
+    @Test
     void mountainParcelUsesOneInsteadOfPnuTwo() {
         response = op -> page(1, 0, "");
         client().lookup("1168010600203160000", "101", "1204");
