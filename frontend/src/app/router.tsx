@@ -25,7 +25,12 @@ export const router = createBrowserRouter([
       {
         element: <TabLayout />,
         children: [
-          { path: "/timeline", element: <Placeholder name="타임라인" owner="석태" /> },
+          {
+            path: "/timeline",
+            lazy: async () => ({
+              Component: (await import("@/features/before/TimelineEntryPage")).default,
+            }),
+          },
           { path: "/easy", element: <Placeholder name="쉬운 말" owner="동규" /> },
           { path: "/me", element: <Placeholder name="내 정보" owner="동규" /> },
         ],
@@ -34,6 +39,18 @@ export const router = createBrowserRouter([
         element: <DetailLayout />,
         children: [
           { path: "/onboarding", element: <Placeholder name="온보딩" owner="동규" /> },
+          {
+            path: "/tasks/REGISTRY_BEFORE_CONTRACT",
+            lazy: async () => ({
+              Component: (await import("@/features/before/RegistryBeforeContractPage")).default,
+            }),
+          },
+          {
+            path: "/tasks/DEFAULTER_LIST",
+            lazy: async () => ({
+              Component: (await import("@/features/before/DefaulterListPage")).default,
+            }),
+          },
           {
             path: "/tasks/:taskCode",
             element: <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />,
