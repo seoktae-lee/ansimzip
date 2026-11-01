@@ -9,6 +9,7 @@ import { chatInputIssue, MAX_CHAT_LENGTH } from "./pasteModel";
 import type { ScheduleAccess } from "./ManualSchedule";
 
 type Props = {
+  live?: boolean;
   access: ScheduleAccess;
   onLogin: () => void;
   onRetry: () => void;
@@ -16,7 +17,7 @@ type Props = {
   onPreviewCheck?: (maskedText: string) => Promise<void>;
 };
 
-export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Props) {
+export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck, live = false }: Props) {
   const { t } = useTranslation();
   const id = useId();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -87,7 +88,12 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
   }
   if (review)
     return (
-      <MaskedChatReview initial={review} onBack={() => setReview(null)} onFind={onPreviewCheck} />
+      <MaskedChatReview
+        live={live}
+        initial={review}
+        onBack={() => setReview(null)}
+        onFind={onPreviewCheck}
+      />
     );
   return (
     <>
@@ -178,7 +184,9 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
             <Lock className="text-fg-muted mt-0.5 size-5 shrink-0" aria-hidden />
             {t("schedulePaste.privacyTitle")}
           </p>
-          <p className="text-caption text-fg-muted">{t("schedulePaste.privacyBody")}</p>
+          <p className="text-caption text-fg-muted">
+            {t(live ? "schedulePaste.livePrivacyBody" : "schedulePaste.privacyBody")}
+          </p>
         </aside>
       </section>
       <BottomCTA
@@ -190,9 +198,11 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
         note={
           access === "guest"
             ? t("schedulePaste.loginNote")
-            : onPreviewCheck
-              ? t("schedulePaste.previewNote")
-              : t("schedulePaste.pendingNote")
+            : live
+              ? t("scheduleReview.liveNote")
+              : onPreviewCheck
+                ? t("schedulePaste.previewNote")
+                : t("schedulePaste.pendingNote")
         }
       />
     </>

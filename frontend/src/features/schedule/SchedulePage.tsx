@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
@@ -12,6 +12,8 @@ import { scheduleDraft, scheduleWrite } from "./storageModel";
 import { ExtractionResult } from "./ExtractionResult";
 import type { ExtractionCard } from "./extractionModel";
 import { parseScheduleMode, type ManualScheduleDraft } from "./manualModel";
+import type { ManualScheduleResponse } from "@/types/api";
+import { extractSchedule } from "@/lib/api/scheduleExtractions";
 type Props = { exampleCards?: ExtractionCard[] };
 export default function SchedulePage({ exampleCards }: Props) {
   const me = useMe();
@@ -39,11 +41,28 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
   const login = useLoginSheet();
   const [result, setResult] = useState(false);
   const [editing, setEditing] = useState<ManualScheduleDraft | null>(null);
+  const [cards, setCards] = useState<ExtractionCard[] | null>(null);
+  const [extractionBase, setExtractionBase] = useState<ManualScheduleResponse | null>(null);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const clear = () => {
+      pending.current?.abort();
+      setCards(null);
+      setExtractionBase(null);
+      setResult(false);
+      setEditing(null);
+    };
+    window.addEventListener("pagehide", clear);
+    return () => {
+      pending.current?.abort();
+      window.removeEventListener("pagehide", clear);
+    };
+  }, []);
   const client = useQueryClient();
   const query = useQuery({
     queryKey: manualScheduleKey(me.data?.id),
     queryFn: getManualSchedule,
-    enabled: Boolean(me.data) && (mode === "manual" || Boolean(exampleCards)),
+    enabled: Boolean(me.data),
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -60,7 +79,7 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
             : "member";
   async function save(draft: ManualScheduleDraft) {
     const ownerId = me.data?.id;
-    const revision = query.data?.revision;
+    const revision = extractionBase?.revision ?? query.data?.revision;
     if (ownerId === undefined || revision === undefined) throw new Error("Schedule unavailable");
     setFailure(null);
     try {
@@ -91,6 +110,9 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
               const result = await query.refetch();
               if (result.isSuccess) {
                 setEditing(null);
+                setExtractionBase(null);
+                setCards(null);
+                setResult(false);
                 setFailure(null);
               }
             }}
@@ -100,11 +122,12 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
           <p className="text-caption text-fg-muted">{t("scheduleStorage.reloadNote")}</p>
         </aside>
       )}
-      {result && exampleCards && query.data ? (
+      {result && (exampleCards || cards) && (extractionBase || query.data) ? (
         <ExtractionResult
-          key={query.data.revision}
-          cards={exampleCards}
-          base={scheduleDraft(query.data)}
+          key={(extractionBase ?? query.data)!.revision}
+          cards={exampleCards ?? cards!}
+          live={!exampleCards}
+          base={scheduleDraft((extractionBase ?? query.data)!)}
           onBack={() => setResult(false)}
           onConfirm={save}
           onEdit={(draft) => {
@@ -116,14 +139,16 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
             setMode("manual");
             setResult(false);
           }}
-          saveNote={t("extractionStorage.note")}
+          saveNote={t(exampleCards ? "extractionStorage.note" : "extractionStorage.liveNote")}
           saveErrorText={saveErrorText}
         />
       ) : (
         <ManualSchedule
           key={`${query.data?.revision ?? "loading"}-${editing ? "edit" : "base"}`}
           mode={mode}
+          liveExtraction={!exampleCards}
           onModeChange={(next) => {
+            pending.current?.abort();
             setMode(next);
             if (next === "auto") setEditing(null);
           }}
@@ -133,19 +158,33 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
                   setFailure(null);
                   setResult(true);
                 }
-              : undefined
+              : !exampleCards && query.data
+                ? async (text) => {
+                    if (pending.current && !pending.current.signal.aborted) return;
+                    const controller = new AbortController();
+                    pending.current = controller;
+                    const base = query.data;
+                    try {
+                      const found = await extractSchedule(text, controller.signal);
+                      if (!controller.signal.aborted && base) {
+                        setFailure(null);
+                        setExtractionBase(base);
+                        setCards(
+                          found.map((card) => ({
+                            ...card,
+                            title: t(`scheduleManual.fields.${card.field}`),
+                            evidence: t("extraction.liveEvidence"),
+                          })),
+                        );
+                        setResult(true);
+                      }
+                    } finally {
+                      controller.abort();
+                    }
+                  }
+                : undefined
           }
-          pasteAccess={
-            exampleCards
-              ? access
-              : me.isPending
-                ? "loading"
-                : me.isError
-                  ? "error"
-                  : me.data
-                    ? "member"
-                    : "guest"
-          }
+          pasteAccess={access}
           onPasteRetry={() => {
             if (me.isError) void me.refetch();
             else void query.refetch();

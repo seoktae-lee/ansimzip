@@ -20,6 +20,7 @@ import {
 export type ScheduleAccess = "guest" | "member" | "loading" | "error";
 export type ScheduleMode = "manual" | "auto";
 type Props = {
+  liveExtraction?: boolean;
   saveNote?: string;
   saveErrorText?: string;
   initialMode?: ScheduleMode;
@@ -38,6 +39,7 @@ type Props = {
 const INPUT =
   "bg-surface-2 text-body text-fg focus-visible:ring-lime mt-2 min-h-14 min-w-0 w-full rounded-md px-3 py-2 focus-visible:ring-2 disabled:opacity-40";
 export function ManualSchedule({
+  liveExtraction = false,
   initialDraft,
   saveNote,
   saveErrorText,
@@ -316,6 +318,7 @@ export function ManualSchedule({
         <SchedulePaste
           key={pasteAccess}
           access={pasteAccess}
+          live={liveExtraction}
           onLogin={onLogin}
           onRetry={onPasteRetry}
           onPreviewCheck={onPreviewCheck}
