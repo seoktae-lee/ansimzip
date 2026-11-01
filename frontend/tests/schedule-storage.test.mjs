@@ -22,3 +22,13 @@ test("전체 스냅샷은 null과 revision을 빠뜨리지 않고 날짜·시각
         extras: [{ id: "row-1", kind: "CUSTOM", title: "이사", date: "2026-11-20", time: "" }],
     });
 });
+
+test("수동 입력 세 날짜만 편집해도 기존 등기부 확인 날짜를 지우지 않는다", async () => {
+    const { MANUAL_DATE_FIELDS } = await import("../src/features/schedule/manualModel.ts");
+    assert.deepEqual(MANUAL_DATE_FIELDS, ["downPaymentDate", "balanceDate", "brokerFeeDate"]);
+    const stored = { ...scheduleWrite(emptySchedule(), 4), registryCheckDate: "2026-11-19" };
+    const draft = scheduleDraft(stored);
+    draft.balanceDate = "2026-11-25";
+    assert.equal(scheduleWrite(draft, 4).registryCheckDate, "2026-11-19");
+    assert.equal(scheduleWrite(draft, 4).balanceDate, "2026-11-25");
+});

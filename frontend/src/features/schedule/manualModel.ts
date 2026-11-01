@@ -1,12 +1,9 @@
 import type { ContractResponse, TimelineEvent } from "../../types/api.ts";
 import { createEmptyDuringTimeline } from "../timeline/model.ts";
 
-export const DATE_FIELDS = [
-  "downPaymentDate",
-  "balanceDate",
-  "brokerFeeDate",
-  "registryCheckDate",
-] as const;
+/** 수동 입력은 세 날짜만. 기존 등기부 날짜는 API 호환/보존용으로만 유지한다. */
+export const MANUAL_DATE_FIELDS = ["downPaymentDate", "balanceDate", "brokerFeeDate"] as const;
+export const DATE_FIELDS = [...MANUAL_DATE_FIELDS, "registryCheckDate"] as const;
 export type DateField = (typeof DATE_FIELDS)[number];
 export type ExtraScheduleKind =
   "MOVE_IN" | "MOVE_IN_REPORT" | "FIXED_DATE" | "INTERIM_PAYMENT" | "CUSTOM";

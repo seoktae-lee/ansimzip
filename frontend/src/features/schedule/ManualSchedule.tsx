@@ -8,7 +8,7 @@ import { ExtraScheduleSheet } from "./ExtraScheduleSheet";
 import { SchedulePaste } from "./SchedulePaste";
 import { cn } from "@/lib/utils";
 import {
-  DATE_FIELDS,
+  MANUAL_DATE_FIELDS,
   emptySchedule,
   validateSchedule,
   type ManualScheduleDraft,
@@ -195,7 +195,7 @@ export function ManualSchedule({
             }}
             className="mt-6 space-y-5"
           >
-            {DATE_FIELDS.map((field, index) => (
+            {MANUAL_DATE_FIELDS.map((field, index) => (
               <div key={field}>
                 <div className={field === "downPaymentDate" ? "space-y-3" : undefined}>
                   {input(
