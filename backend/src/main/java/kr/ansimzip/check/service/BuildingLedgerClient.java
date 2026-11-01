@@ -131,6 +131,7 @@ public class BuildingLedgerClient {
     private List<Row> fetch(String operation, String pnu, long deadline) {
         List<Row> all = new ArrayList<>();
         Integer total = null;
+        Integer pageSize = null;
         for (int page = 1; ; page++) {
             long remaining = deadline - System.nanoTime();
             if (remaining <= 0) throw timedOut();
@@ -176,8 +177,10 @@ public class BuildingLedgerClient {
             if (System.nanoTime() > deadline) throw timedOut();
             Page result = parse(body, page);
             if (total == null) total = result.total();
+            if (pageSize == null) pageSize = result.size();
+            if (pageSize != result.size()) throw failed();
             if (total != result.total() || total > MAX_ROWS) throw failed();
-            int expected = Math.min(PAGE_SIZE, total - all.size());
+            int expected = Math.min(pageSize, total - all.size());
             if (result.rows().size() != expected) throw failed();
             for (Row row : result.rows()) {
                 if (!pnu.substring(0, 5).equals(row.text("sigunguCd"))
@@ -225,8 +228,9 @@ public class BuildingLedgerClient {
             Element header = child(root, "header"), body = child(root, "body");
             if (!"00".equals(value(header, "resultCode"))) throw failed();
             int total = number(value(body, "totalCount"));
-            if (number(value(body, "pageNo")) != page
-                    || number(value(body, "numOfRows")) != PAGE_SIZE) throw failed();
+            int size = number(value(body, "numOfRows"));
+            if (number(value(body, "pageNo")) != page || size < 1 || size > PAGE_SIZE)
+                throw failed();
             List<Row> rows = new ArrayList<>();
             Element items = child(body, "items");
             if (items != null)
@@ -240,7 +244,7 @@ public class BuildingLedgerClient {
                                 fields.put(e.getTagName(), e.getTextContent().strip());
                         rows.add(new Row(fields));
                     }
-            return new Page(total, rows);
+            return new Page(total, size, rows);
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
@@ -254,15 +258,16 @@ public class BuildingLedgerClient {
             if (!"00".equals(scalar(root.path("header").path("resultCode")))) throw failed();
             JsonNode body = root.path("body");
             int total = number(scalar(body.path("totalCount")));
-            if (number(scalar(body.path("pageNo"))) != page
-                    || number(scalar(body.path("numOfRows"))) != PAGE_SIZE) throw failed();
+            int size = number(scalar(body.path("numOfRows")));
+            if (number(scalar(body.path("pageNo"))) != page || size < 1 || size > PAGE_SIZE)
+                throw failed();
             JsonNode items = body.path("items");
             JsonNode item = items.path("item");
             List<Row> rows = new ArrayList<>();
             if (item.isObject()) rows.add(jsonRow(item));
             else if (item.isArray()) for (JsonNode row : item) rows.add(jsonRow(row));
             else if (total != 0) throw failed();
-            return new Page(total, rows);
+            return new Page(total, size, rows);
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
@@ -347,5 +352,5 @@ public class BuildingLedgerClient {
         }
     }
 
-    record Page(int total, List<Row> rows) {}
+    record Page(int total, int size, List<Row> rows) {}
 }

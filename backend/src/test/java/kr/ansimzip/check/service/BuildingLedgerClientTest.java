@@ -298,4 +298,49 @@ class BuildingLedgerClientTest {
         client().lookup("1168010600203160000", "101", "1204");
         assertTrue(requests.getFirst().contains("platGbCd=1"));
     }
+
+    @Test
+    void agencyCanCapRequestedThousandRowsToHundredWithoutLosingLaterPages() {
+        response =
+                op -> {
+                    if (!op.contains("Title"))
+                        return page(1, 1, area("101", "1204", "1", "49.93"))
+                                .replace(
+                                        "<numOfRows>1000</numOfRows>",
+                                        "<numOfRows>100</numOfRows>");
+                    String rows = op.contains("pageNo=2") ? title("101") : title("102").repeat(100);
+                    return page(op.contains("pageNo=2") ? 2 : 1, 101, rows)
+                            .replace("<numOfRows>1000</numOfRows>", "<numOfRows>100</numOfRows>");
+                };
+        assertEquals(Match.MATCHED, client().lookup(PNU, "101", "1204").unitMatchStatus());
+        assertEquals(3, requests.size());
+    }
+
+    @Test
+    void changingPageSizeOrInvalidCapNeverBecomesPartialSuccess() {
+        for (String cap : List.of("0", "1001")) {
+            response =
+                    op ->
+                            page(1, 1, title("101"))
+                                    .replace(
+                                            "<numOfRows>1000</numOfRows>",
+                                            "<numOfRows>" + cap + "</numOfRows>");
+            assertEquals(
+                    ErrorCode.EXTERNAL_API_FAILED,
+                    assertThrows(ApiException.class, () -> client().lookup(PNU, "101", "1204"))
+                            .getCode());
+        }
+        response =
+                op ->
+                        op.contains("pageNo=2")
+                                ? page(2, 101, title("101"))
+                                : page(1, 101, title("102").repeat(100))
+                                        .replace(
+                                                "<numOfRows>1000</numOfRows>",
+                                                "<numOfRows>100</numOfRows>");
+        assertEquals(
+                ErrorCode.EXTERNAL_API_FAILED,
+                assertThrows(ApiException.class, () -> client().lookup(PNU, "101", "1204"))
+                        .getCode());
+    }
 }
