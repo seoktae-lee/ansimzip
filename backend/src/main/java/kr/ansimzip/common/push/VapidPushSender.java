@@ -18,7 +18,10 @@ public class VapidPushSender implements PushSender {
     private final String publicKey;
     private final ECPrivateKey privateKey;
     private final String subject;
+
+    /** 실제 시각. 시연 시계를 넣지 않는다(PushSenderConfig). */
     private final Clock clock;
+
     private final HttpClient http =
             HttpClient.newBuilder()
                     .connectTimeout(TIMEOUT)
