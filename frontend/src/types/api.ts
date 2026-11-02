@@ -356,8 +356,21 @@ export type DefaulterResponse = {
 
 // ---- 공시가격 · 실거래가 (8-9) ----
 
-/** 오피스텔도 공개 파일 DB 적재로 조회한다 (API.md v1.0.2) */
-export type OfficialPriceStatus = "FOUND" | "NOT_FOUND" | "UNAVAILABLE";
+/** 오피스텔은 국세청 기준시가 파일을 DB에 적재해 조회한다. AMBIGUOUS 는 오피스텔 후보 선택 필요 */
+export type OfficialPriceStatus = "FOUND" | "NOT_FOUND" | "UNAVAILABLE" | "AMBIGUOUS";
+
+/** 화면 이름을 가른다: 공동주택가격(빌라·아파트) / 국세청 기준시가(오피스텔) */
+export type OfficialPriceType = "PUBLIC_HOUSING_PRICE" | "NTS_STANDARD_PRICE";
+
+export type OfficetelCandidate = {
+  unitId: number;
+  buildingName: string;
+  floor: string;
+  ho: string;
+  exclusiveArea: number;
+  sharedArea: number;
+  officialPrice: number;
+};
 
 export type HousingPriceQuery = {
   houseType: Exclude<HouseType, "HOUSE">;
@@ -366,9 +379,14 @@ export type HousingPriceQuery = {
   jibunAddress: string;
   /** 동이 없는 건물은 보내지 않는다. "가" · "B" 처럼 숫자가 아닌 값도 있다 */
   dong?: string;
+  /** 숫자만. 오피스텔은 "A-101" 처럼 글자도 있다 */
   ho: string;
   deposit: number;
   exclusiveArea?: number;
+  /** 오피스텔: 지번으로 못 찾았을 때 후보를 찾는 데 쓴다 */
+  buildingName?: string;
+  /** 오피스텔: candidates 에서 사용자가 고른 값 */
+  unitId?: number;
 };
 
 export type HousingPriceResponse = {
@@ -376,6 +394,8 @@ export type HousingPriceResponse = {
   deposit: number;
   officialPrice: number | null;
   officialPriceStatus: OfficialPriceStatus;
+  officialPriceType: OfficialPriceType;
+  candidates: OfficetelCandidate[];
   baseYear: number | null;
   depositRatio: number | null;
   trades: {
