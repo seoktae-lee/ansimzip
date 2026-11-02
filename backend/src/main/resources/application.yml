@@ -88,6 +88,10 @@ ansimzip:
     model: ${ANTHROPIC_MODEL:claude-opus-5-5}
   rate-limit:
     llm-per-hour: 30
+  webpush:                             # 비면 가짜 푸시. 만드는 법은 docs/알림_API.md
+    public-key: ${WEBPUSH_PUBLIC_KEY:}
+    private-key: ${WEBPUSH_PRIVATE_KEY:}
+    subject: ${WEBPUSH_SUBJECT:}
 
 management:
   endpoints:
