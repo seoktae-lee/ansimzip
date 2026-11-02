@@ -260,7 +260,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | --- | --- | --- | --- |
 | V2 | `users` | 석태 | |
 | V3 | `contract` | 석태 | 사용자당 1건(시연 범위) |
-| V4 | `timeline_event`, `task_status` | 석태 | |
+| V4 | `timeline_event` | 석태 | `task_status`는 V8로 분리 |
 | V5 | `registry_check`, `registry_entry` | 동규 | 원본·실명 없음 |
 | V6 | `officetel_price` (오피스텔 공시가격 적재) | 동규 | 매년 1월 1일 파일 갱신 |
 | V7 | (비움) | | V8을 먼저 적용한 DB가 있어 쓰지 않음 |
