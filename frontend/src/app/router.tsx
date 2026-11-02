@@ -174,6 +174,12 @@ export const router = createBrowserRouter([
             element: <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />,
           },
           {
+            path: "/notifications",
+            lazy: async () => ({
+              Component: (await import("@/features/notifications/NotificationsPage")).default,
+            }),
+          },
+          {
             path: "/schedule",
             lazy: async () => ({
               Component: (await import("@/features/schedule/SchedulePage")).default,
