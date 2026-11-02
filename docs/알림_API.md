@@ -1,6 +1,6 @@
 # 웹 푸시 알림 · 시연 시계
 
-API.md 8-11의 부록이다. 경로와 발송 시각(전날 20:00 · 당일 08:00)은 그대로 두고, 구현 전에 정해야 할 구독·발송·중복·개인정보·시연 규칙을 정한다. 담당 석태(`timeline/` 알림 패키지, `common/time`). 내 정보의 알림 켜기/끄기(`PATCH /me`의 `notificationEnabled`)는 동규 화면이며 이 부록은 그 값을 읽기만 한다.
+API.md 8-11의 부록이다. 경로와 발송 시각(전날 20:00 · 당일 08:00)은 그대로 두고, 구현 전에 정해야 할 구독·발송·중복·개인정보·시연 규칙을 정한다. 담당 석태(`timeline/` 알림 패키지, `common/time`). 테이블은 V9(아래 저장 절). 내 정보의 알림 켜기/끄기(`PATCH /me`의 `notificationEnabled`)는 동규 화면이며 이 부록은 그 값을 읽기만 한다.
 
 ## 구독
 
@@ -76,13 +76,13 @@ API.md 8-11의 부록이다. 경로와 발송 시각(전날 20:00 · 당일 08:0
 - [ ] 두 기기 모두 같은 슬롯에서 한 번만, 알림 끔이면 둘 다 안 옴
 - [ ] 구독 해제 후 안 옴
 
-## 저장 (V7)
+## 저장 (V9)
 
 ```
 push_subscription      id, user_id(FK cascade), endpoint(unique, varchar 2048), p256dh, auth, created_at, updated_at
 notification_delivery  id, user_id(FK cascade), slot_at timestamptz, task_codes text[], sent_at, unique(user_id, slot_at)
 ```
-- 두 테이블을 V7 하나로 만든다(6장 V7 행에 `notification_delivery` 추가). 할 일 이름·개수 외 개인정보 없음.
+- 두 테이블을 **V9** 하나로 만든다. 6장은 V7로 예약했지만 이미 V8(`task_status`)을 적용한 실행 DB가 있어 V7을 뒤늦게 넣으면 Flyway 검증이 실패한다(out-of-order는 켜지 않는다, #77). V7은 비워 둔다. 할 일 이름·개수 외 개인정보 없음.
 - `notification_delivery`는 30일 지난 행을 같은 1분 작업에서 지운다.
 
 ## 외부 의존성 · 환경변수
