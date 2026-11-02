@@ -70,7 +70,10 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     }
     throw new ApiError(res.status, problem);
   }
-  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+  if (res.status === 204) return undefined as T;
+  // 201 처럼 본문 없이 성공하는 응답도 있다(POST /push/subscriptions).
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 /** 서버가 problem+json 이 아닌 걸 돌려줘도(프록시 502 등) 화면이 code 로 분기할 수 있게 채운다 */
