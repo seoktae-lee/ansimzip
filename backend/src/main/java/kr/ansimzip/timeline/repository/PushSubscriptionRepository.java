@@ -1,0 +1,72 @@
+package kr.ansimzip.timeline.repository;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import kr.ansimzip.common.push.PushSender.Target;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class PushSubscriptionRepository {
+    static final int MAX_PER_USER = 5;
+    private final JdbcTemplate jdbc;
+
+    public PushSubscriptionRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** 같은 endpoint면 키를 갱신하고 지금 사용자로 옮긴다(한 기기에서 계정을 바꾼 경우). 5개를 넘으면 오래된 것부터 지운다. */
+    public void upsert(long userId, Target target, OffsetDateTime now) {
+        jdbc.update(
+                """
+                insert into push_subscription(user_id, endpoint, p256dh, auth, created_at, updated_at)
+                values (?,?,?,?,?,?)
+                on conflict (endpoint) do update set user_id=excluded.user_id, p256dh=excluded.p256dh,
+                    auth=excluded.auth, updated_at=excluded.updated_at
+                """,
+                userId,
+                target.endpoint(),
+                target.p256dh(),
+                target.auth(),
+                now,
+                now);
+        jdbc.update(
+                """
+                delete from push_subscription where user_id=? and id not in (
+                    select id from push_subscription where user_id=? order by updated_at desc, id desc limit ?)
+                """,
+                userId,
+                userId,
+                MAX_PER_USER);
+    }
+
+    public void delete(long userId, String endpoint) {
+        jdbc.update(
+                "delete from push_subscription where user_id=? and endpoint=?", userId, endpoint);
+    }
+
+    public void deleteEndpoint(String endpoint) {
+        jdbc.update("delete from push_subscription where endpoint=?", endpoint);
+    }
+
+    public List<Target> findByUser(long userId) {
+        return jdbc.query(
+                "select endpoint, p256dh, auth from push_subscription where user_id=? order by id",
+                (rs, i) ->
+                        new Target(
+                                rs.getString("endpoint"),
+                                rs.getString("p256dh"),
+                                rs.getString("auth")),
+                userId);
+    }
+
+    /** 알림을 켠 사용자 중 구독이 있는 사람만. */
+    public List<Long> usersToNotify() {
+        return jdbc.queryForList(
+                """
+                select distinct s.user_id from push_subscription s join users u on u.id = s.user_id
+                where u.notification_enabled order by s.user_id
+                """,
+                Long.class);
+    }
+}
