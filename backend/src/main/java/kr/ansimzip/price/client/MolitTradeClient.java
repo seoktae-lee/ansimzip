@@ -3,6 +3,7 @@ package kr.ansimzip.price.client;
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -114,17 +115,41 @@ public class MolitTradeClient implements TradeClient {
         if (amount.isEmpty() || year.isEmpty() || month.isEmpty() || day.isEmpty()) {
             return null;
         }
-        String floor = text(item, "floor");
-        String area = text(item, "excluUseAr");
+        // 금액 · 날짜를 못 읽는 줄은 건너뛴다(한 줄 때문에 12개월 전체가 실패하지 않게). 층 · 면적은 못 읽으면 비운다
+        LocalDate date;
+        long won;
+        try {
+            date =
+                    LocalDate.of(
+                            Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
+            won = Long.parseLong(amount) * 10_000L; // 만 원 → 원
+        } catch (NumberFormatException | DateTimeException e) {
+            return null;
+        }
         return new Trade(
-                LocalDate.of(
-                        Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day)),
-                floor.isEmpty() ? null : Integer.valueOf(floor),
-                Long.parseLong(amount) * 10_000L, // 만 원 → 원
-                area.isEmpty() ? null : new BigDecimal(area),
+                date,
+                parseInt(text(item, "floor")),
+                won,
+                parseDecimal(text(item, "excluUseAr")),
                 text(item, "umdNm"),
                 text(item, "jibun"),
                 "O".equals(text(item, "cdealType")));
+    }
+
+    private static Integer parseInt(String value) {
+        try {
+            return value.isEmpty() ? null : Integer.valueOf(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static BigDecimal parseDecimal(String value) {
+        try {
+            return value.isEmpty() ? null : new BigDecimal(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static String text(Element parent, String tag) {

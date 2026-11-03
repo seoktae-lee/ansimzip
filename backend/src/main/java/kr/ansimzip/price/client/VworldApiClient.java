@@ -88,27 +88,39 @@ public class VworldApiClient implements VworldPriceClient {
         if (fields.isArray() && !fields.isEmpty()) {
             List<Row> rows = new ArrayList<>();
             for (JsonNode f : fields) {
-                String price = text(f, "pblntfPc").replace(",", "");
-                String year = text(f, "stdrYear");
-                if (price.isEmpty() || year.isEmpty()) {
-                    continue;
+                Row row = toRow(f);
+                if (row != null) {
+                    rows.add(row);
                 }
-                rows.add(
-                        new Row(
-                                Long.parseLong(price),
-                                Integer.parseInt(year),
-                                text(f, "dongNm"),
-                                text(f, "hoNm"),
-                                text(f, "lastUpdtDt")));
             }
+            // 줄은 왔는데 하나도 못 읽었으면 "공시가격 없음"이라 단정하지 않는다
             return rows.isEmpty()
-                    ? new Result(Status.NOT_FOUND, List.of())
+                    ? Result.unavailable()
                     : new Result(Status.FOUND, List.copyOf(rows));
         }
-        if (root.has("response") || "0".equals(text(prices, "totalCount"))) {
+        // 0건은 최상위가 response 이고 totalCount "0" (2026-11-03 실호출: {"response": {"totalCount": "0",
+        // ...}})
+        JsonNode response = root.path("response");
+        if (!response.isMissingNode() && "0".equals(text(response, "totalCount"))) {
             return new Result(Status.NOT_FOUND, List.of());
         }
         return Result.unavailable();
+    }
+
+    /** 숫자 칸이 이상한 줄("-" 등)은 그 줄만 건너뛴다. 한 줄 때문에 전체가 500 이 되지 않게. */
+    private static Row toRow(JsonNode f) {
+        String price = text(f, "pblntfPc").replace(",", "");
+        String year = text(f, "stdrYear");
+        try {
+            return new Row(
+                    Long.parseLong(price),
+                    Integer.parseInt(year),
+                    text(f, "dongNm"),
+                    text(f, "hoNm"),
+                    text(f, "lastUpdtDt"));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static String text(JsonNode node, String field) {

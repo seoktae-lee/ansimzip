@@ -81,17 +81,20 @@ public class HousingPriceService {
             pnus.add(old + q.pnu().substring(10));
         }
         List<VworldPriceClient.Row> rows = new ArrayList<>();
-        boolean anyAnswer = false;
+        boolean anyUnavailable = false;
         for (String pnu : pnus) {
             VworldPriceClient.Result r = fetchWithDong(pnu, q.dong(), q.ho());
-            if (r.status() != VworldPriceClient.Status.UNAVAILABLE) {
-                anyAnswer = true;
+            if (r.status() == VworldPriceClient.Status.UNAVAILABLE) {
+                anyUnavailable = true;
             }
             rows.addAll(r.rows());
         }
         if (rows.isEmpty()) {
+            // 하나라도 못 물어봤으면 "공시가격 없는 집"이라고 단정하지 않는다
             return new Official(
-                    anyAnswer ? OfficialPriceStatus.NOT_FOUND : OfficialPriceStatus.UNAVAILABLE,
+                    anyUnavailable
+                            ? OfficialPriceStatus.UNAVAILABLE
+                            : OfficialPriceStatus.NOT_FOUND,
                     null);
         }
         VworldPriceClient.Row latest =

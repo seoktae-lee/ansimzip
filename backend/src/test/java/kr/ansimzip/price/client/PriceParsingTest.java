@@ -33,6 +33,68 @@ class PriceParsingTest {
     }
 
     @Test
+    void 브이월드_숫자를_못_읽는_줄만_건너뛰고_모두_못_읽으면_UNAVAILABLE() {
+        String oneBad =
+                """
+                {"apartHousingPrices" : {"field" : [
+                  {"stdrYear" : "2026", "pblntfPc" : "-", "dongNm" : "", "hoNm" : "302", "lastUpdtDt" : "2026-04-29"},
+                  {"stdrYear" : "2025", "pblntfPc" : "123000000", "dongNm" : "", "hoNm" : "302", "lastUpdtDt" : "2025-04-30"}
+                ], "resultCode" : ""}}
+                """;
+        String allBad =
+                """
+                {"apartHousingPrices" : {"field" : [
+                  {"stdrYear" : "올해", "pblntfPc" : "-", "dongNm" : "", "hoNm" : "302", "lastUpdtDt" : ""}
+                ], "resultCode" : ""}}
+                """;
+
+        var partial = VworldApiClient.parse(oneBad.getBytes(StandardCharsets.UTF_8));
+        assertThat(partial.status()).isEqualTo(Status.FOUND);
+        assertThat(partial.rows())
+                .singleElement()
+                .satisfies(r -> assertThat(r.stdrYear()).isEqualTo(2025));
+        assertThat(VworldApiClient.parse(allBad.getBytes(StandardCharsets.UTF_8)).status())
+                .isEqualTo(Status.UNAVAILABLE);
+    }
+
+    @Test
+    void 브이월드_response_는_totalCount_0_일_때만_NOT_FOUND() {
+        String zero =
+                "{\"response\" : {\"pageNo\" : \"1\", \"resultCode\" : \"\", \"totalCount\" : \"0\"}}";
+        String odd = "{\"response\" : {\"status\" : \"ERROR\"}}";
+
+        assertThat(VworldApiClient.parse(zero.getBytes(StandardCharsets.UTF_8)).status())
+                .isEqualTo(Status.NOT_FOUND);
+        assertThat(VworldApiClient.parse(odd.getBytes(StandardCharsets.UTF_8)).status())
+                .isEqualTo(Status.UNAVAILABLE);
+    }
+
+    @Test
+    void 실거래_금액을_못_읽으면_그_줄은_빼고_층을_못_읽으면_층만_비운다() throws Exception {
+        Trade badAmount =
+                MolitTradeClient.toTrade(
+                        item(
+                                "<item><dealAmount>-</dealAmount><dealYear>2026</dealYear><dealMonth>9</dealMonth>"
+                                        + "<dealDay>14</dealDay></item>"));
+        Trade badFloor =
+                MolitTradeClient.toTrade(
+                        item(
+                                "<item><dealAmount>10,000</dealAmount><dealYear>2026</dealYear><dealMonth>9</dealMonth>"
+                                        + "<dealDay>14</dealDay><floor>1층</floor><umdNm>다라동</umdNm><jibun>1</jibun></item>"));
+
+        assertThat(badAmount).isNull();
+        assertThat(badFloor.floor()).isNull();
+        assertThat(badFloor.dealAmount()).isEqualTo(100_000_000L);
+    }
+
+    private static Element item(String xml) throws Exception {
+        return DocumentBuilderFactory.newInstance()
+                .newDocumentBuilder()
+                .parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)))
+                .getDocumentElement();
+    }
+
+    @Test
     void 브이월드_0건과_키_오류를_구분한다() {
         assertThat(
                         VworldApiClient.parse(
