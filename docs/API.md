@@ -6,10 +6,10 @@
 
 | 화면 | 시안 | 이 명세서 | 이유 |
 | --- | --- | --- | --- |
-| 계약 전 목록 | 5개(전월세 전환율 포함) | **4개**. 전월세 전환율 화면 제외, 기획서엔 "추후 확장" | 법정 전환율은 기존 계약을 바꿀 때만 적용. 신규 계약 "적정 월세"로 쓰면 오안내 |
+| 전월세 전환율 결과 | 적정 월세 | 계약 전 목록 3번으로 두되 **"적정 월세"라고 표시하지 않는다** | 법정 전환율은 기존 계약을 바꿀 때만 적용. 신규 계약 "적정 월세"로 쓰면 오안내 |
 | 공시가격 결과 | 실거래 평균가 | **평균가 삭제**, 같은 건물 거래 목록만 | 가격 추정 금지 규칙 |
 | 공시가격 결과 | 보증금 비율 없음 | **`depositRatio`(보증금 ÷ 공시가격 %) 맨 위에 추가** | 화면 제목이 묻는 값 |
-| 공시가격 · 오피스텔 | 공시가격 표시 | 오피스텔은 **공개 파일을 DB에 적재**해서 조회 | 오피스텔 공시가격은 API가 없고 파일로만 공개(매년 1월 1일 갱신) |
+| 공시가격 · 오피스텔 | 공시가격 표시 | 오피스텔은 **국세청 기준시가 파일을 DB에 적재**해서 조회하고 화면에 "기준시가"로 표시 | 오피스텔은 공시가격이 아니라 국세청 기준시가를 파일로 고시(매년 1월 1일) |
 | 주소 입력 (전 화면) | 카카오 지도 검색 | **도로명주소 API 하나로 통일** (`GET /addresses`) | 주소 필드가 갈라지지 않게. 키 승인 완료 |
 | 명단 조회 결과 | 미반환 채무액 표시 | **채무액 칸 삭제**. 같은 이름 여러 명이면 목록 | HUG 응답에 채무액 필드 없음 |
 | 등기부 입력 | 상세주소 직접 입력/검색 두 버전 | 주소 검색 + 동·호 입력 하나로. 이미 넣은 주소가 있으면 채워서 보여줌 | — |
@@ -165,9 +165,9 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | 외국인 / 언어 | `isForeigner` / `language`: `ko` `en` `zh` `vi` `ja` | 온보딩 화면 4개 언어 + 한국어 |
 | 닉네임 | `nickname` | 실명 아님 |
 | 도로명주소 / 지번주소 | `roadAddress` / `jibunAddress` | |
-| 동 / 호 | `dong` / `ho` | `dong`은 문자열이고 숫자가 아닌 값도 허용(`"101"`, `"가"`, `"B"`). `ho`는 숫자만 문자열로(`"1204"`). "동"·"호" 글자는 프론트가 붙임 |
+| 동 / 호 | `dong` / `ho` | `dong`은 문자열이고 숫자가 아닌 값도 허용(`"101"`, `"가"`, `"B"`). `ho`는 숫자만 문자열로(`"1204"`). 단 오피스텔은 `"A-101"`처럼 숫자가 아닌 값도 허용(8-9). "동"·"호" 글자는 프론트가 붙임 |
 | 행정코드 · 필지번호 | `admCd`(10자리) · `pnu`(19자리) | 4-2 |
-| 공시가격 / 보증금 비율 | `officialPrice` / `depositRatio` | |
+| 공시가격 / 보증금 비율 | `officialPrice` / `depositRatio` | 오피스텔의 `officialPrice`는 국세청 기준시가. `officialPriceType`으로 구분 |
 | 실거래 | `trade` | 매매 실거래 |
 | 등기부 확인 1회 | `registryCheck` | |
 | 열람 일시 | `issuedAt` | 등기부를 뗀 시각 |
@@ -210,6 +210,15 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | `pnu` | `admCd` + (산 `2` / 일반 `1`) + 본번 4자리 + 부번 4자리 | `1123011000102700000` |
 | `lawdCd` (실거래 요청용) | `admCd` 앞 5 | `11230` |
 
+**법정동코드 변경 (2026년):** 경기 화성시(2026-02-01), 인천·전남광주통합특별시(2026-07-01)의 코드가 바뀌었다. 도로명주소 API는 새 코드를 주지만, 옛 코드로만 조회되는 외부 자료가 있다. 옛 코드와 새 코드의 대응은 `backend/src/main/resources/data/adm_code_map.csv` 한 파일에서 읽는다(원본: 행정표준코드관리시스템 변경 안내). 한 옛 코드가 여러 새 코드로 나뉜 경우가 있으므로 새 코드에서 옛 코드를 찾는 방향으로 쓴다.
+
+| 자료 | 받는 코드 (2026-11-01 호출 확인) |
+| --- | --- |
+| 실거래가 | 새 코드만. 옛 `lawdCd`는 오류 없이 0건 |
+| 브이월드 공동주택가격 | 인천·전남광주는 옛 코드만, 화성은 둘 다 |
+| 국세청 기준시가 파일 | 옛 코드(2026-01-01 기준) |
+| 건축HUB 건축물대장 | 미확인 (석태) |
+
 ---
 
 ## 5. 할 일 코드 (`taskCode`) [확정]
@@ -220,8 +229,9 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | --- | --- | --- | --- | --- | --- |
 | BEFORE | 1 | `REGISTRY_BEFORE_CONTRACT` | 등기부 올려서 주소·빚 확인 | 동규 | `POST /registry-checks` |
 | BEFORE | 2 | `DEPOSIT_RATIO` | 보증금이 공시가격의 몇 %인지 | 동규 | `GET /housing-prices` |
-| BEFORE | 3 | `DEFAULTER_LIST` | 집주인 이름 공개 명단 조회 | 동규 | `GET /defaulters` |
-| BEFORE | 4 | `LANDLORD_TAX` | 집주인 밀린 세금 확인 | 동규 | 없음(안내 + 링크) |
+| BEFORE | 3 | `RENT_CONVERSION` | 전월세 전환율 확인 | 동규 | 구현 전 확정(12장) |
+| BEFORE | 4 | `DEFAULTER_LIST` | 집주인 이름 공개 명단 조회 | 동규 | `GET /defaulters` |
+| BEFORE | 5 | `LANDLORD_TAX` | 집주인 밀린 세금 확인 | 동규 | 없음(안내 + 링크) |
 | DURING | 1 | `LANDLORD_IDENTITY` | 집주인 본인 확인 | 석태 | `POST /registry-checks/owner-match` |
 | DURING | 2 | `PROXY_CHECK` | 대리인 위임 확인 | 석태 | 없음(예금주 비교는 브라우저에서) |
 | DURING | 3 | `AGENT_LICENSE` | 중개사 등록·영업 확인 | 석태 | `POST /business-status` |
@@ -239,7 +249,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 
 | taskCode | `dueDate` (하라고 띄울 날) | `deadline` (법정 기한, 화면 보조 문구) | 필요한 값 |
 | --- | --- | --- | --- |
-| BEFORE 4개 | `contractDate` | 없음 | `contractDate` |
+| BEFORE 5개 | `contractDate` | 없음 | `contractDate` |
 | DURING 5개 | `contractDate` | 없음 | `contractDate` |
 | `MOVE_IN_REPORT` | `balanceDate` | `moveInDate` + 14일 | `balanceDate`, `moveInDate` |
 | `LEASE_REPORT` | `balanceDate` | `contractDate` + 30일 | `contractDate`, `balanceDate` |
@@ -262,7 +272,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | V3 | `contract` | 석태 | 사용자당 1건(시연 범위) |
 | V4 | `timeline_event` | 석태 | `task_status`는 V8로 분리 |
 | V5 | `registry_check`, `registry_entry` | 동규 | 원본·실명 없음 |
-| V6 | `officetel_price` (오피스텔 공시가격 적재) | 동규 | 매년 1월 1일 파일 갱신 |
+| V6 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 별도 적재 명령으로 넣는다. 매년 1월 1일 고시분으로 갱신 |
 | V7 | (비움) | | V8을 먼저 적용한 DB가 있어 쓰지 않음 |
 | V8 | `task_status` | 석태 | 할 일 상태 저장(#67) |
 | V9 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
@@ -284,7 +294,16 @@ registry_check   id, user_id, purpose, issued_at, pending_application, has_trust
 registry_entry   id, registry_check_id, kind(MORTGAGE|SEIZURE|PROVISIONAL_SEIZURE|AUCTION|LEASEHOLD_REGISTRATION),
                  rank_no, receipt_date, receipt_no, max_claim_amount(근저당만)
 push_subscription id, user_id, endpoint, p256dh, auth, created_at
+officetel_building id, notice_date, source_no, source_adm_cd, land_type, lot_main, lot_sub,
+                 source_pnu(nullable), building_name, name_norm
+                 UNIQUE(notice_date, source_no), INDEX(source_pnu, notice_date), INDEX(source_adm_cd, name_norm)
+officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, floor_type, floor_raw,
+                 ho_raw, ho_norm, price_per_m2, exclusive_area, shared_area(nullable)
+                 INDEX(building_id, ho_norm, dong_norm)
 ```
+
+- `officetel_unit`에는 유니크 제약을 걸지 않는다. 층까지 같아도 값이 다른 행이 파일에 있다. 모든 값이 같은 중복 행만 적재할 때 지운다.
+- `source_*`는 파일 값 그대로다. 현재 코드로 바꿔 저장하지 않고 조회할 때 변환표로 찾는다(8-9).
 
 - 사용자를 지우면(`DELETE /me`) 위 행을 전부 지운다(FK `on delete cascade`).
 - 금액 컬럼은 `bigint`, 날짜는 `date`, 시각은 `timestamptz`.
@@ -320,7 +339,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | GET | `/registry-checks/{id}` | 필요 | 동규 | 등기부 결과 |
 | GET | `/registry-checks?purpose=` | 필요 | 동규 | 타임라인 완료 표시 |
 | POST | `/registry-checks/owner-match` | 필요 | 동규 | 계약 중 1 |
-| GET | `/defaulters?name=` | — | 동규 | 계약 전 3 |
+| GET | `/defaulters?name=` | — | 동규 | 계약 전 4 |
 | GET | `/housing-prices` | — | 동규 | 계약 전 2 |
 | POST | `/easy-texts` | — | 동규 | 쉬운 말 |
 | POST | `/push/subscriptions` · DELETE | 필요 | 석태 | 알림 켜기 |
@@ -796,9 +815,11 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | `houseType` | 필수 | `VILLA` `OFFICETEL` `APARTMENT` |
 | `pnu`, `lawdCd`, `jibunAddress` | 필수 | 주소 검색 결과 그대로 |
 | `dong` | 선택 | 동이 없는 건물은 비운다. `가`·`B`처럼 숫자가 아닌 값도 있어 글자를 제한하지 않는다 |
-| `ho` | 필수 | 숫자만 |
+| `ho` | 필수 | 숫자만. `OFFICETEL`은 글자도 허용(`A-101`) |
 | `deposit` | 필수 | 원 |
 | `exclusiveArea` | 선택 | ㎡. 있으면 실거래를 ±3㎡로 거름 |
+| `buildingName` | 선택 | 주소 검색 결과 그대로. `OFFICETEL`에서 지번으로 못 찾았을 때 후보를 찾는 데 쓴다 |
+| `unitId` | 선택 | `OFFICETEL`에서 후보(`candidates`) 중 사용자가 고른 값. 있으면 이 행을 바로 쓴다 |
 
 ```json
 {
@@ -806,6 +827,8 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
   "deposit": 200000000,
   "officialPrice": 230000000,
   "officialPriceStatus": "FOUND",
+  "officialPriceType": "PUBLIC_HOUSING_PRICE",
+  "candidates": [],
   "baseYear": 2026,
   "depositRatio": 87.0,
   "trades": {
@@ -819,8 +842,10 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 ```
 | 필드 | 규칙 |
 | --- | --- |
-| `officialPriceStatus` | `FOUND` · `NOT_FOUND`(해당 호 없음) · `UNAVAILABLE`(브이월드 장애) |
-| `officialPrice` | 빌라·아파트: 브이월드 `pblntfPc`, 연도 없이 조회해서 가장 최근 `stdrYear` 값. 같은 연도가 두 줄씩 올 수 있으므로 `lastUpdtDt`가 늦은 줄을 쓴다. 오피스텔: 매년 1월 1일 공개 파일을 DB에 적재한 값 (테이블·마이그레이션은 동규 V6) |
+| `officialPriceStatus` | `FOUND` · `NOT_FOUND`(해당 호 없음) · `UNAVAILABLE`(브이월드 장애) · `AMBIGUOUS`(오피스텔 후보가 여러 개라 사용자가 골라야 함) |
+| `officialPriceType` | `PUBLIC_HOUSING_PRICE`(빌라·아파트 공동주택가격) · `NTS_STANDARD_PRICE`(오피스텔 국세청 기준시가). 화면 이름을 이 값으로 정한다 |
+| `officialPrice` | 빌라·아파트: 브이월드 `pblntfPc`, 연도 없이 조회해서 가장 최근 `stdrYear` 값. 같은 연도가 두 줄씩 올 수 있으므로 `lastUpdtDt`가 늦은 줄을 쓴다. 오피스텔: 아래 계산값. `AMBIGUOUS`면 `null` |
+| `candidates` | `AMBIGUOUS`일 때만 값이 있다. `[{ "unitId", "buildingName", "floor", "ho", "exclusiveArea", "sharedArea", "officialPrice" }]`. 그 밖에는 `[]` |
 | `depositRatio` | `deposit ÷ officialPrice × 100`, 소수 첫째 자리 반올림. 공시가격 없으면 `null` |
 | `trades.items` | 최근 12개월, **같은 건물**(법정동 + 지번 일치)만, 해제 거래(`cdealType` 공백 제거 값이 `"O"`) 제외, 최신순. `dealAmount`는 `"36,900"`(만 원) → 원으로. `dealDate`는 `dealYear`·`dealMonth`·`dealDay`로 만든다. `floor`는 지하면 음수(`-1`) |
 | 평균 | **보내지 않는다** |
@@ -828,12 +853,40 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 - 실거래 API는 월 단위라 12번 호출 → `(종류, lawdCd, 연월)` 단위로 Redis 24시간 캐시, 가상 스레드로 병렬 호출.
 - 단독·다가구(`HOUSE`)는 이번 범위 밖 → 화면에서 고를 수 없음.
 
+**오피스텔 — 국세청 기준시가 파일** (상업용건물 및 오피스텔 기준시가, 2026-01-01 고시)
+
+- 파일의 `상가종류코드`가 `오피스텔`인 행만 적재한다(133만 행, 건물 2.2만 개). 파일 자체는 저장소에 넣지 않는다(161MB).
+- **`고시가격`은 ㎡당 단가다.** `officialPrice = price_per_m2 × (exclusive_area + shared_area)` (국세청 세액계산요령, 홈택스 조회 결과 주석과 같은 식). `BigDecimal`로 계산한다.
+- **단수 처리는 두지 않는다.** 2026-01-01 고시분 오피스텔 1,331,606행 전체에서 단가는 1,000원 단위, 면적은 소수 셋째 자리 이내라 계산값이 모두 원 단위로 떨어진다. 새 고시분을 적재할 때 같은 조건을 다시 확인한다.
+- 홈택스 표본 4건(2026-11-01 대조)의 단가와 건물면적이 파일 값과 일치한다. 홈택스 화면은 총액을 보여주지 않아 계산값은 총액과 직접 비교하지 못했다.
+- `shared_area`가 비어 있는 행은 계산하지 않고 `NOT_FOUND`로 둔다. 면적 일부로 계산한 값을 보여주지 않는다.
+- `baseYear`는 `notice_date`의 연도다.
+- `source_pnu`: 파일의 `법정동코드` + (`일반지번` `1` / `산` `2`) + `번지` + `호`. `가,확정예정지번`이거나 번지에 글자가 있으면 `null`.
+- 이름 정규화는 적재와 조회가 같은 코드를 쓴다.
+  - `ho_norm`: 공백 제거, 대문자, 앞의 `제`와 끝의 `호` 제거, `12층101호` → `101`, 숫자만 있으면 앞의 0 제거.
+  - `dong_norm`: 공백 제거, 대문자, `1(단일)`과 `-`는 빈 값, 앞의 `주건축물제`·`제`와 끝의 `동` 제거.
+
+조회 순서:
+
+1. 요청 `pnu`의 앞 10자리(`admCd`)와 변환표로 찾은 옛 코드들을 모두 후보 코드로 삼고, 뒤 9자리와 합쳐 `source_pnu`를 찾는다.
+2. 그 건물들에서 `ho_norm`과 `dong_norm`으로 찾는다. 파일에 동이 없는 건물이면 호만으로 찾는다.
+3. 지번으로 건물을 못 찾으면 후보 코드 안에서 `name_norm`이 `buildingName`과 같은 건물을 찾아, 맞는 호를 **`AMBIGUOUS` 후보로만** 돌려준다. 다른 건물의 값을 보여줄 수 있으므로 자동 확정하지 않는다.
+4. 결과 판정:
+
+| 결과 | 상태 |
+| --- | --- |
+| 0건 | `NOT_FOUND` |
+| 1건, 또는 여러 건이지만 계산값이 모두 같음 | `FOUND` |
+| 계산값이 다른 여러 건 | `AMBIGUOUS` (임의로 고르거나 평균을 내지 않는다) |
+
+파일로 측정한 값(지번 + 동 + 호 기준): 한 행으로 특정 99.09%, 중복이지만 값이 같음 0.18%, 후보 선택 필요 0.73%. 동이 없으면 후보 선택이 7.17%로 늘어나므로 화면에서 동 칸을 받는다.
+
 **외부 API — 브이월드 공동주택가격** `GET https://api.vworld.kr/ned/data/getApartHousingPriceAttr`
 
 | 파라미터 | 값 |
 | --- | --- |
 | `key`, `domain` | 키는 도메인마다 다르다. 등록하지 않은 도메인은 `INCORRECT_KEY` |
-| `pnu` | 19자리 |
+| `pnu` | 19자리. **요청 코드가 변환표에 있으면 옛 코드 `pnu`로도 호출**해서 결과를 합친 뒤 가장 최근 `stdrYear`를 쓴다 (4-2) |
 | `dongNm`, `hoNm` | 정확히 일치해야 한다. `hoNm`은 숫자만(`1103호`는 0건) |
 | `stdrYear` | 쓰지 않는다 (연도 없이 호출하면 전 연도가 온다) |
 | `format` | `json` |
@@ -904,6 +957,7 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 건축물대장 | 건축HUB (data.go.kr 15134735) | 석태 | `DATA_GO_KR_API_KEY` | 승인 |
 | 실거래가 | 국토부 연립다세대·오피스텔·아파트 매매 | 동규 | `DATA_GO_KR_API_KEY` | 호출 확인 (2026-10-31) |
 | 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | `localhost` 호출 확인 (2026-10-31). 키가 도메인별이라 배포 환경엔 배포용 키를 넣는다 |
+| 오피스텔 기준시가 | 국세청 파일 (API 없음) | 동규 | 없음 | 2026-01-01 고시분 구조 확인 (2026-11-01) |
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
@@ -972,10 +1026,13 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 항목 | 누가 | 언제까지 |
 | --- | --- | --- |
 | HUG 호출 횟수 제한 확인 (요청마다 호출하므로) | 동규 | 시연 전 |
+| 변환표에 없는 옛 코드 2개(`4146136021`, `4146136022`, 169행) 확인 | 동규 | V6 구현 중 |
+| 건축HUB가 옛·새 법정동코드 중 무엇을 받는지 확인 | 석태 | 건축물대장 구현 전 |
 | 빌라(집합건물) 등기부 샘플로 파싱 규칙 확인 | 석태 샘플 → 동규 | 11/2 |
 | 국세청·건축HUB 응답 필드 | 석태 | 11/1 |
 | 법정 기한 일수(14·30·15일) 법령 원문 확인 | 석태 | 11/2 |
 | 표준계약서 특약 원문 JSON | 석태 | 11/5 |
+| 전월세 전환율 화면의 입력값·계산 위치(서버/브라우저)·안내 문구 | 동규 | 화면 구현 전 |
 
 ## 변경 이력
 
@@ -986,7 +1043,12 @@ push_subscription id, user_id, endpoint, p256dh, auth, created_at
 | 2026-10-30 | v1.0.2 | 동규형 리뷰 반영: 오피스텔 공시가격은 공개 파일 DB 적재로 조회, HUG 보증 한도(`hugLimit`·126%) 삭제 |
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
 | 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |
+| 2026-11-01 | v1.0.6 | 계약 전 할 일을 5개로 변경: 3번 `RENT_CONVERSION`(전월세 전환율 확인) 추가, 명단 4번·세금 5번. "적정 월세" 표현 금지 유지 |
+
+| 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
+
 
 ## 수동 일정 편집 부록
 
 네 날짜·시각·추가 일정의 원자적 저장과 revision 충돌 처리는 [수동일정_API.md](수동일정_API.md)를 따른다. 기존 8-3/8-4의 부분 PATCH 및 전체 타임라인과 구분한다. 신규 오류 `SCHEDULE_CHANGED`는 HTTP409다.
+

@@ -6,6 +6,8 @@ export const housingPriceMock: HousingPriceResponse = {
   deposit: 200000000,
   officialPrice: 230000000,
   officialPriceStatus: "FOUND",
+  officialPriceType: "PUBLIC_HOUSING_PRICE",
+  candidates: [],
   baseYear: 2026,
   depositRatio: 87.0,
   trades: {
