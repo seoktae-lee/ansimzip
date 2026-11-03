@@ -293,7 +293,10 @@ registry_check   id, user_id, purpose, issued_at, pending_application, has_trust
                  mortgage_count, max_claim_total, address_matched, created_at
 registry_entry   id, registry_check_id, kind(MORTGAGE|SEIZURE|PROVISIONAL_SEIZURE|AUCTION|LEASEHOLD_REGISTRATION),
                  rank_no, receipt_date, receipt_no, max_claim_amount(근저당만)
-push_subscription id, user_id, endpoint, p256dh, auth, created_at
+push_subscription id, user_id, endpoint(unique), p256dh, auth, created_at, updated_at
+notification_delivery id, subscription_id(FK), user_id, slot_at, task_code, status(PENDING|SENT|FAILED),
+                 attempts, next_attempt_at, lease_until, last_http_status, created_at, sent_at
+                 UNIQUE(subscription_id, slot_at, task_code)   (V9, 알림_API.md)
 officetel_building id, notice_date, source_no, source_adm_cd, land_type, lot_main, lot_sub,
                  source_pnu(nullable), building_name, name_norm
                  UNIQUE(notice_date, source_no), INDEX(source_pnu, notice_date), INDEX(source_adm_cd, name_norm)
@@ -342,8 +345,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | GET | `/defaulters?name=` | — | 동규 | 계약 전 4 |
 | GET | `/housing-prices` | — | 동규 | 계약 전 2 |
 | POST | `/easy-texts` | — | 동규 | 쉬운 말 |
+| GET | `/push/public-key` | — | 석태 | 알림 구독 준비(VAPID 공개키) |
 | POST | `/push/subscriptions` · DELETE | 필요 | 석태 | 알림 켜기 |
-| PUT | `/demo/clock` · POST `/demo/notify-now` | — | 석태 | demo 프로필 전용 |
+| PUT | `/demo/clock` | 시연 토큰 | 석태 | demo 프로필 + `X-Demo-Token` 전용 |
+| POST | `/demo/notify-now` | 필요 + 시연 토큰 | 석태 | demo 프로필 전용, 호출자 본인에게만 발송 |
 
 모든 경로 앞에 `/api/v1`.
 
@@ -941,10 +946,11 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 ### 8-11. 알림 · 시연 — 석태
 
+- `GET /push/public-key` → `{ "publicKey" }`(키가 없으면 `null`)
 - `POST /push/subscriptions` `{ "endpoint", "keys": { "p256dh", "auth" } }` → `201` · `DELETE /push/subscriptions` `{ "endpoint" }` → `204`
-- 알림 시각: 할 일 `dueDate` 전날 20:00, 당일 08:00. `users.notification_enabled = false`면 안 보냄.
-- `PUT /demo/clock` `{ "now": "2026-11-28T07:59:00+09:00" }` · `POST /demo/notify-now` — `demo` 프로필에서만 열림.
-- 구독 허용 호스트·묶음 발송·중복 방지·알림 문구·기기 조건은 [웹 푸시 알림 · 시연 시계](알림_API.md)를 따른다.
+- 알림 시각: 할 일 `dueDate` 전날 20:00, 당일 08:00(2시간 안에만, `TTL`도 그 창까지). `users.notification_enabled = false`면 안 보냄. 기기(구독)마다 따로 기록·재시도한다.
+- `PUT /demo/clock` `{ "now": "2026-11-28T07:59:00+09:00" }` · `POST /demo/notify-now` — `demo` 프로필이고 `DEMO_ADMIN_TOKEN`이 설정됐을 때만 열리며 `X-Demo-Token` 헤더가 맞아야 한다(틀리면 404). `notify-now`는 로그인한 호출자 본인에게만 보낸다.
+- endpoint 검증·알림 켜기 화면 규칙·묶음 발송·기록과 재시도·응답 처리·알림 문구·기기 조건은 [웹 푸시 알림 · 시연 시계](알림_API.md)를 따른다.
 
 ---
 
@@ -962,6 +968,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
+| 시연 | — | 석태 | `DEMO_ADMIN_TOKEN` | 시연 서버만. 아무 긴 랜덤 문자열, 비우면 시연 경로 닫힘 |
 | 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT` | |
 
 - `.env.example`에는 **이름만**. 키가 적힌 자료(PDF·캡처)는 저장소·노션에 올리지 않는다.
@@ -1044,6 +1051,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
 | 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |
 | 2026-11-01 | v1.0.6 | 계약 전 할 일을 5개로 변경: 3번 `RENT_CONVERSION`(전월세 전환율 확인) 추가, 명단 4번·세금 5번. "적정 월세" 표현 금지 유지 |
+| 2026-11-03 | v1.0.9 | 8-11 알림: 기기(구독)×슬롯×할 일 단위 발송 기록과 lease·재시도, `TTL`·`Urgency`, 응답 코드 처리, endpoint URI 검증, 시연 경로 `X-Demo-Token`·호출자 본인 발송, `GET /push/public-key` 7장 추가, 6장 `notification_delivery`, 9장 `DEMO_ADMIN_TOKEN`. 세부는 알림 부록 |
 
 | 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
 
