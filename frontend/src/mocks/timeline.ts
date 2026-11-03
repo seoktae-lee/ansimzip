@@ -6,7 +6,7 @@ export const timelineAfterMock: TimelineResponse = {
   currentPhase: "DURING",
   phase: "AFTER",
   doneCount: 1,
-  totalCount: 5,
+  totalCount: 4,
   nextTask: { taskCode: "MOVE_IN_REPORT", phase: "AFTER", dDay: 1 },
   tasks: [
     {
@@ -17,7 +17,7 @@ export const timelineAfterMock: TimelineResponse = {
       dueDate: "2026-11-28",
       dDay: 1,
       deadline: "2026-12-12",
-      effectiveAt: "2026-11-29T00:00:00+09:00",
+      effectiveAt: null,
       registryCheckId: null,
     },
     {
