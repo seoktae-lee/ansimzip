@@ -89,7 +89,7 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
     setFailure(null);
     let datesSaved = false;
     try {
-      // 계약 PATCH는 revision을 올리므로 날짜 PUT을 먼저 보내야 내가 연 화면 기준의 409 검사가 유지된다.
+      // 날짜 PUT을 먼저 보내 내가 연 화면 기준의 409 검사를 받는다. 날짜가 충돌하면 조건도 보내지 않는다.
       const saved = await putManualSchedule(scheduleWrite(draft, revision));
       datesSaved = true;
       const patch = conditions && contract.data ? conditionsPatch(conditions, contract.data) : {};
