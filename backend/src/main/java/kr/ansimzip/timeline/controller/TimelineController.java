@@ -21,11 +21,14 @@ public class TimelineController {
     public ResponseEntity<TimelineResponse> get(
             @CurrentUser(required = false) Long userId,
             @RequestParam(required = false) String phase,
-            @RequestParam(required = false) Boolean foreigner) {
+            @RequestParam(required = false) String foreigner) {
         if (phase != null && !TimelineService.PHASES.contains(phase))
             throw ApiException.invalid("phase", Reason.INVALID_FORMAT);
+        // Boolean 바인딩은 on·yes·1도 받으므로 true·false만 직접 허용한다. 생략은 내국인.
+        if (foreigner != null && !foreigner.equals("true") && !foreigner.equals("false"))
+            throw ApiException.invalid("foreigner", Reason.INVALID_FORMAT);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().cachePrivate())
-                .body(service.read(userId, phase, foreigner));
+                .body(service.read(userId, phase, "true".equals(foreigner)));
     }
 }

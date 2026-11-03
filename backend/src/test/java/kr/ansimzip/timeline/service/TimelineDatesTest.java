@@ -14,6 +14,7 @@ import kr.ansimzip.timeline.dto.*;
 import kr.ansimzip.timeline.repository.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
+import tools.jackson.databind.json.JsonMapper;
 
 class TimelineDatesTest {
     final LocalDate day = LocalDate.parse("2026-11-01");
@@ -45,6 +46,7 @@ class TimelineDatesTest {
                         events,
                         statuses,
                         users,
+                        JsonMapper.builder().build(),
                         Clock.fixed(Instant.parse("2026-10-31T14:59:59Z"), ZoneOffset.UTC));
         var after =
                 new TimelineService(
@@ -52,6 +54,7 @@ class TimelineDatesTest {
                         events,
                         statuses,
                         users,
+                        JsonMapper.builder().build(),
                         Clock.fixed(Instant.parse("2026-10-31T15:00:00Z"), ZoneOffset.UTC));
         assertEquals("2026-10-31", before.during(null).today());
         assertEquals("2026-11-01", after.during(null).today());
@@ -75,6 +78,7 @@ class TimelineDatesTest {
                 events,
                 statuses,
                 users,
+                JsonMapper.builder().build(),
                 Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
     }
 
@@ -101,7 +105,8 @@ class TimelineDatesTest {
         assertEquals(2L, late.tasks().getFirst().dDay());
         assertEquals("2026-11-27", midnight.today());
         assertEquals(1L, midnight.tasks().getFirst().dDay());
-        assertEquals("2026-11-29T00:00:00+09:00", midnight.tasks().getFirst().effectiveAt());
+        // 신고 전이라 효력 시각은 없다(예정일로 계산하지 않음).
+        assertNull(midnight.tasks().getFirst().effectiveAt());
     }
 
     @Test
@@ -158,5 +163,48 @@ class TimelineDatesTest {
         assertTrue(TimelineService.inPhase("AFTER", day, day, day));
         assertTrue(TimelineService.inPhase("BEFORE", day, null, null));
         assertFalse(TimelineService.inPhase("AFTER", day, null, null));
+    }
+
+    @Test
+    void withoutContractDateBeforeStopsAtBalanceSoAfterNeverOverlaps() {
+        var balance = LocalDate.parse("2026-12-01");
+        assertTrue(TimelineService.inPhase("AFTER", balance, null, balance));
+        assertFalse(TimelineService.inPhase("BEFORE", balance, null, balance));
+        var eve = balance.minusDays(1);
+        assertTrue(TimelineService.inPhase("BEFORE", eve, null, balance));
+        assertTrue(TimelineService.inPhase("DURING", eve, null, balance));
+        assertFalse(TimelineService.inPhase("AFTER", eve, null, balance));
+    }
+
+    @Test
+    void noContractRowMeansNoEventsEvenIfRowsExist() {
+        var service = service("2026-11-27T03:00:00Z", false, null);
+        var row = mock(TimelineEvent.class);
+        when(events.findByUserIdOrderByDateAscIdAsc(1L)).thenReturn(List.of(row));
+        for (var phase : TimelineService.PHASES)
+            assertEquals(List.of(), service.read(1L, phase, null).events(), phase);
+        verify(events, never()).findByUserIdOrderByDateAscIdAsc(1L);
+    }
+
+    @Test
+    void storedAddressDecidesLeaseReportRegion() {
+        var county = contract("2026-11-03", "2026-11-28", 100_000_000L, null);
+        ReflectionTestUtils.setField(
+                county,
+                "address",
+                "{\"roadAddress\":\"충청남도 예산군 예산읍 천변로 1\",\"jibunAddress\":\"x\"}");
+        var value = service("2026-11-27T03:00:00Z", false, county).read(1L, "AFTER", null);
+        var lease = value.tasks().get(1);
+        assertEquals(TaskCode.LEASE_REPORT, lease.taskCode());
+        assertFalse(lease.isApplicable());
+        assertEquals(3, value.totalCount());
+        // 저장 형식이 깨졌으면 주소 없이 금액 기준만 쓴다.
+        ReflectionTestUtils.setField(county, "address", "not json");
+        assertTrue(
+                service("2026-11-27T03:00:00Z", false, county)
+                        .read(1L, "AFTER", null)
+                        .tasks()
+                        .get(1)
+                        .isApplicable());
     }
 }

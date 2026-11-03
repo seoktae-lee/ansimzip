@@ -18,6 +18,13 @@ public class Contract {
     @Column(nullable = false, unique = true)
     private Long userId;
 
+    private String houseType;
+    private String leaseType;
+
+    // 8-3의 주소 6개 키를 JSON 문자열 그대로 둔다(서버가 다시 조회하지 않음).
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String address;
+
     private LocalDate contractDate;
     private LocalDate downPaymentDate;
 
