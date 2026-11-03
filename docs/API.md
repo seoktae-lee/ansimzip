@@ -903,13 +903,14 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 - 응답 필드: `apartHousingPrices.field[]`의 `pblntfPc`(문자열, 원) · `stdrYear` · `stdrMt` · `dongNm` · `hoNm` · `floorNm` · `prvuseAr` · `aphusNm` · `aphusSeCodeNm` · `pnu` · `lastUpdtDt`.
 - `dongNm` 형식은 건물마다 다르다: `401동`, `가`, `B`, 건물명, 빈 문자열(마포구 빌라 표본 다수). 입력값 그대로 호출하고, 0건이면 뒤에 `동`을 붙여 한 번 더 호출한다. `dong`을 비운 요청은 `hoNm`만 보내고 결과 중 `dongNm`이 빈 줄만 쓴다.
-- 결과 판정은 HTTP 상태로 하지 않는다(모두 200):
+- 결과 판정은 HTTP 상태로 하지 않는다(모두 200). 정상 응답에도 `"resultCode": ""`(빈 문자열)가 오므로 키가 있는지가 아니라 **값이 있는지**로 본다(2026-11-03 실호출, #116). 위에서부터 차례로 판정한다:
 
 | 응답 | 처리 |
 | --- | --- |
+| `apartHousingPrices.resultCode` 값이 비어 있지 않음 (`INVALID_KEY` `INCORRECT_KEY` `INVALID_TYPE` `INVALID_RANGE` 등) | `UNAVAILABLE` |
 | `apartHousingPrices.field` 있음 | `FOUND` |
 | 최상위 키가 `response`이고 `totalCount: "0"` | `NOT_FOUND` |
-| `apartHousingPrices.resultCode` 있음 (`INVALID_KEY` `INCORRECT_KEY` `INVALID_TYPE` `INVALID_RANGE` 등) | `UNAVAILABLE` |
+| 그 밖의 모양 | `UNAVAILABLE` (값을 지어내지 않는다) |
 
 **외부 API — 국토부 실거래가** (공통 파라미터 `serviceKey` · `LAWD_CD`(5자리) · `DEAL_YMD`(YYYYMM) · `pageNo` · `numOfRows`)
 
@@ -1055,6 +1056,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 | 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
 | 2026-11-02 | v1.0.7 | 등기부 PDF를 Object Storage에 보관하지 않고 분석 직후 폐기하도록 확정(2-5, 8-7). 7일 파기 배치 없음 |
+| 2026-11-03 | v1.0.12 | 8-9 브이월드 결과 판정: 정상 응답에도 빈 `resultCode`가 오므로 값이 있을 때만 `UNAVAILABLE`, 판정 순서 명시 |
 
 
 ## 수동 일정 편집 부록
