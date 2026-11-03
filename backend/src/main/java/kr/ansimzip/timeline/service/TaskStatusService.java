@@ -3,6 +3,7 @@ package kr.ansimzip.timeline.service;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
+import kr.ansimzip.auth.repository.UserRepository;
 import kr.ansimzip.common.error.*;
 import kr.ansimzip.common.error.FieldErrorDto.Reason;
 import kr.ansimzip.common.time.ClockConfig;
@@ -18,24 +19,37 @@ import org.springframework.transaction.annotation.Transactional;
 public class TaskStatusService {
     private final ContractRepository contracts;
     private final TaskStatusRepository statuses;
+    private final UserRepository users;
     private final Clock clock;
 
     public TaskStatusService(
-            ContractRepository contracts, TaskStatusRepository statuses, Clock clock) {
+            ContractRepository contracts,
+            TaskStatusRepository statuses,
+            UserRepository users,
+            Clock clock) {
         this.contracts = contracts;
         this.statuses = statuses;
+        this.users = users;
         this.clock = clock;
     }
 
     @Transactional
     public TaskStatusResponse put(long userId, TaskCode code, TaskStatusRequest input) {
         if (input.status() == null) throw ApiException.invalid("status", Reason.REQUIRED);
-        if (input.doneDate() != null
-                && (code != TaskCode.MOVE_IN_REPORT || input.status() != TaskStatus.DONE))
+        if (input.doneDate() != null && (!reportsMoveIn(code) || input.status() != TaskStatus.DONE))
             throw ApiException.invalid("doneDate", Reason.INVALID_FORMAT);
         LocalDate day = ManualScheduleService.date(input.doneDate(), "doneDate");
         // 수동 일정 저장과 같은 사용자 행을 잠가 신고일·revision·상태를 함께 반영한다.
         contracts.lockUser(userId).orElseThrow(() -> new ApiException(ErrorCode.AUTH_REQUIRED));
+        // 두 신고는 같은 칸에 저장하므로 비대상 쪽 신고일이 대상 쪽 날짜를 덮지 않게 막는다.
+        if (day != null) {
+            boolean foreigner =
+                    users.findById(userId)
+                            .orElseThrow(() -> new ApiException(ErrorCode.AUTH_REQUIRED))
+                            .isForeigner();
+            if (foreigner != (code == TaskCode.RESIDENCE_CHANGE_REPORT))
+                throw ApiException.invalid("doneDate", Reason.INVALID_FORMAT);
+        }
         OffsetDateTime now =
                 OffsetDateTime.now(clock.withZone(ClockConfig.SEOUL))
                         .truncatedTo(ChronoUnit.MICROS);
@@ -55,5 +69,10 @@ public class TaskStatusService {
         var response = new TaskStatusResponse(code, input.status(), now);
         statuses.save(userId, response);
         return response;
+    }
+
+    // 외국인의 체류지 변경신고는 전입신고를 갈음해(출입국관리법 제88조의2) 같은 신고일 칸을 쓴다.
+    private static boolean reportsMoveIn(TaskCode code) {
+        return code == TaskCode.MOVE_IN_REPORT || code == TaskCode.RESIDENCE_CHANGE_REPORT;
     }
 }

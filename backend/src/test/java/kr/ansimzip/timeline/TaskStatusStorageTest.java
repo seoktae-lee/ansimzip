@@ -165,6 +165,46 @@ class TaskStatusStorageTest {
     }
 
     @Test
+    void foreignerResidenceReportUsesSameDateAndNonApplicableSideIsRejected() {
+        long foreigner = user();
+        jdbc.update("update users set is_foreigner=true where id=?", foreigner);
+        put(foreigner, TaskCode.RESIDENCE_CHANGE_REPORT, TaskStatus.DONE, "2026-12-05");
+        assertEquals(
+                LocalDate.parse("2026-12-05"),
+                jdbc.queryForObject(
+                        "select move_in_report_date from contract where user_id=?",
+                        LocalDate.class,
+                        foreigner));
+        // 외국인의 전입신고·내국인의 체류지 변경신고는 비대상이라 같은 칸을 덮지 못한다.
+        var foreignerMoveIn =
+                assertThrows(
+                        ApiException.class,
+                        () ->
+                                put(
+                                        foreigner,
+                                        TaskCode.MOVE_IN_REPORT,
+                                        TaskStatus.DONE,
+                                        "2026-12-09"));
+        assertEquals(ErrorCode.VALIDATION_FAILED, foreignerMoveIn.getCode());
+        long korean = user();
+        assertThrows(
+                ApiException.class,
+                () -> put(korean, TaskCode.RESIDENCE_CHANGE_REPORT, TaskStatus.DONE, "2026-12-05"));
+        assertEquals(
+                LocalDate.parse("2026-12-05"),
+                jdbc.queryForObject(
+                        "select move_in_report_date from contract where user_id=?",
+                        LocalDate.class,
+                        foreigner));
+        assertEquals(
+                0,
+                jdbc.queryForObject(
+                        "select count(*) from contract where user_id=?", Integer.class, korean));
+        // 신고일 없이 상태만 바꾸는 것은 대상 여부와 관계없이 받는다(기존 규칙).
+        put(korean, TaskCode.RESIDENCE_CHANGE_REPORT, TaskStatus.DONE, null);
+    }
+
+    @Test
     void statusFailureRollsBackReportDateAndRevision() {
         long id = user();
         schedules.put(id, snapshot(0));

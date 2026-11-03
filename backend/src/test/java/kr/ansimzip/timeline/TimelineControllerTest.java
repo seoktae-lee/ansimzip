@@ -35,7 +35,7 @@ class TimelineControllerTest {
         session.setAttribute("ansimzip.userId", 7L);
         mvc.perform(get("/api/v1/timeline?phase=DURING&userId=999").session(session))
                 .andExpect(status().isOk());
-        verify(service).read(7L, "DURING", null);
+        verify(service).read(7L, "DURING", false);
     }
 
     @Test
@@ -43,16 +43,24 @@ class TimelineControllerTest {
         mvc.perform(get("/api/v1/timeline")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/timeline?phase=BEFORE")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/timeline?phase=AFTER&foreigner=false")).andExpect(status().isOk());
-        verify(service).read(null, null, null);
-        verify(service).read(null, "BEFORE", null);
-        verify(service).read(null, "AFTER", false);
+        mvc.perform(get("/api/v1/timeline?phase=AFTER")).andExpect(status().isOk());
+        // foreigner 생략은 내국인으로 본다.
+        verify(service).read(null, null, false);
+        verify(service).read(null, "BEFORE", false);
+        verify(service, times(2)).read(null, "AFTER", false);
     }
 
     @Test
     void unknownPhaseAndBadBooleanAreExplicitErrors() throws Exception {
         for (String query :
                 new String[] {
-                    "?phase=wrong", "?phase=after", "?phase=", "?phase=DURING&foreigner=wrong"
+                    "?phase=wrong",
+                    "?phase=after",
+                    "?phase=",
+                    "?phase=DURING&foreigner=wrong",
+                    "?foreigner=1",
+                    "?foreigner=yes",
+                    "?foreigner=TRUE"
                 })
             mvc.perform(get("/api/v1/timeline" + query))
                     .andExpect(status().isBadRequest())

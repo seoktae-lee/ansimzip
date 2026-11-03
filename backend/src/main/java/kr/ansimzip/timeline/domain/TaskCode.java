@@ -3,6 +3,7 @@ package kr.ansimzip.timeline.domain;
 public enum TaskCode {
     REGISTRY_BEFORE_CONTRACT,
     DEPOSIT_RATIO,
+    RENT_CONVERSION,
     DEFAULTER_LIST,
     LANDLORD_TAX,
     LANDLORD_IDENTITY,

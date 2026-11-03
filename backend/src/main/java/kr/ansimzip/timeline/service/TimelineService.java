@@ -16,6 +16,8 @@ import kr.ansimzip.timeline.dto.TimelineResponse.*;
 import kr.ansimzip.timeline.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class TimelineService {
@@ -23,6 +25,7 @@ public class TimelineService {
             List.of(
                     TaskCode.REGISTRY_BEFORE_CONTRACT,
                     TaskCode.DEPOSIT_RATIO,
+                    TaskCode.RENT_CONVERSION,
                     TaskCode.DEFAULTER_LIST,
                     TaskCode.LANDLORD_TAX);
     public static final List<TaskCode> DURING =
@@ -44,6 +47,7 @@ public class TimelineService {
     private final TimelineEventRepository events;
     private final TaskStatusRepository statuses;
     private final UserRepository users;
+    private final JsonMapper json;
     private final Clock clock;
 
     public TimelineService(
@@ -51,11 +55,13 @@ public class TimelineService {
             TimelineEventRepository events,
             TaskStatusRepository statuses,
             UserRepository users,
+            JsonMapper json,
             Clock clock) {
         this.contracts = contracts;
         this.events = events;
         this.statuses = statuses;
         this.users = users;
+        this.json = json;
         this.clock = clock;
     }
 
@@ -80,13 +86,14 @@ public class TimelineService {
             isForeigner = user.isForeigner();
             contract = contracts.findByUserId(userId).orElse(null);
             for (var value : statuses.findAll(userId)) stored.put(value.taskCode(), value.status());
-            rows = events.findByUserIdOrderByDateAscIdAsc(userId);
+            // 계약 행이 없으면 일정도 보여 주지 않는다(8-4 "계약 없음: events []").
+            if (contract != null) rows = events.findByUserIdOrderByDateAscIdAsc(userId);
         }
         LocalDate start = contract == null ? null : contract.getContractDate();
         LocalDate end = contract == null ? null : contract.getBalanceDate();
         String current = currentPhase(start, end, today);
         String phase = requested == null ? current : requested;
-        var facts = facts(contract, isForeigner);
+        var facts = facts(contract, roadAddress(contract), isForeigner);
         var codes = codes(phase);
         var tasks = new ArrayList<Task>();
         for (int i = 0; i < codes.size(); i++)
@@ -178,16 +185,20 @@ public class TimelineService {
         };
     }
 
-    /** BEFORE는 계약일 미만, DURING은 [계약일, 잔금일), AFTER는 잔금일 이상. */
+    /** BEFORE는 계약일(없으면 잔금일) 미만, DURING은 [계약일, 잔금일), AFTER는 잔금일 이상. */
     static boolean inPhase(String phase, LocalDate day, LocalDate start, LocalDate end) {
         return switch (phase) {
-            case "BEFORE" -> start == null || day.isBefore(start);
+            // 상한이 잔금일을 넘지 않아야 BEFORE와 AFTER가 같은 일정을 함께 보이지 않는다.
+            case "BEFORE" -> {
+                LocalDate limit = start != null ? start : end;
+                yield limit == null || day.isBefore(limit);
+            }
             case "AFTER" -> end != null && !day.isBefore(end);
             default -> includes(day, start, end);
         };
     }
 
-    static TaskDates.Facts facts(Contract c, boolean foreigner) {
+    static TaskDates.Facts facts(Contract c, String roadAddress, boolean foreigner) {
         if (c == null) return TaskDates.Facts.visitor(foreigner);
         return new TaskDates.Facts(
                 c.getContractDate(),
@@ -197,7 +208,20 @@ public class TimelineService {
                 c.getLeaseEndDate(),
                 c.getDeposit(),
                 c.getMonthlyRent(),
+                c.getLeaseType(),
+                roadAddress,
                 foreigner);
+    }
+
+    // 임대차 신고 지역 판정에만 쓴다. 저장 형식이 깨졌으면 주소가 없는 것으로 보고 금액 기준만 쓴다.
+    private String roadAddress(Contract c) {
+        if (c == null || c.getAddress() == null) return null;
+        try {
+            var node = json.readTree(c.getAddress()).get("roadAddress");
+            return node == null || !node.isString() ? null : node.asString();
+        } catch (JacksonException e) {
+            return null;
+        }
     }
 
     static boolean includes(LocalDate day, LocalDate start, LocalDate end) {
