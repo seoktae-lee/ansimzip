@@ -133,7 +133,7 @@ GET /api/v1/jobs/{jobId}   (1초 간격, 60초 지나면 프론트가 중단 →
 ### 2-5. 개인정보 [확정]
 
 - LLM으로 가는 모든 글은 `common/privacy/Masker`를 거친다: 전화번호 → `[전화]`, 이메일 → `[이메일]`, 주민번호 → `[주민번호]`, 계좌번호 → `[계좌]`. 사람 이름은 "○○님/씨" 패턴만 `[이름]`.
-- **저장하지 않는 것**: 카톡 원문, 쉬운 말 입력·결과, 등기부 PDF(분석 직후 삭제), 등기부의 이름·주소, 명단 조회한 이름, 송금 통장 예금주.
+- **저장하지 않는 것**: 카톡 원문, 쉬운 말 입력·결과, 등기부 PDF(보관 없이 분석 직후 폐기, 8-7), 등기부의 이름·주소, 명단 조회한 이름, 송금 통장 예금주.
 - 등기부 소유자 이름은 HMAC-SHA256(서버 비밀키 `NAME_HASH_SECRET`)으로만 저장해서 계약 중 1번 대조에 쓴다.
 - 로그에 요청 본문을 남기지 않는다(이름·주소가 섞임).
 
@@ -273,11 +273,12 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | --- | --- | --- | --- |
 | V2 | `users` | 석태 | |
 | V3 | `contract` | 석태 | 사용자당 1건(시연 범위) |
-| V4 | `timeline_event`, `task_status` | 석태 | |
+| V4 | `timeline_event` | 석태 | |
 | V5 | `registry_check`, `registry_entry` | 동규 | 원본·실명 없음 |
 | V6 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 별도 적재 명령으로 넣는다. 매년 1월 1일 고시분으로 갱신 |
 | V7 | `push_subscription` | 석태 | |
-| V8~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
+| V8 | `task_status` | 석태 | 구현 PR #67. 기존 V4는 수정하지 않는다 |
+| V9~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
 ```
 users            id, kakao_id(unique), nickname, is_foreigner, language, notification_enabled,
@@ -562,7 +563,14 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 { "status": "DONE" }
 ```
 → `{ "taskCode": "MOVE_IN_REPORT", "status": "DONE", "updatedAt": "…" }`
-- `MOVE_IN_REPORT`(외국인은 `RESIDENCE_CHANGE_REPORT`)를 `DONE`으로 하면서 실제 한 날을 같이 보낼 수 있다: `{ "status": "DONE", "doneDate": "2026-11-28" }` → 서버가 `contract.moveInReportDate`에 저장하고 `effectiveAt`·`REGISTRY_AFTER_MOVE_IN`·`DEPOSIT_GUARANTEE` 날짜를 다시 계산. 그 사용자에게 비대상인 쪽에 `doneDate`가 오면 `400 VALIDATION_FAILED`.
+
+- 로그인 필수. 세션 사용자와 `taskCode`의 조합으로 저장하며 사용자 ID를 본문에서 받지 않는다.
+- `taskCode`는 5장의 코드만, `status`는 `TODO`·`DONE`·`SKIPPED`만 허용한다. 누락·잘못된 값은 `400 VALIDATION_FAILED`다. 임의의 조회 성공이나 화면 이동으로 상태를 바꾸지 않는다.
+- 같은 상태·같은 전입신고일로 재요청하면 저장된 `updatedAt`을 그대로 반환한다. 처음 `TODO`를 명시한 요청도 저장한다. 서로 다른 요청은 사용자별로 직렬화하고 마지막으로 처리한 요청을 반영한다. 요청 시각은 서버 `Clock`의 KST 시각이며 클라이언트 시각은 받지 않는다(`POST /tasks/sync`의 병합 규칙과 별개).
+- `MOVE_IN_REPORT`(외국인은 `RESIDENCE_CHANGE_REPORT`)를 `DONE`으로 하면서 실제 한 날을 같이 보낼 수 있다: `{ "status": "DONE", "doneDate": "2026-11-28" }` → 서버가 `contract.moveInReportDate`에 저장하고 `effectiveAt`·`REGISTRY_AFTER_MOVE_IN`·`DEPOSIT_GUARANTEE` 날짜를 다시 계산. 외국인의 체류지 변경신고가 전입신고를 갈음하므로(출입국관리법 제88조의2) 같은 칸을 쓴다. 그 사용자에게 비대상인 쪽에 `doneDate`가 오면 `400 VALIDATION_FAILED`.
+- `doneDate`는 위 조합에서만 허용하는 선택 필드다. 생략·`null`은 기존 날짜 유지, 값이 있으면 연도 0001~9999의 유효한 `YYYY-MM-DD`여야 한다. 다른 할 일이나 `TODO`·`SKIPPED`와 함께 값이 오면 `400 VALIDATION_FAILED`다. 상태를 되돌려도 기존 신고일은 지우지 않는다.
+- 상태·신고일은 한 트랜잭션으로 저장한다. 신고일이 실제로 바뀌면 계약 `revision`도 올려 기존 수동 일정 화면의 오래된 저장을 `409 SCHEDULE_CHANGED`로 막는다([수동 일정 API 명세 PR #45](https://github.com/seoktae-lee/ansimzip/pull/45)). 계약이 없으면 신고일을 담는 계약을 만들되 다른 날짜는 채우지 않는다. 상태만 바꾸면 계약을 만들거나 `revision`을 올리지 않는다.
+- 조회 API는 저장된 날짜를 기준으로 다시 계산하고, 이 요청에서 알림 발송·기관 조회·AI 호출은 하지 않는다. `task_status`는 사용자당 코드별 한 행이며 탈퇴 시 함께 삭제한다. 구현 PR #67은 V8로 추가하며 기존 V4는 수정하지 않는다. 머지 전 최신 main과 부모 브랜치의 번호 충돌을 다시 확인한다.
 - 등기부 할 일은 결과가 저장되면 서버가 자동으로 `DONE` 처리(프론트가 따로 부를 필요 없음).
 
 #### `POST /tasks/sync` → `200` (`GET /timeline`과 같은 본문, `phase` = 현재 단계)
@@ -646,7 +654,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - 공식 근거: [공공데이터포털15081808](https://www.data.go.kr/data/15081808/openapi.do), 포털에 연결된 [제공기관 OpenAPI 스키마](https://infuser.odcloud.kr/api/stages/28493/api-docs). 2026-11-01 합성번호 `0000000000` 실호출에서 HTTP200/status_code=OK 및 명시적인 미등록 안내를 확인했다. 이 응답에는 `match_cnt`가 생략됐다. 01/02/03은 공식 스키마 및 대체 응답 테스트로 검증했으며 실제 영업 상태 표본은 아직 확인하지 않았다. 영업 상태 응답의 `match_cnt`는 1이어야 한다.
 - 숫자 10자리가 아니면 `400 VALIDATION_FAILED`. 이건 **사업자 상태**지 중개사 등록 여부가 아니라서, 화면에 브이월드 조회 링크를 같이 둔다.
 
-#### `GET /building-ledgers?pnu=…&dong=101&ho=1204` [미확정: 건축HUB 응답 확인 후] → `200`
+#### `GET /building-ledgers?pnu=…&dong=101&ho=1204` → `200`
+
+공식 스키마·실응답에 따른 호실 매핑·실패 처리는 [건축물대장 조회 API](건축물대장_API.md)를 따른다. 건축HUB는 주소 검색 결과의 현재 법정동코드를 그대로 사용한다. 2026-11-01 인천·화성 두 필지의 신구 코드 비교에서는 새 코드로 자료가 조회되고 옛 코드는0건이었다(부록의 표본·검증 범위 참조). 다른 외부 자료의 옛 코드 변환 규칙을 자동 적용하지 않는다. 아래 기존 응답에 `unitMatchStatus`와 `checkedAt`을 추가한다.
 ```json
 {
   "buildingName": "OO빌라",
@@ -759,6 +769,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - **"주요 등기사항 요약" 페이지가 있으면 그것부터** 쓴다. 말소된 줄(취소선)은 글자로 뽑으면 일반 글자처럼 나와서, 전부증명서 본문만으로 세면 틀린다.
 - `16-1 근저당권변경`처럼 변경 등기가 있으면 원래 줄(16)의 채권최고액을 변경 금액으로 바꾼다.
 - 저장: 6장 `registry_check` / `registry_entry`의 값만. 이름·주소·근저당권자는 저장하지 않는다.
+- PDF 원본: Object Storage·DB·Redis에 올리지 않는다. 분석 중에만 서버 메모리나 임시 파일에 두고, 성공·실패와 상관없이 작업이 끝나면 바로 지운다. 별도 파기 배치는 없다. 서버 재시작으로 분석이 중단되면 복구하지 않고 사용자가 다시 올린다.
 - 결과 화면에는 항상 "등기부 원본을 직접 확인하세요" (`RegistryNotice` 컴포넌트).
 
 #### `GET /registry-checks?purpose=BEFORE_CONTRACT` → `200`
@@ -1050,6 +1061,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-03 | v1.0.7 | 5-1 계약 후 날짜를 입주일(`entry`)·전입 기준일(`base`) 기준으로, `effectiveAt`은 실제 신고 후에만, 임대차 신고 dueDate는 잔금일과 기한 중 빠른 날, 지역 조건 추가. 외국인 체류지 변경신고일 저장. 비대상 숨김·"순번/totalCount" 표기. 세부는 법정기한 부록 |
 
 | 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
+| 2026-11-02 | v1.0.7 | 등기부 PDF를 Object Storage에 보관하지 않고 분석 직후 폐기하도록 확정(2-5, 8-7). 7일 파기 배치 없음 |
 
 
 ## 수동 일정 편집 부록

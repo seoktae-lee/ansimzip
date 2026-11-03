@@ -68,6 +68,8 @@ server:
 ansimzip:
   juso:
     api-key: ${JUSO_API_KEY:}           # 비면 가짜 주소 검색
+  hug:
+    api-key: ${HUG_API_KEY:}            # 비면 local 은 가짜 명단, prod 는 UNAVAILABLE
   llm:
     api-key: ${ANTHROPIC_API_KEY:}      # 비면 가짜 LLM
     model: ${ANTHROPIC_MODEL:claude-opus-5-5}
