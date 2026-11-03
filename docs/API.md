@@ -280,10 +280,10 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 users            id, kakao_id(unique), nickname, is_foreigner, language, notification_enabled,
                  onboarded_at, created_at, updated_at
 contract         id, user_id(unique, FK), house_type, lease_type, deposit, monthly_rent,
-                 road_address, jibun_address, dong, ho, adm_cd, pnu,
-                 contract_date, down_payment_date, interim_payment_date, balance_date,
-                 move_in_date, move_in_report_date, broker_fee_date, lease_end_date,
-                 created_at, updated_at
+                 address(jsonb: roadAddress, jibunAddress, dong, ho, admCd, pnu),
+                 contract_date, down_payment_date, down_payment_time, interim_payment_date,
+                 balance_date, move_in_date, move_in_report_date, broker_fee_date, lease_end_date,
+                 registry_check_date, revision(>= 1, 수동 일정 충돌 검사), updated_at   (V3, #77)
 timeline_event   id, user_id, event_type(OTHER만), title, date, time, source(USER|EXTRACTED), created_at
 task_status      user_id, task_code, status, updated_at        PK(user_id, task_code)
 registry_check   id, user_id, purpose, issued_at, pending_application, has_trust,
@@ -466,9 +466,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 #### `PATCH /contracts/current` → `200` (위와 같은 본문)
 보낸 키만 바꾸고, `null`을 보내면 지운다. `address`는 통째로 바꾼다.
-- 첫 구현 범위(받는 키·잠금·검증)는 [내 계약 조회·수정 첫 구현](내계약_API.md)을 따른다. 계약일·잔금일 같은 일정 날짜는 수동 일정 PUT이 맡는다.
-- 검증: `balanceDate ≥ contractDate`, `leaseEndDate > balanceDate`, 금액 ≥ 0 → 어기면 `400 VALIDATION_FAILED`(`reason: OUT_OF_RANGE`).
-- **날짜가 바뀌면 타임라인·알림이 다시 계산된다**(서버가 처리, 프론트는 `GET /timeline` 다시 부르기).
+- 받는 키는 `houseType` `leaseType` `deposit` `monthlyRent` `moveInDate` `leaseEndDate` `address` 7개뿐이다. 계약일·계약금·잔금일·중개보수 날짜는 수동 일정 PUT, 신고한 날(`moveInReportDate`)은 할 일 완료 `doneDate`가 맡고, 이 키들이 PATCH로 오면 `400 VALIDATION_FAILED`. 키 소유·잠금·revision·주소 하위 키 규칙은 [내 계약 조회·수정 첫 구현](내계약_API.md)을 따른다.
+- 검증: `leaseEndDate`는 `contractDate`·`balanceDate` 중 있는 날짜보다 뒤, 금액 0 이상 1,000억 이하 → 어기면 `400 VALIDATION_FAILED`(`reason: OUT_OF_RANGE`). `leaseType`이 `JEONSE`면 `monthlyRent`는 null로 저장.
+- PATCH는 수동 일정 revision을 올리지 않는다(일정 화면 스냅샷에 없는 키만 바꾸므로).
+- **값이 바뀌면 타임라인·알림이 다시 계산된다**(서버가 처리, 프론트는 `GET /timeline` 다시 부르기).
 - `currentPhase` 자동 판단: 계약일 전 `BEFORE`, 계약일 ~ 잔금일 전 `DURING`, 잔금일부터 `AFTER`, 날짜 없으면 `BEFORE`.
 - 동규형 공시가 화면: 로그인 상태면 조회할 때 입력한 `houseType` · `deposit` · `address`를 이 API로 저장해 둔다(등기부 화면에서 다시 안 묻게).
 
@@ -545,7 +546,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `dDay` | `dueDate − today` (일). `3` → "D-3", `0` → "D-Day", `-2` → "D+2". 날짜 없으면 `null` |
 | `status` | 비로그인이면 서버는 항상 `TODO` → 프론트가 `localStorage["ansimzip.tasks"]` 값으로 덮어 그린다 |
 | `events` | 해당 phase 기간의 내 일정(타임라인 왼쪽 핑크). `title: null`이면 프론트가 `eventType`으로 이름 표시 |
-| `events[].id` | `CONTRACT:<eventType>`(계약 날짜에서 나온 것, 수정은 `PATCH /contracts/current`) 또는 `EVENT:<id>`(직접 추가, 수정은 `/events/{id}`) |
+| `events[].id` | `CONTRACT:<eventType>`(계약 날짜에서 나온 것, 수정은 그 키를 소유한 경로: 네 일정 날짜는 수동 일정 PUT, 입주일·계약 종료일은 `PATCH /contracts/current`, 신고한 날은 할 일 완료. [내계약 부록](내계약_API.md) 키 소유 표) 또는 `EVENT:<id>`(직접 추가, 수정은 `/events/{id}`) |
 | `registryCheckId` | 등기부 할 일이면 그 목적의 최근 결과 ID(완료 표시·결과 다시 보기용) |
 | `flag` | 노란 "확인 필요". 붉은색 쓰지 않음 |
 
@@ -615,7 +616,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 ```json
 { "items": [ { "tempId": "c1", "eventType": "BALANCE", "title": null, "date": "2026-11-28", "time": "10:00" } ] }
 ```
-- `eventType`이 `OTHER`가 아니면 계약 날짜(`contract`)에 쓰고, `OTHER`는 `timeline_event`에 `source: EXTRACTED`로 저장.
+- `eventType`이 `OTHER`가 아니면 계약 날짜(`contract`)에 쓰고, `OTHER`는 `timeline_event`에 `source: EXTRACTED`로 저장. 계약 날짜는 그 키를 소유한 경로와 같은 검증·잠금·revision 규칙을 따르고, `MOVE_IN_REPORT`·`INTERIM_PAYMENT`는 저장하지 않는다([내계약 부록](내계약_API.md) "추출 확인 저장의 키").
 
 ---
 
@@ -1042,6 +1043,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
 | 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |
 | 2026-11-01 | v1.0.6 | 계약 전 할 일을 5개로 변경: 3번 `RENT_CONVERSION`(전월세 전환율 확인) 추가, 명단 4번·세금 5번. "적정 월세" 표현 금지 유지 |
+| 2026-11-03 | v1.0.8 | 8-3 PATCH 받는 키 7개·키 소유 정리(일정 날짜는 수동 일정 PUT, 신고일은 할 일 완료), PATCH는 revision 안 올림, `leaseEndDate` 검증을 계약일까지, 전세면 월세 null, 주소 `pnu` null·`ho` 오피스텔 허용. 6장 `contract`를 V3(`address` jsonb·`revision`)에 맞춤. 8-5 확인 저장 키 규칙. 세부는 내계약 부록 |
 
 | 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
 
