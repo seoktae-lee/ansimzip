@@ -148,7 +148,8 @@ class TimelineDatesTest {
         assertNull(visitor.tasks().getLast().dueDate());
         var before = service("2026-11-27T03:00:00Z", false, null).read(null, null, null);
         assertEquals("BEFORE", before.phase());
-        assertEquals(4, before.totalCount());
+        assertEquals(5, before.totalCount());
+        assertEquals(TaskCode.RENT_CONVERSION, before.tasks().get(2).taskCode());
     }
 
     @Test

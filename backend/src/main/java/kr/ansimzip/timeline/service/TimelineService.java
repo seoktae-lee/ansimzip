@@ -25,6 +25,7 @@ public class TimelineService {
             List.of(
                     TaskCode.REGISTRY_BEFORE_CONTRACT,
                     TaskCode.DEPOSIT_RATIO,
+                    TaskCode.RENT_CONVERSION,
                     TaskCode.DEFAULTER_LIST,
                     TaskCode.LANDLORD_TAX);
     public static final List<TaskCode> DURING =
