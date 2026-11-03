@@ -1,6 +1,6 @@
 # 웹 푸시 알림 · 시연 시계
 
-API.md 8-11의 부록이다. 경로와 발송 시각(전날 20:00 · 당일 08:00)은 그대로 두고, 구현 전에 정해야 할 구독·발송·중복·개인정보·시연 규칙을 정한다. 담당 석태(`timeline/` 알림 패키지, `common/time`). 테이블은 V9(아래 저장 절). 내 정보의 알림 켜기/끄기(`PATCH /me`의 `notificationEnabled`)는 동규 화면이며, 서버 발송은 그 값을 읽기만 한다. 할 일의 `dueDate`·`isApplicable`은 [법정기한 부록](법정기한_타임라인_API.md)(#93) 계산을 그대로 쓰므로 **#93 다음에 머지**한다.
+API.md 8-11의 부록이다. 경로와 발송 시각(전날 20:00 · 당일 08:00)은 그대로 두고, 구현 전에 정해야 할 구독·발송·중복·개인정보·시연 규칙을 정한다. 담당 석태(`timeline/` 알림 패키지, `common/time`). 테이블은 V10(아래 저장 절). 내 정보의 알림 켜기/끄기(`PATCH /me`의 `notificationEnabled`)는 동규 화면이며, 서버 발송은 그 값을 읽기만 한다. 할 일의 `dueDate`·`isApplicable`은 [법정기한 부록](법정기한_타임라인_API.md)(#93) 계산을 그대로 쓰므로 **#93 다음에 머지**한다.
 
 ## 구독
 
@@ -127,7 +127,7 @@ API.md 8-11의 부록이다. 경로와 발송 시각(전날 20:00 · 당일 08:0
 - [ ] 한 기기만 꺼 두었다가 창 안에 켜면 그 기기만 늦게 받음, 창이 지난 뒤 켜면 안 받음(TTL)
 - [ ] 로그아웃 후 그 기기에 안 옴, 구독 해제 후 안 옴
 
-## 저장 (V9)
+## 저장 (V10)
 
 ```
 push_subscription      id, user_id(FK cascade), endpoint(unique, varchar 2048), p256dh, auth, created_at, updated_at
@@ -138,7 +138,7 @@ notification_delivery  id, subscription_id(FK push_subscription cascade), user_i
                        created_at timestamptz, sent_at timestamptz null,
                        unique(subscription_id, slot_at, task_code), index(status, next_attempt_at)
 ```
-- 두 테이블을 **V9** 하나로 만든다. 6장은 V7로 예약했지만 이미 V8(`task_status`)을 적용한 실행 DB가 있어 V7을 뒤늦게 넣으면 Flyway 검증이 실패한다(out-of-order는 켜지 않는다, #77). V7은 비워 둔다. 할 일 코드 외 개인정보 없음.
+- 두 테이블을 **V10** 하나로 만든다. 6장은 V7로 예약했지만 이미 V8(`task_status`)을 적용한 실행 DB가 있어 V7을 뒤늦게 넣으면 Flyway 검증이 실패한다(out-of-order는 켜지 않는다, #77). V7은 비워 둔다. V9는 먼저 머지되는 #95의 `task_status` 제약 갱신(`RENT_CONVERSION`)이 쓴다. 할 일 코드 외 개인정보 없음.
 - `notification_delivery`는 `created_at`이 **실제 시간** 30일 지난 행을 같은 1분 작업에서 지운다.
 
 ## 외부 의존성 · 환경변수

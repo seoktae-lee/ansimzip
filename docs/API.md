@@ -275,8 +275,9 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | V6 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 별도 적재 명령으로 넣는다. 매년 1월 1일 고시분으로 갱신 |
 | V7 | (비움) | | V8을 먼저 적용한 DB가 있어 쓰지 않음 |
 | V8 | `task_status` | 석태 | 할 일 상태 저장(#67) |
-| V9 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
-| V10~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
+| V9 | `task_status` 제약 갱신 | 석태 | 계약 전 `RENT_CONVERSION` 추가(#95) |
+| V10 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
+| V11~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
 ```
 users            id, kakao_id(unique), nickname, is_foreigner, language, notification_enabled,
@@ -296,7 +297,7 @@ registry_entry   id, registry_check_id, kind(MORTGAGE|SEIZURE|PROVISIONAL_SEIZUR
 push_subscription id, user_id, endpoint(unique), p256dh, auth, created_at, updated_at
 notification_delivery id, subscription_id(FK), user_id, slot_at, task_code, status(PENDING|SENT|FAILED),
                  attempts, next_attempt_at, lease_until, last_http_status, created_at, sent_at
-                 UNIQUE(subscription_id, slot_at, task_code)   (V9, 알림_API.md)
+                 UNIQUE(subscription_id, slot_at, task_code)   (V10, 알림_API.md)
 officetel_building id, notice_date, source_no, source_adm_cd, land_type, lot_main, lot_sub,
                  source_pnu(nullable), building_name, name_norm
                  UNIQUE(notice_date, source_no), INDEX(source_pnu, notice_date), INDEX(source_adm_cd, name_norm)
@@ -1051,7 +1052,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
 | 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |
 | 2026-11-01 | v1.0.6 | 계약 전 할 일을 5개로 변경: 3번 `RENT_CONVERSION`(전월세 전환율 확인) 추가, 명단 4번·세금 5번. "적정 월세" 표현 금지 유지 |
-| 2026-11-03 | v1.0.9 | 8-11 알림: 기기(구독)×슬롯×할 일 단위 발송 기록과 lease·재시도, `TTL`·`Urgency`, 응답 코드 처리, endpoint URI 검증, 시연 경로 `X-Demo-Token`·호출자 본인 발송, `GET /push/public-key` 7장 추가, 6장 `notification_delivery`, 9장 `DEMO_ADMIN_TOKEN`. 세부는 알림 부록 |
+| 2026-11-03 | v1.0.9 | 8-11 알림: 기기(구독)×슬롯×할 일 단위 발송 기록과 lease·재시도, `TTL`·`Urgency`, 응답 코드 처리, endpoint URI 검증, 시연 경로 `X-Demo-Token`·호출자 본인 발송, `GET /push/public-key` 7장 추가, 6장 `notification_delivery`(V10, V9는 `RENT_CONVERSION` 제약), 9장 `DEMO_ADMIN_TOKEN`. 세부는 알림 부록 |
 
 | 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
 
