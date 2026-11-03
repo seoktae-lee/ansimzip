@@ -9,8 +9,9 @@ import kr.ansimzip.common.error.FieldErrorDto.Reason;
 import kr.ansimzip.common.push.PushSender.Target;
 import kr.ansimzip.common.push.WebPushCrypto;
 import kr.ansimzip.common.time.ClockConfig;
-import kr.ansimzip.timeline.repository.PushSubscriptionRepository;
+import kr.ansimzip.timeline.repository.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 
 @Service
@@ -21,13 +22,19 @@ public class PushSubscriptionService {
     static final String WINDOWS_SUFFIX = ".notify.windows.com";
     static final int MAX_ENDPOINT = 2048;
     private final PushSubscriptionRepository subscriptions;
+    private final NotificationDeliveryRepository deliveries;
     private final Clock clock;
 
-    public PushSubscriptionService(PushSubscriptionRepository subscriptions, Clock clock) {
+    public PushSubscriptionService(
+            PushSubscriptionRepository subscriptions,
+            NotificationDeliveryRepository deliveries,
+            Clock clock) {
         this.subscriptions = subscriptions;
+        this.deliveries = deliveries;
         this.clock = clock;
     }
 
+    @Transactional
     public void subscribe(long userId, JsonNode body) {
         var errors = new ArrayList<FieldErrorDto>();
         String endpoint = endpoint(body == null ? null : body.get("endpoint"), errors);
@@ -36,10 +43,13 @@ public class PushSubscriptionService {
         String auth = key(keys, "auth", 16, errors);
         if (!errors.isEmpty())
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "입력값을 확인해 주세요", errors);
-        subscriptions.upsert(
-                userId,
-                new Target(endpoint, p256dh, auth),
-                OffsetDateTime.now(clock.withZone(ClockConfig.SEOUL)));
+        Long moved =
+                subscriptions.upsert(
+                        userId,
+                        new Target(endpoint, p256dh, auth),
+                        OffsetDateTime.now(clock.withZone(ClockConfig.SEOUL)));
+        // 공용 기기에서 이전 사용자의 할 일 이름이 새 사용자에게 뜨지 않게 한다.
+        if (moved != null) deliveries.dropPendingOf(moved);
     }
 
     public void unsubscribe(long userId, JsonNode body) {
@@ -50,11 +60,12 @@ public class PushSubscriptionService {
         subscriptions.delete(userId, endpoint);
     }
 
+    /** 정확히 같거나, Windows는 점 경계로 끝나야 한다(evilnotify.windows.com 거절). IP 리터럴은 어느 쪽에도 맞지 않는다. */
     static boolean allowedHost(String host) {
-        return host != null
-                && (HOSTS.contains(host)
-                        || (host.endsWith(WINDOWS_SUFFIX)
-                                && host.length() > WINDOWS_SUFFIX.length()));
+        if (host == null) return false;
+        String lower = host.toLowerCase(Locale.ROOT);
+        return HOSTS.contains(lower)
+                || (lower.endsWith(WINDOWS_SUFFIX) && lower.length() > WINDOWS_SUFFIX.length());
     }
 
     private static String endpoint(JsonNode node, List<FieldErrorDto> errors) {
@@ -72,9 +83,11 @@ public class PushSubscriptionService {
             return null;
         }
         try {
+            // 문자열 비교가 아니라 파싱한 값으로 본다(fcm.googleapis.com@attacker.example 같은 값 차단).
             var uri = new URI(value);
             if ("https".equals(uri.getScheme())
-                    && uri.getUserInfo() == null
+                    && uri.getRawUserInfo() == null
+                    && uri.getRawFragment() == null
                     && (uri.getPort() == -1 || uri.getPort() == 443)
                     && allowedHost(uri.getHost())) return value;
         } catch (Exception ignored) {

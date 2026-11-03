@@ -15,8 +15,19 @@ public class PushSubscriptionRepository {
         this.jdbc = jdbc;
     }
 
-    /** 같은 endpoint면 키를 갱신하고 지금 사용자로 옮긴다(한 기기에서 계정을 바꾼 경우). 5개를 넘으면 오래된 것부터 지운다. */
-    public void upsert(long userId, Target target, OffsetDateTime now) {
+    /** 발송에 쓰는 구독 한 줄. id는 발송 기록이 기기별로 남는 기준이다. */
+    public record Subscription(long id, Target target) {}
+
+    /**
+     * 같은 endpoint면 키를 갱신하고 지금 사용자로 옮긴다(한 기기에서 계정을 바꾼 경우). 5개를 넘으면 오래된 것부터 지운다. 옮겨 갔으면 그 구독 id를
+     * 돌려준다(이전 사용자의 보내지 않은 기록을 지우게).
+     */
+    public Long upsert(long userId, Target target, OffsetDateTime now) {
+        var previousOwner =
+                jdbc.query(
+                        "select id, user_id from push_subscription where endpoint=? for update",
+                        (rs, i) -> new long[] {rs.getLong("id"), rs.getLong("user_id")},
+                        target.endpoint());
         jdbc.update(
                 """
                 insert into push_subscription(user_id, endpoint, p256dh, auth, created_at, updated_at)
@@ -38,6 +49,9 @@ public class PushSubscriptionRepository {
                 userId,
                 userId,
                 MAX_PER_USER);
+        if (!previousOwner.isEmpty() && previousOwner.getFirst()[1] != userId)
+            return previousOwner.getFirst()[0];
+        return null;
     }
 
     public void delete(long userId, String endpoint) {
@@ -45,19 +59,22 @@ public class PushSubscriptionRepository {
                 "delete from push_subscription where user_id=? and endpoint=?", userId, endpoint);
     }
 
-    public void deleteEndpoint(String endpoint) {
-        jdbc.update("delete from push_subscription where endpoint=?", endpoint);
+    public List<Subscription> findByUser(long userId) {
+        return jdbc.query(
+                "select id, endpoint, p256dh, auth from push_subscription where user_id=? order by id",
+                (rs, i) ->
+                        new Subscription(
+                                rs.getLong("id"),
+                                new Target(
+                                        rs.getString("endpoint"),
+                                        rs.getString("p256dh"),
+                                        rs.getString("auth"))),
+                userId);
     }
 
-    public List<Target> findByUser(long userId) {
-        return jdbc.query(
-                "select endpoint, p256dh, auth from push_subscription where user_id=? order by id",
-                (rs, i) ->
-                        new Target(
-                                rs.getString("endpoint"),
-                                rs.getString("p256dh"),
-                                rs.getString("auth")),
-                userId);
+    /** 404·410을 준 구독. 발송 기록은 cascade로 함께 지워진다. */
+    public void deleteById(long id) {
+        jdbc.update("delete from push_subscription where id=?", id);
     }
 
     /** 알림을 켠 사용자 중 구독이 있는 사람만. */

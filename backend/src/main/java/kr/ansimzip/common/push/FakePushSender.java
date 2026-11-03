@@ -12,10 +12,10 @@ public class FakePushSender implements PushSender {
     private final List<String> sent = new CopyOnWriteArrayList<>();
 
     @Override
-    public Result send(Target target, byte[] payload, int ttlSeconds) {
+    public Outcome send(Target target, byte[] payload, int ttlSeconds) {
         sent.add(new String(payload, StandardCharsets.UTF_8));
         log.info("가짜 푸시 1건(실제 전송 없음)");
-        return Result.SENT;
+        return Outcome.sent();
     }
 
     @Override

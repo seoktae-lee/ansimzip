@@ -16,6 +16,7 @@ public final class NotificationPlanner {
             Map.ofEntries(
                     Map.entry(TaskCode.REGISTRY_BEFORE_CONTRACT, "등기부 올려서 주소·빚 확인"),
                     Map.entry(TaskCode.DEPOSIT_RATIO, "보증금이 공시가격의 몇 %인지"),
+                    Map.entry(TaskCode.RENT_CONVERSION, "전월세 전환율 확인"),
                     Map.entry(TaskCode.DEFAULTER_LIST, "집주인 이름 공개 명단 조회"),
                     Map.entry(TaskCode.LANDLORD_TAX, "집주인 밀린 세금 확인"),
                     Map.entry(TaskCode.LANDLORD_IDENTITY, "집주인 본인 확인"),
@@ -32,12 +33,22 @@ public final class NotificationPlanner {
     /** 알림 대상이 되는 할 일 하나(적용 대상 · TODO · 날짜 있음). */
     public record Due(TaskCode code, String phase, int order, LocalDate dueDate) {}
 
-    public record Planned(
-            OffsetDateTime slotAt, List<TaskCode> codes, String title, String body, String url) {}
+    /** 지금 창 안에 있는 슬롯 하나와 그 슬롯의 할 일(단계 → order 순). */
+    public record Slot(OffsetDateTime slotAt, List<Due> tasks) {
+        public Instant windowEnd() {
+            return slotAt.toInstant().plus(WINDOW);
+        }
+
+        public List<TaskCode> codes() {
+            return tasks.stream().map(Due::code).toList();
+        }
+    }
+
+    public record Message(String title, String body, String url) {}
 
     private NotificationPlanner() {}
 
-    public static List<Planned> plan(List<Due> tasks, Instant now) {
+    public static List<Slot> plan(List<Due> tasks, Instant now) {
         var groups = new TreeMap<OffsetDateTime, List<Due>>();
         for (var task : tasks)
             for (var slot :
@@ -47,32 +58,38 @@ public final class NotificationPlanner {
                 if (!now.isBefore(at.toInstant()) && now.isBefore(at.toInstant().plus(WINDOW)))
                     groups.computeIfAbsent(at, k -> new ArrayList<>()).add(task);
             }
-        var out = new ArrayList<Planned>();
-        groups.forEach(
-                (at, due) -> {
-                    due.sort(
-                            Comparator.comparing((Due d) -> PHASES.indexOf(d.phase()))
-                                    .thenComparing(Due::order));
-                    boolean eve = at.toLocalTime().equals(EVE);
-                    var first = due.getFirst();
-                    String body =
-                            NAMES.get(first.code())
-                                    + (due.size() > 1 ? " 외 " + (due.size() - 1) + "개" : "");
-                    if (due.stream()
-                            .anyMatch(
-                                    d ->
-                                            d.code() == TaskCode.MOVE_IN_REPORT
-                                                    || d.code()
-                                                            == TaskCode.RESIDENCE_CHANGE_REPORT))
-                        body += " · 효력은 신고 다음 날 0시부터";
-                    out.add(
-                            new Planned(
-                                    at,
-                                    due.stream().map(Due::code).toList(),
-                                    (eve ? "내일" : "오늘") + " 할 일 " + due.size() + "개",
-                                    body,
-                                    "/timeline?phase=" + first.phase()));
-                });
+        var out = new ArrayList<Slot>();
+        groups.forEach((at, due) -> out.add(new Slot(at, sorted(due))));
         return out;
+    }
+
+    /**
+     * 한 기기에 보낼 묶음의 문구. 대표 할 일은 단계(BEFORE → DURING → AFTER) 다음 order 순으로 가장 앞의 것이다. 실제로 할 순서와 같고,
+     * 계약일에는 계약 전·중 할 일이 같은 날짜라 섞여 묶인다.
+     */
+    public static Message message(OffsetDateTime slotAt, List<Due> tasks) {
+        var due = sorted(tasks);
+        boolean eve = slotAt.atZoneSameInstant(ClockConfig.SEOUL).toLocalTime().equals(EVE);
+        var first = due.getFirst();
+        String body =
+                NAMES.get(first.code()) + (due.size() > 1 ? " 외 " + (due.size() - 1) + "개" : "");
+        if (due.stream()
+                .anyMatch(
+                        d ->
+                                d.code() == TaskCode.MOVE_IN_REPORT
+                                        || d.code() == TaskCode.RESIDENCE_CHANGE_REPORT))
+            body += " · 효력은 신고 다음 날 0시부터";
+        return new Message(
+                (eve ? "내일" : "오늘") + " 할 일 " + due.size() + "개",
+                body,
+                "/timeline?phase=" + first.phase());
+    }
+
+    private static List<Due> sorted(List<Due> tasks) {
+        var due = new ArrayList<>(tasks);
+        due.sort(
+                Comparator.comparing((Due d) -> PHASES.indexOf(d.phase()))
+                        .thenComparing(Due::order));
+        return due;
     }
 }

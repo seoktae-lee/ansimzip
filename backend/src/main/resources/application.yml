@@ -92,6 +92,8 @@ ansimzip:
     public-key: ${WEBPUSH_PUBLIC_KEY:}
     private-key: ${WEBPUSH_PRIVATE_KEY:}
     subject: ${WEBPUSH_SUBJECT:}
+  demo:
+    admin-token: ${DEMO_ADMIN_TOKEN:}       # demo 프로필 시연 경로 헤더(X-Demo-Token). 비면 시연 경로가 닫힌다
 
 management:
   endpoints:
