@@ -1,4 +1,4 @@
--- 웹 푸시 구독과 발송 기록 (docs/알림_API.md). V7은 V8을 먼저 적용한 DB 때문에 비워 둔다.
+-- 웹 푸시 구독과 발송 기록 (docs/알림_API.md). V7은 V8을 먼저 적용한 DB 때문에 비워 두고, V9는 먼저 머지되는 #95가 쓴다.
 create table push_subscription (
     id         bigserial     primary key,
     user_id    bigint        not null references users(id) on delete cascade,
