@@ -192,7 +192,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | `taskStatus` | `TODO` · `DONE` · `SKIPPED` | 회색 동그라미 · 라임 체크 · 회색 점선(나중에 할게요) |
 | `eventSource` | `CONTRACT` · `USER` · `EXTRACTED` | 계약 날짜에서 · 직접 추가 · 카톡에서 (셋 다 타임라인 왼쪽 핑크) |
 | `eventType` | `CONTRACT` · `DOWN_PAYMENT` · `INTERIM_PAYMENT` · `BALANCE` · `MOVE_IN` · `MOVE_IN_REPORT` · `BROKER_FEE` · `LEASE_END` · `OTHER` | `OTHER`만 사용자가 제목을 씀 |
-| `registryCheckPurpose` | `BEFORE_CONTRACT` · `AFTER_MOVE_IN` | 계약 전 · 전입 다음 날 (2회) |
+| `registryCheckPurpose` | `BEFORE_CONTRACT` · `BEFORE_BALANCE` · `AFTER_MOVE_IN` | 계약 전 · 잔금 송금 전 · 전입신고 다음 날 (3회) |
 | `defaulterMatch` | `MATCHED` · `NOT_MATCHED` · `UNAVAILABLE` | 명단 API 장애를 "없음"으로 보여주면 안 됨 |
 | `ownerNameMatch` | `MATCHED` · `NOT_MATCHED` · `NOT_PROVIDED` · `NO_REGISTRY` | 이름 안 넣음 · 등기부 없음 |
 | `flagCode` | `LEGAL_DEADLINE_EXCEEDED` · `DATE_ORDER` · `PAST_DATE` | 노란 "확인 필요"의 이유 |
@@ -333,7 +333,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | GET | `/building-ledgers` | — | 석태 | 계약 중 4 |
 | GET | `/standard-clauses` | — | 석태 | 계약 중 5 |
 | POST | `/clause-checks` | 필요 | 석태 | 계약 중 5 |
-| POST | `/registry-checks` | 목적별 | 동규 | 등기부 2회 |
+| POST | `/registry-checks` | 목적별 | 동규 | 등기부 3회 |
 | GET | `/registry-checks/{id}` | 필요 | 동규 | 등기부 결과 |
 | GET | `/registry-checks?purpose=` | 필요 | 동규 | 타임라인 완료 표시 |
 | POST | `/registry-checks/owner-match` | 필요 | 동규 | 계약 중 1 |
@@ -682,11 +682,20 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 필드 | 필수 | 규칙 |
 | --- | --- | --- |
 | `file` | 필수 | PDF, 10MB 이하 |
-| `purpose` | 필수 | `BEFORE_CONTRACT` · `AFTER_MOVE_IN` |
+| `purpose` | 필수 | `BEFORE_CONTRACT` · `BEFORE_BALANCE` · `AFTER_MOVE_IN` |
 | `landlordName` | `BEFORE_CONTRACT` 필수 | 계약서상 집주인 이름. 대조 후 버림 |
 | `jibunAddress`, `dong`, `ho` | 선택 | 비면 `contract`의 주소 사용. 둘 다 없으면 주소 대조 `NEEDS_CHECK` |
 
-- 로그인: `BEFORE_CONTRACT`는 선택(비로그인은 결과를 job `result`로만 주고 저장 안 함). `AFTER_MOVE_IN`은 필수(계약 전 결과와 비교).
+- 로그인: `BEFORE_CONTRACT`는 선택(비로그인은 결과를 job `result`로만 주고 저장 안 함). `BEFORE_BALANCE`·`AFTER_MOVE_IN`은 필수(계약 전 결과와 비교).
+- **확인 3회 [확정]** (11/2 상세기획서와 같음):
+
+| 목적 | 할 일 | 위치 · 날짜 | 왜 |
+| --- | --- | --- | --- |
+| `BEFORE_CONTRACT` | `REGISTRY_BEFORE_CONTRACT` | 계약 전 1번 | 계약 전에 빚·압류·신탁 확인 |
+| `BEFORE_BALANCE` | `REGISTRY_BEFORE_BALANCE` | 계약 후 1번째, 마감일 = 잔금일 (송금 전에) | 계약 뒤 잔금 전까지 새로 생긴 근저당 확인 |
+| `AFTER_MOVE_IN` | `REGISTRY_AFTER_MOVE_IN` | 계약 후, (전입신고일 ?? 입주일) + 1일 | 대항력이 전입신고 다음 날 0시에 생기므로 그 사이의 새 근저당 확인 |
+
+  타임라인 쪽(TaskCode · 5장 표 · 법정 기한 부록 · `task_status` 제약)은 석태가 추가한다.
 - 실패: `400 REGISTRY_NOT_PDF` · `413 FILE_TOO_LARGE`(접수 시) / job `FAILED` + `REGISTRY_NOT_REGISTRY`(등기부가 아님) · `REGISTRY_NO_TEXT`(스캔 이미지라 글자 없음) · `REGISTRY_PARSE_FAILED`.
 
 #### 결과 — `GET /registry-checks/{id}` → `200` (비로그인은 job `result`에 같은 모양)
@@ -731,9 +740,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 필드 | 뜻 |
 | --- | --- |
 | `issuedAt` | 등기부를 **뗀** 시각(PDF에서 읽음) |
-| `isStale` | 전입 다음 날 확인인데 `issuedAt`이 오늘(서버 `Clock`)이 아니면 `true` → "오늘 뗀 등기부를 올려 주세요" |
+| `isStale` | 잔금 전·전입 다음 날 확인인데 `issuedAt`이 오늘(서버 `Clock`)이 아니면 `true` → "오늘 뗀 등기부를 올려 주세요" |
 | `pendingApplication` | "등기신청사건 처리 중" 표시가 있으면 `true` → 화면 맨 위 노란 안내 |
-| `base` | 비교 기준(같은 사용자의 계약 전 결과). 계약 전은 `null` |
+| `base` | 비교 기준(같은 사용자의 계약 전 결과). 잔금 전·전입 다음 날 모두 계약 전 결과와 비교한다. 계약 전은 `null` |
 | `isNew` | `base`에 없던 `receiptNo`. 계약 전은 항상 `false` |
 | `ownerNameMatch` | 이름 안 넣으면 `NOT_PROVIDED` |
 | `isOwnerChanged` | 소유권 이전 접수번호가 `base`보다 늘었으면 `true`. 계약 전은 `null` |
@@ -747,8 +756,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- | --- |
 | `address` | 지번이 다름, 또는 동·호를 확인 못 함(다가구 포함) | — |
 | `ownership` | 신탁 있음 · 이름 불일치 · 소유자 바뀜 | — |
-| `mortgage` | 계약 전: 1건 이상 | 전입 다음 날: **`receiptDate ≥ contractDate`인 새 근저당** (표준 특약 위반 소지 → 코랄) |
+| `mortgage` | 계약 전: 1건 이상 | 잔금 전·전입 다음 날: **`receiptDate ≥ contractDate`인 새 근저당** (표준 특약 위반 소지 → 코랄) |
 | `restriction` | 1건 이상 | — |
+| (공통) | 요약 페이지와 본문의 목록이 다름 → 그 카드에 "요약과 본문 내용이 달라요. 등기부 원본을 직접 확인하세요" | — |
 
 **파싱 규칙** (실제 PDF 4개로 시험, 2026-11-03 — 집합건물 열람본(요약+본문) · 요약만 있는 집합건물 · 토지 발급본(신탁·공매공고) · 요약 없는 오피스텔 열람본(신탁 말소)):
 - PDF 글자층에서 읽는다(PDFBox). 글자가 없으면 `REGISTRY_NO_TEXT`. 갑구·을구 표시도 요약 페이지도 없으면 `REGISTRY_NOT_REGISTRY`.
@@ -761,7 +771,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `hasTrust` | 본문 갑구. 말소된 신탁은 뺀다 |
 | 소유자 이름(해시)·소유권 이전 접수번호 | 본문 갑구의 마지막 유효한 소유권 등기(보존·이전) |
 | 동·호 | 첫 줄 `[집합건물] … 제101동 제5층 제502호` 머리글. 토지·단독 건물은 둘 다 없음 |
-| `mortgage` · `restriction` 목록 | 요약 페이지가 있으면 요약, 없으면 본문. 둘 다 있으면 건수·접수번호를 대조하고, 다르면 job `FAILED` + `REGISTRY_PARSE_FAILED` |
+| `mortgage` · `restriction` 목록 | 요약 페이지가 있으면 요약, 없으면 본문. 둘 다 있으면 접수번호로 대조하고, 다르면 실패시키지 않고 **둘 중 하나라도 있는 항목을 모두(합집합)** 보여 주며 그 카드를 `NEEDS_CHECK`로 둔다(같은 PDF는 다시 올려도 같은 결과라 실패로 막으면 막다른 길이 된다) |
 
 - **말소(취소선) 판단**: 글자층에는 취소선 표시가 없다. 페이지에 그려진 가는 가로선이 글자 높이 가운데를 지나면 그 글자는 말소다. 순위번호·등기목적이 말소면 그 항목 전체를 뺀다. 요약 페이지도 같은 방법으로 읽는다(변경 전 금액이 취소선으로 같이 나옴).
 - **말소 등기**: `N번근저당권설정등기말소`처럼 다른 순위를 지우는 등기가 가리키는 순위도 뺀다. 말소 등기 자체는 근저당으로 세지 않는다. `N번신탁등기말소`는 신탁만 지운다(그 순위의 소유권 이전은 유효).
@@ -1045,7 +1055,6 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | HUG 호출 횟수 제한 확인 (요청마다 호출하므로) | 동규 | 시연 전 |
 | 변환표에 없는 옛 코드 2개(`4146136021`, `4146136022`, 169행) 확인 | 동규 | V6 구현 중 |
 | 건축HUB가 옛·새 법정동코드 중 무엇을 받는지 확인 | 석태 | 건축물대장 구현 전 |
-| 등기부 확인을 3회로 늘릴지(잔금 치르기 전 재확인 추가). AGENTS.md는 잔금일·전입 다음 날 재확인, 이 문서는 `BEFORE_CONTRACT`·`AFTER_MOVE_IN` 2회 | 동규·석태 | 등기부 본 구현 전 |
 | 국세청·건축HUB 응답 필드 | 석태 | 11/1 |
 | 법정 기한 일수(14·30·15일) 법령 원문 확인 | 석태 | 11/2 |
 | 표준계약서 특약 원문 JSON | 석태 | 11/5 |
@@ -1061,7 +1070,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
 | 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |
 | 2026-11-01 | v1.0.6 | 계약 전 할 일을 5개로 변경: 3번 `RENT_CONVERSION`(전월세 전환율 확인) 추가, 명단 4번·세금 5번. "적정 월세" 표현 금지 유지 |
-| 2026-11-03 | v1.0.8 | 실제 등기부 PDF 4개 시험 결과로 8-7 파싱 규칙 확정: 값별 읽는 곳(요약만으로는 부족), 취소선·말소 등기·신탁 말소, 변경·부기, 워터마크, 표 행 묶기, 요약 없는 PDF·발급본 처리. `restriction.items[].section`·`registry_entry.section` 추가. 12장 샘플 확인 행 삭제, 등기부 3회 여부를 미확정으로 |
+| 2026-11-03 | v1.0.8 | 실제 등기부 PDF 4개 시험 결과로 8-7 파싱 규칙 확정: 값별 읽는 곳(요약만으로는 부족), 취소선·말소 등기·신탁 말소, 변경·부기, 워터마크, 표 행 묶기, 요약 없는 PDF·발급본 처리. `restriction.items[].section`·`registry_entry.section` 추가. 요약·본문이 다르면 실패 대신 합집합 + `NEEDS_CHECK`. 등기부 확인 3회 확정(`BEFORE_BALANCE`·`REGISTRY_BEFORE_BALANCE` 추가, 계약 후 1번째·마감일 잔금일). 12장 샘플 확인 행 삭제 |
 
 | 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
 | 2026-11-02 | v1.0.7 | 등기부 PDF를 Object Storage에 보관하지 않고 분석 직후 폐기하도록 확정(2-5, 8-7). 7일 파기 배치 없음 |
