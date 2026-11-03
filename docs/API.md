@@ -648,7 +648,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - 공식 근거: [공공데이터포털15081808](https://www.data.go.kr/data/15081808/openapi.do), 포털에 연결된 [제공기관 OpenAPI 스키마](https://infuser.odcloud.kr/api/stages/28493/api-docs). 2026-11-01 합성번호 `0000000000` 실호출에서 HTTP200/status_code=OK 및 명시적인 미등록 안내를 확인했다. 이 응답에는 `match_cnt`가 생략됐다. 01/02/03은 공식 스키마 및 대체 응답 테스트로 검증했으며 실제 영업 상태 표본은 아직 확인하지 않았다. 영업 상태 응답의 `match_cnt`는 1이어야 한다.
 - 숫자 10자리가 아니면 `400 VALIDATION_FAILED`. 이건 **사업자 상태**지 중개사 등록 여부가 아니라서, 화면에 브이월드 조회 링크를 같이 둔다.
 
-#### `GET /building-ledgers?pnu=…&dong=101&ho=1204` [미확정: 건축HUB 응답 확인 후] → `200`
+#### `GET /building-ledgers?pnu=…&dong=101&ho=1204` → `200`
+
+공식 스키마·실응답에 따른 호실 매핑·실패 처리는 [건축물대장 조회 API](건축물대장_API.md)를 따른다. 건축HUB는 주소 검색 결과의 현재 법정동코드를 그대로 사용한다. 2026-11-01 인천·화성 두 필지의 신구 코드 비교에서는 새 코드로 자료가 조회되고 옛 코드는0건이었다(부록의 표본·검증 범위 참조). 다른 외부 자료의 옛 코드 변환 규칙을 자동 적용하지 않는다. 아래 기존 응답에 `unitMatchStatus`와 `checkedAt`을 추가한다.
 ```json
 {
   "buildingName": "OO빌라",
