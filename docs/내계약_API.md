@@ -10,7 +10,7 @@ API.md 8-3의 부록이다. 경로·응답 모양은 8-3 그대로이고, 편집
 | --- | --- | --- |
 | `contractDate` `downPaymentDate`(+시각) `balanceDate` `brokerFeeDate` | 수동 일정 `PUT /schedule/manual`(수동일정 부록), 추출 확인 저장(8-5) | +1 |
 | `houseType` `leaseType` `deposit` `monthlyRent` `moveInDate` `leaseEndDate` `address` | `PATCH /contracts/current`(이 부록), 추출 확인 저장의 `MOVE_IN`·`LEASE_END`(8-5) | 바꾸지 않음 |
-| `moveInReportDate` | 할 일 완료 `doneDate`(8-4, 법정기한 부록) | 바꾸지 않음 |
+| `moveInReportDate` | 할 일 완료 `doneDate`(8-4, 법정기한 부록) | 신고일이 실제로 바뀌면 +1(8-4 상태 저장 규칙 그대로) |
 | `interimPaymentDate` | 없음(입력 화면 없음, 시연 범위 밖) | — |
 
 - revision은 수동 일정 화면이 들고 있는 **전체 스냅샷**(네 날짜·시각·추가 일정)을 지키는 값이다. 그 스냅샷에 없는 키는 PUT이 덮어쓰지 않으므로, 그런 키만 바꾸는 저장은 revision을 올리지 않는다. 공시가 화면이 조회마다 PATCH해도 열어 둔 일정 화면이 `409 SCHEDULE_CHANGED`가 되지 않는다.
