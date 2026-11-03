@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Bell, Lock, Share, SquarePlus } from "lucide-react";
 import { StepHeader } from "@/components/app/StepHeader";
 import { BottomCTA } from "@/components/app/BottomCTA";
-import { useMe } from "@/lib/api/auth";
-import { deletePushSubscription, getPushPublicKey, savePushSubscription } from "@/lib/api/push";
+import { meQueryKey, useMe } from "@/lib/api/auth";
+import { getPushPublicKey, savePushSubscription, turnOnNotifications } from "@/lib/api/push";
 import { useLoginSheet } from "@/lib/loginSheet";
-import { base64UrlToBytes, pushEnvironment, type PushEnvironment } from "./pushModel";
+import { registration, subscribeThisDevice, unsubscribeThisDevice } from "./pushDevice";
+import { pushEnvironment, type PushEnvironment } from "./pushModel";
 
 function currentEnvironment(): PushEnvironment {
   return pushEnvironment({
@@ -23,11 +24,6 @@ function currentEnvironment(): PushEnvironment {
   });
 }
 
-async function registration() {
-  await navigator.serviceWorker.register("/sw.js");
-  return navigator.serviceWorker.ready;
-}
-
 /** 4-1 · 4-2 · 4-4 알림 켜기. 권한은 버튼을 누른 처리 안에서만 묻는다(iPhone은 그 밖이면 무시). */
 export default function NotificationsPage() {
   const me = useMe();
@@ -38,6 +34,7 @@ function NotificationSettings({ me }: { me: ReturnType<typeof useMe> }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const login = useLoginSheet();
+  const queryClient = useQueryClient();
   const [environment, setEnvironment] = useState(currentEnvironment);
   const [subscribed, setSubscribed] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,24 +77,13 @@ function NotificationSettings({ me }: { me: ReturnType<typeof useMe> }) {
         setEnvironment(currentEnvironment());
         return;
       }
-      const reg = await registration();
-      const options = {
-        userVisibleOnly: true,
-        applicationServerKey: base64UrlToBytes(publicKey),
-      };
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        try {
-          sub = await reg.pushManager.subscribe(options);
-        } catch (error) {
-          // 서버 키가 바뀌어 옛 구독과 충돌하면 지우고 다시 만든다.
-          if (!(error instanceof DOMException && error.name === "InvalidStateError")) throw error;
-          await (await reg.pushManager.getSubscription())?.unsubscribe();
-          sub = await reg.pushManager.subscribe(options);
-        }
-      }
-      await savePushSubscription(sub.toJSON());
+      await subscribeThisDevice(publicKey);
       setSubscribed(true);
+      // 알림이 오려면 구독과 내 정보 토글이 둘 다 켜져 있어야 한다. 켜지 못하면 아래 안내가 남는다.
+      if (me.data && !me.data.notificationEnabled) {
+        await turnOnNotifications().catch(() => undefined);
+        await queryClient.invalidateQueries({ queryKey: meQueryKey });
+      }
     } catch {
       setFailed(true);
     } finally {
@@ -112,12 +98,7 @@ function NotificationSettings({ me }: { me: ReturnType<typeof useMe> }) {
     setBusy(true);
     setFailed(false);
     try {
-      const sub = await (await registration()).pushManager.getSubscription();
-      if (sub) {
-        // 서버에서 먼저 지워야 브라우저 구독만 사라지고 서버가 계속 보내는 일이 없다.
-        await deletePushSubscription(sub.endpoint);
-        await sub.unsubscribe();
-      }
+      await unsubscribeThisDevice();
       setSubscribed(false);
     } catch {
       setFailed(true);
@@ -206,6 +187,7 @@ function NotificationSettings({ me }: { me: ReturnType<typeof useMe> }) {
                 </li>
               ))}
             </ol>
+            <p className="text-label text-fg-muted">{t("notifications.homeLoginNote")}</p>
           </section>
         )}
 

@@ -257,7 +257,8 @@ const ko = {
     homeTitle: "iPhone은 홈 화면에 추가해야 알림을 받아요",
     homeStep1: "Safari의 공유 버튼(네모에 위쪽 화살표)을 눌러요",
     homeStep2: "‘홈 화면에 추가’를 눌러요",
-    homeStep3: "홈 화면의 안심집을 열고 여기서 ‘알림 켜기’를 눌러요",
+    homeStep3: "홈 화면의 안심집을 열고 한 번 더 로그인한 뒤 ‘알림 켜기’를 눌러요",
+    homeLoginNote: "홈 화면 앱은 Safari와 로그인이 따로라서, 앱 안에서 다시 로그인해야 해요.",
     iosTooOld: "iOS 16.4 이상에서 알림을 받을 수 있어요. 타임라인의 D-Day는 그대로 볼 수 있어요.",
     unsupported: "이 브라우저는 알림을 지원하지 않아요. 타임라인의 D-Day는 그대로 볼 수 있어요.",
     denied:
