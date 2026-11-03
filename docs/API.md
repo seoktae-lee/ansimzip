@@ -470,7 +470,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - 검증: `balanceDate ≥ contractDate`, `leaseEndDate > balanceDate`, 금액 ≥ 0 → 어기면 `400 VALIDATION_FAILED`(`reason: OUT_OF_RANGE`).
 - **날짜가 바뀌면 타임라인·알림이 다시 계산된다**(서버가 처리, 프론트는 `GET /timeline` 다시 부르기).
 - `currentPhase` 자동 판단: 계약일 전 `BEFORE`, 계약일 ~ 잔금일 전 `DURING`, 잔금일부터 `AFTER`, 날짜 없으면 `BEFORE`.
-- 동규형 공시가 화면: 로그인 상태면 조회할 때 입력한 `houseType` · `deposit` · `address`를 이 API로 저장해 둔다(등기부 화면에서 다시 안 묻게).
+- **계약 전 1번(등기부) · 2번(공시가) 화면의 주소**: 할 일 순서는 등기부가 1번이지만 사용자는 어느 쪽을 먼저 해도 된다. 그래서 **주소를 먼저 받은 화면이 저장하고, 다른 화면은 저장된 값으로 미리 채운다.** 두 화면 모두 로그인 상태면 저장된 `address`로 주소 · 동 · 호 칸을 채우고, 사용자가 입력 · 수정한 `address`(주소 검색 결과 + 동 · 호를 합친 것)를 이 API로 저장한다. 공시가 화면은 `houseType` · `deposit`도 함께 저장한다. 집주인 이름은 저장하지 않는다(8-7). 비로그인은 저장하지 않는다.
 
 ---
 
@@ -695,6 +695,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `purpose` | 필수 | `BEFORE_CONTRACT` · `BEFORE_BALANCE` · `AFTER_MOVE_IN` |
 | `landlordName` | `BEFORE_CONTRACT` 필수 | 계약서상 집주인 이름. 대조 후 버림 |
 | `jibunAddress`, `dong`, `ho` | 선택 | 비면 `contract`의 주소 사용. 둘 다 없으면 주소 대조 `NEEDS_CHECK` |
+
+- **주소 저장 (계약 전 1번 화면)**: 로그인 상태면 화면이 저장된 `contract.address`로 주소 · 동 · 호 칸을 미리 채우고, 분석을 누를 때 사용자가 입력 · 수정한 주소(검색 결과 + 동 · 호)를 `PATCH /contracts/current`로 저장한다(8-3). 집주인 이름은 저장하지 않는다(대조 후 버림). 비로그인은 저장하지 않는다.
 
 - 로그인: `BEFORE_CONTRACT`는 선택(비로그인은 결과를 job `result`로만 주고 저장 안 함). `BEFORE_BALANCE`·`AFTER_MOVE_IN`은 필수(계약 전 결과와 비교).
 - **확인 3회 [확정]** (11/2 상세기획서와 같음):
@@ -1081,6 +1083,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |
 | 2026-11-01 | v1.0.6 | 계약 전 할 일을 5개로 변경: 3번 `RENT_CONVERSION`(전월세 전환율 확인) 추가, 명단 4번·세금 5번. "적정 월세" 표현 금지 유지 |
 | 2026-11-03 | v1.0.8 | 실제 등기부 PDF 4개 시험 결과로 8-7 파싱 규칙 확정: 값별 읽는 곳(요약만으로는 부족), 취소선·말소 등기·신탁 말소, 변경·부기, 워터마크, 표 행 묶기, 요약 없는 PDF·발급본 처리. `restriction.items[].section`·`registry_entry.section` 추가. 요약·본문이 다르면 실패 대신 합집합 + `NEEDS_CHECK`. 등기부 확인 3회 확정(`BEFORE_BALANCE`·`REGISTRY_BEFORE_BALANCE` 추가, 계약 후 1번째·마감일 잔금일). 12장 샘플 확인 행 삭제 |
+| 2026-11-03 | v1.0.10 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 등기부 화면 주소 저장 명시(8-7) |
 
 | 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
 | 2026-11-02 | v1.0.7 | 등기부 PDF를 Object Storage에 보관하지 않고 분석 직후 폐기하도록 확정(2-5, 8-7). 7일 파기 배치 없음 |
