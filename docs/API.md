@@ -1053,10 +1053,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
 | 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |
 | 2026-11-01 | v1.0.6 | 계약 전 할 일을 5개로 변경: 3번 `RENT_CONVERSION`(전월세 전환율 확인) 추가, 명단 4번·세금 5번. "적정 월세" 표현 금지 유지 |
+| 2026-11-03 | v1.0.8 | 실제 등기부 PDF 4개 시험 결과로 8-7 파싱 규칙 확정: 값별 읽는 곳(요약만으로는 부족), 취소선·말소 등기·신탁 말소, 변경·부기, 워터마크, 표 행 묶기, 요약 없는 PDF·발급본 처리. `restriction.items[].section`·`registry_entry.section` 추가. 요약·본문이 다르면 실패 대신 합집합 + `NEEDS_CHECK`. 등기부 확인 3회 확정(`BEFORE_BALANCE`·`REGISTRY_BEFORE_BALANCE` 추가, 계약 후 1번째·마감일 잔금일). 12장 샘플 확인 행 삭제 |
 
 | 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
 | 2026-11-02 | v1.0.7 | 등기부 PDF를 Object Storage에 보관하지 않고 분석 직후 폐기하도록 확정(2-5, 8-7). 7일 파기 배치 없음 |
-| 2026-11-03 | v1.0.12 | 8-9 브이월드 결과 판정: 정상 응답에도 빈 `resultCode`가 오므로 값이 있을 때만 `UNAVAILABLE`, 판정 순서 명시 |
 
 
 ## 수동 일정 편집 부록
