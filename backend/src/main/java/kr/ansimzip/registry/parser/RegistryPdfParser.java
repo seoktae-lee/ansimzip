@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 import kr.ansimzip.common.error.ErrorCode;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 
 /**
  * 등기사항전부증명서 PDF → 판단에 필요한 값. 저장·업로드·job 과 무관한 순수 함수다.
@@ -63,6 +64,8 @@ public final class RegistryPdfParser {
             Pattern.compile("제\\s*([0-9A-Za-z가-힣]{1,6}?)\\s*동(?=\\s|$)");
     private static final Pattern HO = Pattern.compile("제\\s*([0-9A-Za-z가-힣-]{1,8}?)\\s*호(?=\\s|$)");
 
+    static final int MAX_PAGES = 100;
+
     private RegistryPdfParser() {}
 
     public static RegistryParseResult parse(byte[] pdf) {
@@ -71,7 +74,14 @@ public final class RegistryPdfParser {
         }
         List<List<PdfLine>> pages;
         try (PDDocument document = Loader.loadPDF(pdf)) {
+            // 등기부는 길어도 수십 쪽. 글자만 많은 큰 PDF 가 작업 스레드를 오래 붙잡지 않게 읽기 전에 막는다
+            if (document.getNumberOfPages() > MAX_PAGES) {
+                throw new RegistryParseException(ErrorCode.REGISTRY_NOT_REGISTRY);
+            }
             pages = StrikeAwareTextExtractor.extract(document);
+        } catch (InvalidPasswordException e) {
+            // 열람 암호가 걸린 PDF. PDF 는 맞으니 "PDF 아님"이 아니라 "읽지 못함"
+            throw new RegistryParseException(ErrorCode.REGISTRY_PARSE_FAILED, e);
         } catch (IOException e) {
             throw new RegistryParseException(ErrorCode.REGISTRY_NOT_PDF, e);
         }
