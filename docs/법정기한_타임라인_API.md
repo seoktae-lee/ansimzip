@@ -54,7 +54,7 @@ API.md 5-1·8-4의 후속 부록이다. 계약 중 부록([계약중타임라인
 | `RESIDENCE_CHANGE_REPORT` | dueDate=`entry`, deadline=`entry`+15일 |
 | `LEASE_REPORT` | deadline=`contractDate`+30일, dueDate=`balanceDate`와 deadline 중 **빠른 날**(한쪽만 있으면 그 값) |
 | `REGISTRY_AFTER_MOVE_IN` | dueDate=`base`+1일, deadline=null |
-| `DEPOSIT_GUARANTEE` | dueDate=`base`+1일, deadline=`contractDate`와 `leaseEndDate`의 중간 날짜(일수 차이를 2로 나눈 몫을 `contractDate`에 더함) |
+| `DEPOSIT_GUARANTEE` | dueDate=`base`+1일, deadline=`contractDate`와 `leaseEndDate`의 중간 날짜(일수 차이를 2로 나눈 몫을 `contractDate`에 더함). `leaseEndDate`가 `contractDate` 이하이면(일정 PUT으로 계약일이 뒤로 간 경우) null |
 | BEFORE·DURING 항목 | dueDate=`contractDate`, deadline=null (5-1 그대로) |
 
 - `dDay` = `dueDate` − `today`(일). 필요한 날짜가 하나라도 없으면 해당 값은 null이며 다른 값으로 대신 채우지 않는다. `deadline`이 지났는지는 서버가 판정하지 않고 화면이 `deadline`과 오늘을 비교해 보조 문구로만 쓴다(단정 금지).
@@ -81,8 +81,8 @@ API.md 5-1·8-4의 후속 부록이다. 계약 중 부록([계약중타임라인
 - `MOVE_IN_REPORT`: 외국인이면 false. `RESIDENCE_CHANGE_REPORT`: 내국인이면 false(5장). 계약 후 단계에서는 둘 중 하나가 늘 비대상이라 AFTER의 적용 대상은 최대 4개다.
 - `RESIDENCE_CHANGE_REPORT` 상세 화면에는 "등록외국인 기준 15일입니다. 외국국적동포 국내거소신고는 기한이 다를 수 있어 출입국·외국인관서에 확인하세요" 안내를 넣는다. 입력이 `is_foreigner` 하나뿐이라 체류 자격을 나누지 않기 때문이다.
 - `LEASE_REPORT`는 금액과 지역을 모두 본다. 하나라도 "대상 아님"이면 false.
-  - 금액: `deposit`이 null이면 판단할 수 없으므로 통과(true 쪽). `deposit`이 있으면 `deposit` > 60,000,000 **또는** `monthlyRent`(null은 0) > 300,000일 때만 통과.
-  - 지역: `roadAddress`의 첫 단어(시도)가 "광역시"로 끝나지 않고 "경기도"도 아니면서, 둘째 단어(시군구)가 "군"으로 끝나면 대상 아님. 예: "충청남도 예산군 …" → false, "부산광역시 기장군 …"·"경기도 양평군 …" → 통과. 주소가 없으면 통과. 시행령 문언대로 강원·전북특별자치도의 군도 대상 아님으로 본다.
+  - 금액: `deposit`이 null이면 판단할 수 없으므로 통과(true 쪽). `deposit`이 있으면 `deposit` > 60,000,000 **또는** `monthlyRent`(null은 0, `leaseType`이 `JEONSE`면 0) > 300,000일 때만 통과.
+  - 지역: `address.roadAddress`의 첫 단어(시도)가 "광역시"로 끝나지 않고 "경기도"도 아니면서, 둘째 단어(시군구)가 "군"으로 끝나면 대상 아님. 예: "충청남도 예산군 …" → false, "부산광역시 기장군 …"·"경기도 양평군 …" → 통과. 주소가 없으면 통과. 시행령 문언대로 강원·전북특별자치도의 군도 대상 아님으로 본다.
   - 판단할 수 없어 true가 된 경우(금액 null)는 화면이 "대상인지 확인" 안내를 낸다. 갱신 계약 제외 조건은 입력 값이 없어 서버가 판정하지 않고 상세 안내 문구로만 알린다.
 - `isApplicable: false`이면 `status: SKIPPED`로 내고 `dueDate`·`dDay`·`deadline`·`effectiveAt`은 null, 저장된 사용자 상태를 덮어쓰지 않는다. 상태 저장 API 규칙은 바꾸지 않고, 비대상 항목은 집계에서만 제외한다.
 
@@ -111,7 +111,7 @@ D-Day 계산은 CLAUDE.md 규칙상 테스트가 필수다. 아래를 순수 계
 
 ## 영향 범위
 
-- `contract` 엔티티에 `move_in_date`·`deposit`·`monthly_rent`·`road_address` 읽기 매핑이 필요하다. 이 컬럼은 V3(#77)에 있으므로 **구현 선행 조건에 #77을 포함**한다. 값을 쓰는 입력 경로(`PATCH /contracts/current`, #97·#99)가 머지되기 전에는 `moveInDate`가 null일 수 있다 → 위 규칙대로 `balanceDate`로 계산된다.
+- `contract` 엔티티에 `move_in_date`·`deposit`·`monthly_rent`·`lease_type`·`address`(jsonb의 `roadAddress`) 읽기 매핑이 필요하다. 이 컬럼은 V3(#77)에 있으므로 **구현 선행 조건에 #77을 포함**한다. 값을 쓰는 입력 경로(`PATCH /contracts/current`, #97·#99)가 머지되기 전에는 `moveInDate`가 null일 수 있다 → 위 규칙대로 `balanceDate`로 계산된다.
 - 신규 마이그레이션은 필요하지 않다. 상태 저장 API는 `RESIDENCE_CHANGE_REPORT`의 `doneDate` 허용만 늘어난다(8-4).
 - 프론트: 응답 모양은 그대로다. BEFORE/AFTER 화면(동규)은 비대상 숨김과 "순번/totalCount" 표기를 적용한다. `frontend/src/mocks/timeline.ts`의 예시는 8-4 예시와 같이 맞춘다.
 - 구현 선행: #77 → 계약 중 조회·상태 저장 스택(#65 → #71). 그 위에 올리고 머지 순서를 PR 본문에 적는다.
