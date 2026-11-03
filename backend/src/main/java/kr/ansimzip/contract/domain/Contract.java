@@ -58,7 +58,10 @@ public class Contract {
         return end != null && !today.isBefore(end) ? "AFTER" : "DURING";
     }
 
-    /** 값이 하나라도 바뀌었을 때만 revision을 올린다(같은 값 재전송은 재시도로 본다). */
+    /**
+     * 값이 하나라도 바뀌었을 때만 저장 시각을 바꾼다(같은 값 재전송은 재시도로 본다). revision은 수동 일정 스냅샷의 키만 지키므로 올리지 않고, 새 행일 때만
+     * V3 제약(revision >= 1)에 맞춰 1로 만든다.
+     */
     public boolean applyDetails(
             String houseType,
             String leaseType,
@@ -85,7 +88,7 @@ public class Contract {
         this.moveInDate = moveInDate;
         this.leaseEndDate = leaseEndDate;
         updatedAt = now;
-        revision++;
+        if (revision == 0) revision = 1;
         return true;
     }
 

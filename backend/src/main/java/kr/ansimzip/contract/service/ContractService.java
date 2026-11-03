@@ -46,7 +46,8 @@ public class ContractService {
     private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     private static final Pattern ADM_CD = Pattern.compile("\\d{10}");
     private static final Pattern PNU = Pattern.compile("\\d{19}");
-    private static final Pattern HO = Pattern.compile("\\d{1,10}");
+    // 오피스텔 "A-101"도 받는다(3장·8-9). 숫자만인지는 조회 API가 각자 검사한다.
+    private static final Pattern HO = Pattern.compile("[가-힣A-Za-z0-9-]{1,20}");
 
     private final ContractRepository contracts;
     private final JsonMapper json;
@@ -86,18 +87,27 @@ public class ContractService {
         contracts.lockUser(userId).orElseThrow(() -> new ApiException(ErrorCode.AUTH_REQUIRED));
         var contract = contracts.findByUserId(userId).orElseGet(() -> Contract.forUser(userId));
         LocalDate end = body.has("leaseEndDate") ? leaseEnd : contract.getLeaseEndDate();
-        // 보낸 경우만 검사한다. 잔금일이 수동 일정에서 바뀌어 생긴 기존 불일치로 다른 칸 저장까지 막지 않는다.
+        // 보낸 경우만 검사한다. 일정 날짜가 수동 일정에서 바뀌어 생긴 기존 불일치로 다른 칸 저장까지 막지 않는다.
+        // 계약일보다 앞서면 보증보험 중간 날짜가 뒤집힌 기간으로 계산된다.
         if (body.has("leaseEndDate")
                 && end != null
-                && contract.getBalanceDate() != null
-                && !end.isAfter(contract.getBalanceDate()))
+                && (notAfter(end, contract.getContractDate())
+                        || notAfter(end, contract.getBalanceDate())))
             throw ApiException.invalid("leaseEndDate", Reason.OUT_OF_RANGE);
+        String lease = body.has("leaseType") ? leaseType : contract.getLeaseType();
+        Long monthly = body.has("monthlyRent") ? rent : contract.getMonthlyRent();
+        // 전세로 바꾸면 이전 월세를 지운다. 남겨 두면 임대차 신고 대상이 월세 기준으로 잘못 판정된다.
+        if ("JEONSE".equals(lease)) {
+            if (body.has("monthlyRent") && rent != null && rent > 0)
+                throw ApiException.invalid("monthlyRent", Reason.OUT_OF_RANGE);
+            monthly = null;
+        }
         boolean changed =
                 contract.applyDetails(
                         body.has("houseType") ? houseType : contract.getHouseType(),
-                        body.has("leaseType") ? leaseType : contract.getLeaseType(),
+                        lease,
                         body.has("deposit") ? deposit : contract.getDeposit(),
-                        body.has("monthlyRent") ? rent : contract.getMonthlyRent(),
+                        monthly,
                         body.has("address") ? address : contract.getAddress(),
                         body.has("moveInDate") ? moveIn : contract.getMoveInDate(),
                         end,
@@ -188,9 +198,10 @@ public class ContractService {
         String road = text(node, "roadAddress", true, 200, null, errors);
         String jibun = text(node, "jibunAddress", true, 200, null, errors);
         String admCd = text(node, "admCd", true, 10, ADM_CD, errors);
-        String pnu = text(node, "pnu", true, 19, PNU, errors);
+        // 주소 검색이 지번 형식 때문에 null을 줄 수 있어 선택 값이다. 없으면 pnu가 필요한 조회만 그 화면에서 막는다.
+        String pnu = text(node, "pnu", false, 19, PNU, errors);
         String dong = text(node, "dong", false, 20, null, errors);
-        String ho = text(node, "ho", false, 10, HO, errors);
+        String ho = text(node, "ho", false, 20, HO, errors);
         if (errors.size() > before) return null;
         return json.writeValueAsString(new Address(road, jibun, dong, ho, admCd, pnu));
     }
@@ -227,6 +238,10 @@ public class ContractService {
             return null;
         }
         return text;
+    }
+
+    private static boolean notAfter(LocalDate end, LocalDate other) {
+        return other != null && !end.isAfter(other);
     }
 
     private static String string(LocalDate day) {

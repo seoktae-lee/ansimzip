@@ -77,7 +77,9 @@ class ContractStorageTest {
         assertNull(empty.deposit());
         assertNull(empty.updatedAt());
         assertEquals("BEFORE", empty.currentPhase());
+        // 계약 행이 없을 때 바뀌는 값이 없는 요청은 행을 만들지 않는다(V3 revision >= 1 제약).
         assertNull(contracts.patch(id, body("{}")).updatedAt());
+        assertNull(contracts.patch(id, body("{\"deposit\":null}")).updatedAt());
         assertEquals(
                 0,
                 jdbc.queryForObject(
@@ -111,36 +113,88 @@ class ContractStorageTest {
         assertNull(cleared.address());
         assertEquals(10_000_000L, cleared.deposit());
         assertEquals("2026-12-05", cleared.moveInDate());
-        assertEquals(2, revision(id));
+        // 새 행만 1로 만들고, 그 뒤 PATCH는 revision을 올리지 않는다.
+        assertEquals(1, revision(id));
     }
 
     @Test
-    void sameValueRetryKeepsRevisionAndChangeInvalidatesManualSchedule() {
+    void patchNeverInvalidatesOpenManualScheduleAndRetryKeepsTimestamp() {
         long id = user();
-        var stale = schedules.put(id, schedule(0L, "2026-11-03", "2026-11-28"));
-        assertEquals(1, stale.revision());
-        contracts.patch(id, body("{\"deposit\":150000000}"));
-        assertEquals(2, revision(id));
+        var opened = schedules.put(id, schedule(0L, "2026-11-03", "2026-11-28"));
+        assertEquals(1, opened.revision());
+        // 공시가 화면이 조회할 때마다 PATCH해도 열어 둔 일정 화면이 409가 되지 않는다.
+        contracts.patch(
+                id,
+                body(
+                        "{\"deposit\":150000000,\"moveInDate\":\"2026-12-05\",\"address\":"
+                                + ADDRESS
+                                + "}"));
+        assertEquals(1, revision(id));
         var at =
                 jdbc.queryForObject(
                         "select updated_at from contract where user_id=?",
                         OffsetDateTime.class,
                         id);
         contracts.patch(id, body("{\"deposit\":150000000}"));
-        assertEquals(2, revision(id));
         assertEquals(
                 at,
                 jdbc.queryForObject(
                         "select updated_at from contract where user_id=?",
                         OffsetDateTime.class,
                         id));
-        var conflict =
+        assertEquals(2, schedules.put(id, schedule(1L, "2026-11-04", "2026-11-28")).revision());
+        // 일정 PUT은 PATCH가 저장한 칸을 덮지 않는다.
+        var after = contracts.get(id);
+        assertEquals("2026-11-04", after.contractDate());
+        assertEquals(150_000_000L, after.deposit());
+        assertEquals("2026-12-05", after.moveInDate());
+    }
+
+    @Test
+    void addressAcceptsMissingPnuOfficetelHoAndReplacesDongHoAsWhole() {
+        long id = user();
+        var officetel =
+                contracts.patch(
+                        id,
+                        body(
+                                "{\"houseType\":\"OFFICETEL\",\"address\":"
+                                        + ADDRESS.replace("\"1123011000102700000\"", "null")
+                                                .replace("\"1204\"", "\"A-101\"")
+                                        + "}"));
+        assertNull(officetel.address().pnu());
+        assertEquals("A-101", officetel.address().ho());
+        // 8-2 항목에는 동·호가 없다. 프론트가 합치지 않고 보내면 동·호는 지워진다.
+        var searchItem = ADDRESS.replace(",\"dong\":\"101\",\"ho\":\"1204\"", "");
+        var replaced = contracts.patch(id, body("{\"address\":" + searchItem + "}"));
+        assertNull(replaced.address().dong());
+        assertNull(replaced.address().ho());
+        assertEquals("1123011000102700000", replaced.address().pnu());
+    }
+
+    @Test
+    void jeonseClearsRentAndRejectsPositiveRent() {
+        long id = user();
+        contracts.patch(
+                id,
+                body("{\"leaseType\":\"MONTHLY\",\"deposit\":30000000,\"monthlyRent\":500000}"));
+        var jeonse = contracts.patch(id, body("{\"leaseType\":\"JEONSE\"}"));
+        assertNull(jeonse.monthlyRent());
+        assertNull(
+                jdbc.queryForObject(
+                        "select monthly_rent from contract where user_id=?", Long.class, id));
+        var error =
                 assertThrows(
                         ApiException.class,
-                        () -> schedules.put(id, schedule(1L, "2026-11-04", "2026-11-28")));
-        assertEquals(ErrorCode.SCHEDULE_CHANGED, conflict.getCode());
-        // 일정 날짜는 PATCH가 건드리지 않는다.
-        assertEquals("2026-11-03", contracts.get(id).contractDate());
+                        () -> contracts.patch(id, body("{\"monthlyRent\":300000}")));
+        assertEquals(
+                List.of(new FieldErrorDto("monthlyRent", Reason.OUT_OF_RANGE)), error.getErrors());
+        assertNull(contracts.patch(id, body("{\"monthlyRent\":0}")).monthlyRent());
+        // 월세로 바꾸면서 같이 보내면 받는다.
+        assertEquals(
+                400_000L,
+                contracts
+                        .patch(id, body("{\"leaseType\":\"MONTHLY\",\"monthlyRent\":400000}"))
+                        .monthlyRent());
     }
 
     @Test
@@ -201,7 +255,7 @@ class ContractStorageTest {
                                 "address.jibunAddress",
                                 Reason.REQUIRED),
                         new Case(
-                                "{\"address\":" + ADDRESS.replace("\"1204\"", "\"12A\"") + "}",
+                                "{\"address\":" + ADDRESS.replace("\"1204\"", "\"12/4\"") + "}",
                                 "address.ho",
                                 Reason.INVALID_FORMAT),
                         new Case(
@@ -233,6 +287,25 @@ class ContractStorageTest {
         assertNull(contracts.get(id).monthlyRent());
         assertEquals(1, revision(id));
         assertThrows(ApiException.class, () -> contracts.patch(id, body("[]")));
+    }
+
+    @Test
+    void leaseEndMustFollowContractDateEvenWithoutBalance() {
+        long id = user();
+        schedules.put(id, schedule(0L, "2026-11-03", null));
+        var error =
+                assertThrows(
+                        ApiException.class,
+                        () -> contracts.patch(id, body("{\"leaseEndDate\":\"2026-11-02\"}")));
+        assertEquals(
+                List.of(new FieldErrorDto("leaseEndDate", Reason.OUT_OF_RANGE)), error.getErrors());
+        assertEquals(
+                "2026-11-04",
+                contracts.patch(id, body("{\"leaseEndDate\":\"2026-11-04\"}")).leaseEndDate());
+        long none = user();
+        assertEquals(
+                "2026-01-01",
+                contracts.patch(none, body("{\"leaseEndDate\":\"2026-01-01\"}")).leaseEndDate());
     }
 
     @Test
