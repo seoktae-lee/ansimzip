@@ -290,7 +290,8 @@ contract         id, user_id(unique, FK), house_type, lease_type, deposit, month
                  contract_date, down_payment_date, down_payment_time, interim_payment_date,
                  balance_date, move_in_date, move_in_report_date, broker_fee_date, lease_end_date,
                  registry_check_date, revision(>= 1, 수동 일정 충돌 검사), updated_at   (V3, #77)
-timeline_event   id, user_id, event_type(OTHER만), title, date, time, source(USER|EXTRACTED), created_at
+timeline_event   id, user_id, client_key, kind, event_type, title, date, time, source(USER|EXTRACTED), sort_order
+                 UNIQUE(user_id, client_key)
 task_status      user_id, task_code, status, updated_at        PK(user_id, task_code)
 registry_check   id, user_id, purpose, issued_at, pending_application, has_trust,
                  owner_name_hash, owner_transfer_receipt_nos(text[]),
