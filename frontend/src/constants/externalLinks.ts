@@ -2,6 +2,10 @@
 // 화면 문구(이름·설명)는 i18n 의 link.<key>.title / .desc
 
 export const EXTERNAL_LINKS = {
+  /** 행정안전부 주민등록증 진위확인 안내가 연결하는 정부24 */
+  identityGov24: "https://plus.gov.kr/",
+  /** 경찰청 교통민원24 — 운전면허증 진위여부 */
+  efine: "https://www.efine.go.kr/main/main.do",
   /** 부동산거래관리시스템 — 주택 임대차 신고 */
   rtms: "https://rtms.molit.go.kr/",
   /** 주택도시보증공사 — 전세보증금 반환보증 */
