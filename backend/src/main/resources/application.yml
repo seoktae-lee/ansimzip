@@ -68,6 +68,13 @@ server:
 ansimzip:
   juso:
     api-key: ${JUSO_API_KEY:}           # 비면 가짜 주소 검색
+  hug:
+    api-key: ${HUG_API_KEY:}            # 비면 local 은 가짜 명단, prod 는 UNAVAILABLE
+  vworld:                               # 공시가격(브이월드 공동주택가격). 비면 UNAVAILABLE
+    api-key: ${VWORLD_API_KEY:}
+    domain: ${VWORLD_DOMAIN:}           # 키 발급 때 등록한 도메인
+  data-go-kr:                           # 실거래(국토부). 비면 502
+    api-key: ${DATA_GO_KR_API_KEY:}
   llm:
     api-key: ${ANTHROPIC_API_KEY:}      # 비면 가짜 LLM
     model: ${ANTHROPIC_MODEL:claude-opus-5-5}
