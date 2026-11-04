@@ -29,7 +29,7 @@ export type EventType =
   | "BROKER_FEE"
   | "LEASE_END"
   | "OTHER";
-export type RegistryCheckPurpose = "BEFORE_CONTRACT" | "AFTER_MOVE_IN";
+export type RegistryCheckPurpose = "BEFORE_CONTRACT" | "BEFORE_BALANCE" | "AFTER_MOVE_IN";
 export type DefaulterMatch = "MATCHED" | "NOT_MATCHED" | "UNAVAILABLE";
 export type OwnerNameMatch = "MATCHED" | "NOT_MATCHED" | "NOT_PROVIDED" | "NO_REGISTRY";
 export type FlagCode = "LEGAL_DEADLINE_EXCEEDED" | "DATE_ORDER" | "PAST_DATE";
@@ -294,12 +294,15 @@ export type RegistryMortgageItem = {
   rankNo: string;
   receiptDate: IsoDate;
   receiptNo: string;
-  maxClaimAmount: number;
+  /** 못 읽으면 null (합계에서 빠짐) */
+  maxClaimAmount: number | null;
   isNew: boolean;
 };
 
 export type RegistryRestrictionItem = {
   type: RestrictionType;
+  /** 순위번호가 갑구·을구에서 겹친다 (예: 갑7 압류, 을7 임차권) */
+  section: "GAP" | "EUL";
   rankNo: string;
   receiptDate: IsoDate;
   receiptNo: string;
@@ -326,9 +329,16 @@ export type RegistryCheckResponse = {
     count: number;
     maxClaimTotal: number;
     newCount: number;
+    /** 요약 페이지와 본문 목록이 달라 합집합을 보여 줌 */
+    isSourceMismatch: boolean;
     items: RegistryMortgageItem[];
   };
-  restriction: { result: CheckResult; newCount: number; items: RegistryRestrictionItem[] };
+  restriction: {
+    result: CheckResult;
+    newCount: number;
+    isSourceMismatch: boolean;
+    items: RegistryRestrictionItem[];
+  };
   createdAt: IsoDateTime | null;
 };
 
