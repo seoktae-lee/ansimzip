@@ -29,7 +29,7 @@ export type EventType =
   | "BROKER_FEE"
   | "LEASE_END"
   | "OTHER";
-export type RegistryCheckPurpose = "BEFORE_CONTRACT" | "AFTER_MOVE_IN";
+export type RegistryCheckPurpose = "BEFORE_CONTRACT" | "BEFORE_BALANCE" | "AFTER_MOVE_IN";
 export type DefaulterMatch = "MATCHED" | "NOT_MATCHED" | "UNAVAILABLE";
 export type OwnerNameMatch = "MATCHED" | "NOT_MATCHED" | "NOT_PROVIDED" | "NO_REGISTRY";
 export type FlagCode = "LEGAL_DEADLINE_EXCEEDED" | "DATE_ORDER" | "PAST_DATE";
@@ -39,6 +39,7 @@ export type Flag = { code: FlagCode };
 export type TaskCode =
   | "REGISTRY_BEFORE_CONTRACT"
   | "DEPOSIT_RATIO"
+  | "RENT_CONVERSION"
   | "DEFAULTER_LIST"
   | "LANDLORD_TAX"
   | "LANDLORD_IDENTITY"
@@ -293,12 +294,15 @@ export type RegistryMortgageItem = {
   rankNo: string;
   receiptDate: IsoDate;
   receiptNo: string;
-  maxClaimAmount: number;
+  /** 못 읽으면 null (합계에서 빠짐) */
+  maxClaimAmount: number | null;
   isNew: boolean;
 };
 
 export type RegistryRestrictionItem = {
   type: RestrictionType;
+  /** 순위번호가 갑구·을구에서 겹친다 (예: 갑7 압류, 을7 임차권) */
+  section: "GAP" | "EUL";
   rankNo: string;
   receiptDate: IsoDate;
   receiptNo: string;
@@ -325,9 +329,16 @@ export type RegistryCheckResponse = {
     count: number;
     maxClaimTotal: number;
     newCount: number;
+    /** 요약 페이지와 본문 목록이 달라 합집합을 보여 줌 */
+    isSourceMismatch: boolean;
     items: RegistryMortgageItem[];
   };
-  restriction: { result: CheckResult; newCount: number; items: RegistryRestrictionItem[] };
+  restriction: {
+    result: CheckResult;
+    newCount: number;
+    isSourceMismatch: boolean;
+    items: RegistryRestrictionItem[];
+  };
   createdAt: IsoDateTime | null;
 };
 
@@ -356,18 +367,37 @@ export type DefaulterResponse = {
 
 // ---- 공시가격 · 실거래가 (8-9) ----
 
-/** 오피스텔도 공개 파일 DB 적재로 조회한다 (API.md v1.0.2) */
-export type OfficialPriceStatus = "FOUND" | "NOT_FOUND" | "UNAVAILABLE";
+/** 오피스텔은 국세청 기준시가 파일을 DB에 적재해 조회한다. AMBIGUOUS 는 오피스텔 후보 선택 필요 */
+export type OfficialPriceStatus = "FOUND" | "NOT_FOUND" | "UNAVAILABLE" | "AMBIGUOUS";
+
+/** 화면 이름을 가른다: 공동주택가격(빌라·아파트) / 국세청 기준시가(오피스텔) */
+export type OfficialPriceType = "PUBLIC_HOUSING_PRICE" | "NTS_STANDARD_PRICE";
+
+export type OfficetelCandidate = {
+  unitId: number;
+  buildingName: string;
+  floor: string;
+  ho: string;
+  exclusiveArea: number;
+  sharedArea: number;
+  officialPrice: number;
+};
 
 export type HousingPriceQuery = {
   houseType: Exclude<HouseType, "HOUSE">;
   pnu: string;
   lawdCd: string;
-  jibun: string;
-  dong: string;
+  jibunAddress: string;
+  /** 동이 없는 건물은 보내지 않는다. "가" · "B" 처럼 숫자가 아닌 값도 있다 */
+  dong?: string;
+  /** 숫자만. 오피스텔은 "A-101" 처럼 글자도 있다 */
   ho: string;
   deposit: number;
   exclusiveArea?: number;
+  /** 오피스텔: 지번으로 못 찾았을 때 후보를 찾는 데 쓴다 */
+  buildingName?: string;
+  /** 오피스텔: candidates 에서 사용자가 고른 값 */
+  unitId?: number;
 };
 
 export type HousingPriceResponse = {
@@ -375,6 +405,8 @@ export type HousingPriceResponse = {
   deposit: number;
   officialPrice: number | null;
   officialPriceStatus: OfficialPriceStatus;
+  officialPriceType: OfficialPriceType;
+  candidates: OfficetelCandidate[];
   baseYear: number | null;
   depositRatio: number | null;
   trades: {

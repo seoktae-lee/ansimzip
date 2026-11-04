@@ -1,6 +1,6 @@
 import type { DefaulterResponse } from "@/types/api";
 
-/** API.md 8-8 GET /defaulters?name= — [미확정] HUG 실제 응답 확인 후 바뀔 수 있다 */
+/** API.md 8-8 GET /defaulters?name= */
 export const defaulterMock: DefaulterResponse = {
   match: "MATCHED",
   baseDate: "2026-02-28",

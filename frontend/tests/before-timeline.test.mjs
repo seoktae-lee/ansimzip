@@ -1,0 +1,70 @@
+// 실행: node --experimental-strip-types --test tests/before-timeline.test.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+    getBeforePosition,
+    getBeforeTimeline,
+} from "../src/features/before/beforeTimelineModel.ts";
+
+test("저장값이 없으면 정해진 순서의 5개이고 첫 항목이 현재 할 일이다", () => {
+    const { rows, doneCount, totalCount } = getBeforeTimeline(null);
+    assert.deepEqual(
+        rows.map((row) => row.taskCode),
+        [
+            "REGISTRY_BEFORE_CONTRACT",
+            "DEPOSIT_RATIO",
+            "RENT_CONVERSION",
+            "DEFAULTER_LIST",
+            "LANDLORD_TAX",
+        ],
+    );
+    assert.deepEqual(
+        rows.map((row) => row.order),
+        [1, 2, 3, 4, 5],
+    );
+    assert.equal(doneCount, 0);
+    assert.equal(totalCount, 5);
+    assert.equal(rows.filter((row) => row.isCurrent).length, 1);
+    assert.equal(rows[0].isCurrent, true);
+});
+
+test("등기부와 명단만 상세 화면으로 들어갈 수 있다", () => {
+    const ready = getBeforeTimeline(null).rows.filter((row) => row.isReady);
+    assert.deepEqual(
+        ready.map((row) => row.taskCode),
+        ["REGISTRY_BEFORE_CONTRACT", "DEFAULTER_LIST"],
+    );
+});
+
+test("완료 상태를 반영하고 다음 TODO 를 현재 할 일로 옮긴다", () => {
+    const { rows, doneCount } = getBeforeTimeline({
+        REGISTRY_BEFORE_CONTRACT: { status: "DONE" },
+        DEPOSIT_RATIO: { status: "SKIPPED" },
+        RENT_CONVERSION: { status: "DONE" },
+    });
+    assert.equal(doneCount, 2);
+    assert.equal(rows.find((row) => row.isCurrent)?.taskCode, "DEFAULTER_LIST");
+});
+
+test("SKIPPED 는 완료 수에 넣지 않는다", () => {
+    assert.equal(getBeforeTimeline({ DEFAULTER_LIST: { status: "SKIPPED" } }).doneCount, 0);
+});
+
+test("알 수 없는 저장값은 완료로 보이지 않는다", () => {
+    const { rows, doneCount } = getBeforeTimeline({ DEFAULTER_LIST: { status: "HACKED" } });
+    assert.equal(doneCount, 0);
+    assert.equal(rows.find((row) => row.taskCode === "DEFAULTER_LIST")?.status, "TODO");
+});
+
+test("다른 단계의 완료 상태는 세지 않는다", () => {
+    assert.equal(getBeforeTimeline({ MOVE_IN_REPORT: { status: "DONE" } }).doneCount, 0);
+});
+
+test("상세 화면 상단 번호는 목록 순서로 계산한다", () => {
+    assert.deepEqual(getBeforePosition("REGISTRY_BEFORE_CONTRACT"), {
+        phase: "BEFORE",
+        order: 1,
+        total: 5,
+    });
+    assert.deepEqual(getBeforePosition("DEFAULTER_LIST"), { phase: "BEFORE", order: 4, total: 5 });
+});

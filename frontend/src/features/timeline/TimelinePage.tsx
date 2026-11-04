@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { Placeholder } from "@/app/Placeholder";
+import { BeforeTimeline } from "@/features/before/BeforeTimeline";
 import type { Phase } from "@/types/api";
 import { DuringTimeline } from "./DuringTimeline";
 import { createEmptyDuringTimeline } from "./model";
@@ -13,8 +14,9 @@ export default function TimelinePage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const requestedPhase = params.get("phase");
+  // 계약 날짜가 아직 없으면 현재 단계는 BEFORE 다 (API.md 8-3)
   const phase: Phase =
-    requestedPhase === "BEFORE" || requestedPhase === "AFTER" ? requestedPhase : "DURING";
+    requestedPhase === "DURING" || requestedPhase === "AFTER" ? requestedPhase : "BEFORE";
 
   function changePhase(nextPhase: Phase) {
     setParams((previous) => {
@@ -27,7 +29,9 @@ export default function TimelinePage() {
   return (
     <>
       <TimelinePhaseBar value={phase} onChange={changePhase} />
-      {phase === "DURING" ? (
+      {phase === "BEFORE" ? (
+        <BeforeTimeline />
+      ) : phase === "DURING" ? (
         <div className="px-6 pb-8">
           <DuringTimeline data={emptyTimeline} onAfter={() => changePhase("AFTER")} />
         </div>
