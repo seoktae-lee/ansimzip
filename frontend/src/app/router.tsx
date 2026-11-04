@@ -10,6 +10,12 @@ import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
+        path: "/dev/login",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/LoginPreviewPage")).default,
+        }),
+      },
+      {
         path: "/dev/clauses",
         lazy: async () => ({
           Component: (await import("@/features/dev/ClausesPreviewPage")).default,
@@ -155,11 +161,55 @@ export const router = createBrowserRouter([
             path: "/tasks/:taskCode",
             element: <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />,
           },
-          { path: "/schedule", element: <Placeholder name="일정관리" owner="석태" /> },
+          {
+            path: "/schedule",
+            lazy: async () => ({
+              Component: (await import("@/features/schedule/SchedulePage")).default,
+            }),
+          },
           { path: "/me/withdraw", element: <Placeholder name="회원 탈퇴" owner="동규" /> },
           ...devRoutes,
         ],
       },
+      ...(import.meta.env.DEV
+        ? [
+            {
+              lazy: async () => ({
+                Component: (await import("@/features/dev/SchedulePreviewFlow")).default,
+              }),
+              children: [
+                {
+                  element: <DetailLayout />,
+                  children: [
+                    {
+                      path: "/dev/schedule",
+                      lazy: async () => ({
+                        Component: (await import("@/features/dev/SchedulePreviewPage")).default,
+                      }),
+                    },
+                    {
+                      path: "/dev/schedule-auto",
+                      lazy: async () => ({
+                        Component: (await import("@/features/dev/ScheduleAutoPreviewPage")).default,
+                      }),
+                    },
+                  ],
+                },
+                {
+                  element: <TabLayout />,
+                  children: [
+                    {
+                      path: "/timeline/manual-preview",
+                      lazy: async () => ({
+                        Component: (await import("@/features/dev/ManualTimelinePreview")).default,
+                      }),
+                    },
+                  ],
+                },
+              ],
+            },
+          ]
+        : []),
       { path: "*", element: <Navigate to="/timeline" replace /> },
     ],
   },

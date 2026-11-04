@@ -17,10 +17,11 @@ type Props = {
   data: DuringTimelineData;
   onAfter: () => void;
   taskHref?: (task: TimelineTask) => string;
+  scheduleHref?: string;
 };
 
 /** 석태 담당 시안 1·7·7-1: 왼쪽 내 일정, 가운데 진행 선, 오른쪽 할 일. */
-export function DuringTimeline({ data, onAfter, taskHref }: Props) {
+export function DuringTimeline({ data, onAfter, taskHref, scheduleHref = "/schedule" }: Props) {
   const { t, i18n } = useTranslation();
   const progress = getDuringProgress(data.tasks);
   const eventGroups = groupTimelineEvents(data.events);
@@ -122,7 +123,7 @@ export function DuringTimeline({ data, onAfter, taskHref }: Props) {
           <div className="min-w-0 flex-1 pr-5">
             {data.events.length === 0 ? (
               <Link
-                to="/schedule"
+                to={scheduleHref}
                 className="border-pink/60 text-label focus-visible:ring-lime block rounded-lg border border-dashed p-3 focus-visible:ring-2"
               >
                 <span className="block">{t("timeline.emptyEvents")}</span>
@@ -132,7 +133,7 @@ export function DuringTimeline({ data, onAfter, taskHref }: Props) {
                 </span>
               </Link>
             ) : (
-              <EventList events={contractEvents} />
+              <EventList events={contractEvents} scheduleHref={scheduleHref} />
             )}
           </div>
           <ol aria-label={t("timeline.myTasks")} className="min-w-0 flex-1 space-y-2 pl-5">
@@ -179,7 +180,9 @@ export function DuringTimeline({ data, onAfter, taskHref }: Props) {
                 label={isBalance ? t("timeline.balanceDay") : undefined}
                 active={isBalance && progress.isComplete}
               />
-              <EventRow events={events}>{isBalance && balanceNote}</EventRow>
+              <EventRow events={events} scheduleHref={scheduleHref}>
+                {isBalance && balanceNote}
+              </EventRow>
             </div>
           );
         })}
@@ -190,7 +193,9 @@ export function DuringTimeline({ data, onAfter, taskHref }: Props) {
               label={t("timeline.balanceDay")}
               active={progress.isComplete && data.balance.date !== null}
             />
-            <EventRow events={[]}>{balanceNote}</EventRow>
+            <EventRow events={[]} scheduleHref={scheduleHref}>
+              {balanceNote}
+            </EventRow>
           </>
         )}
       </div>
@@ -235,26 +240,34 @@ function BoundaryBadge({
   );
 }
 
-function EventRow({ events, children }: { events: TimelineEvent[]; children: ReactNode }) {
+function EventRow({
+  events,
+  children,
+  scheduleHref,
+}: {
+  events: TimelineEvent[];
+  children: ReactNode;
+  scheduleHref: string;
+}) {
   return (
     <div className="relative flex pb-4">
       <span className="bg-line absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2" aria-hidden />
       <div className="min-w-0 flex-1 pr-5">
-        <EventList events={events} />
+        <EventList events={events} scheduleHref={scheduleHref} />
       </div>
       <div className="min-w-0 flex-1 pl-5">{children}</div>
     </div>
   );
 }
 
-function EventList({ events }: { events: TimelineEvent[] }) {
+function EventList({ events, scheduleHref }: { events: TimelineEvent[]; scheduleHref: string }) {
   const { t } = useTranslation();
   return (
     <ul className="space-y-2" aria-label={t("timeline.myEvents")}>
       {events.map((event) => (
         <li key={event.id}>
           <Link
-            to="/schedule"
+            to={scheduleHref}
             className="bg-surface text-label focus-visible:ring-lime block min-h-12 rounded-md p-3 focus-visible:ring-2"
           >
             <span className="text-pink text-caption block font-semibold">
