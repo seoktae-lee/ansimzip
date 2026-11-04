@@ -251,15 +251,18 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | --- | --- | --- | --- |
 | BEFORE 5개 | `contractDate` | 없음 | `contractDate` |
 | DURING 5개 | `contractDate` | 없음 | `contractDate` |
-| `MOVE_IN_REPORT` | `balanceDate` | `moveInDate` + 14일 | `balanceDate`, `moveInDate` |
-| `LEASE_REPORT` | `balanceDate` | `contractDate` + 30일 | `contractDate`, `balanceDate` |
-| `REGISTRY_AFTER_MOVE_IN` | (`moveInReportDate` ?? `balanceDate`) + 1일 | 없음 | |
-| `DEPOSIT_GUARANTEE` | (`moveInReportDate` ?? `balanceDate`) + 1일 | 계약기간 절반 지나기 전 (`contractDate`~`leaseEndDate` 중간) | `leaseEndDate` |
-| `RESIDENCE_CHANGE_REPORT` | `balanceDate` | `moveInDate` + 15일 | `moveInDate` |
+| `MOVE_IN_REPORT` | `entry` | `entry` + 14일 | `entry` |
+| `LEASE_REPORT` | `balanceDate`와 deadline 중 빠른 날 | `contractDate` + 30일 | `contractDate` 또는 `balanceDate` |
+| `REGISTRY_AFTER_MOVE_IN` | `base` + 1일 | 없음 | `base` |
+| `DEPOSIT_GUARANTEE` | `base` + 1일 | 계약기간 절반 지나기 전 (`contractDate`~`leaseEndDate` 중간) | `base`, `leaseEndDate` |
+| `RESIDENCE_CHANGE_REPORT` | `entry` | `entry` + 15일 | `entry` |
 
-- 필요한 날짜가 없으면 `dueDate: null` → 화면 "날짜 미정".
-- `MOVE_IN_REPORT`·`RESIDENCE_CHANGE_REPORT`에는 `effectiveAt`(신고한 다음 날 0시, 예 `"2026-11-07T00:00:00+09:00"`)을 같이 보낸다. **"효력은 다음 날 0시부터" 안내가 이 서비스의 핵심이라 반드시 표시.**
-- 법정 기한 일수는 구현 전 법령 원문 한 번 확인(석태). `LEASE_REPORT`는 보증금 6천만 원 초과 또는 월세 30만 원 초과일 때만 대상 → 아니면 `status: SKIPPED`, `isApplicable: false`.
+- `entry`(입주일) = `moveInDate ?? balanceDate`, `base`(전입 기준일) = `moveInReportDate ?? entry`. 잔금 뒤에 입주해도 입주 전에 신고·재확인을 안내하지 않는다.
+- 필요한 날짜가 없으면 `dueDate: null` → 화면 "날짜 미정". 다른 날짜로 대신 채우지 않는다.
+- `MOVE_IN_REPORT`·`RESIDENCE_CHANGE_REPORT`에는 `effectiveAt`(신고한 다음 날 0시, 예 `"2026-11-07T00:00:00+09:00"`)을 보낸다. **실제 신고한 날(`moveInReportDate`)이 있을 때만** 값이 있고, 신고 전에는 null이다. 화면은 신고 전에도 "효력은 신고한 다음 날 0시부터" 고정 문구를 **반드시 표시**한다(이 서비스의 핵심).
+- 외국인의 체류지 변경신고한 날도 `moveInReportDate`에 저장한다(체류지 변경신고가 전입신고를 갈음, 출입국관리법 제88조의2).
+- 적용 대상: 내국인은 `RESIDENCE_CHANGE_REPORT`, 외국인은 `MOVE_IN_REPORT`가 비대상. `LEASE_REPORT`는 보증금 6천만 원 초과 또는 월세 30만 원 초과이면서 대상 지역(광역시·경기도 밖 도의 군 제외)일 때만 대상. 비대상은 `status: SKIPPED`, `isApplicable: false`.
+- 법정 기한 일수(14·15·30일)는 조문 원문 확인 완료. 근거·세부 규칙·필수 테스트는 [법정기한_타임라인_API.md](법정기한_타임라인_API.md).
 - **D-Day 단위 테스트 필수**(익일 0시 케이스 포함, CLAUDE.md 규칙).
 
 ---
@@ -270,21 +273,23 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | --- | --- | --- | --- |
 | V2 | `users` | 석태 | |
 | V3 | `contract` | 석태 | 사용자당 1건(시연 범위) |
-| V4 | `timeline_event` | 석태 | |
+| V4 | `timeline_event` | 석태 | `task_status`는 V8로 분리 |
 | V5 | `registry_check`, `registry_entry` | 동규 | 원본·실명 없음 |
 | V6 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 별도 적재 명령으로 넣는다. 매년 1월 1일 고시분으로 갱신 |
-| V7 | `push_subscription` | 석태 | |
+| V7 | (비움) | | V8을 먼저 적용한 DB가 있어 쓰지 않음 |
 | V8 | `task_status` | 석태 | 구현 PR #67. 기존 V4는 수정하지 않는다 |
-| V9~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
+| V9 | `task_status` 제약 갱신 | 석태 | 계약 전 `RENT_CONVERSION` 추가(#95) |
+| V10 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
+| V11~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
 ```
 users            id, kakao_id(unique), nickname, is_foreigner, language, notification_enabled,
                  onboarded_at, created_at, updated_at
 contract         id, user_id(unique, FK), house_type, lease_type, deposit, monthly_rent,
-                 road_address, jibun_address, dong, ho, adm_cd, pnu,
-                 contract_date, down_payment_date, interim_payment_date, balance_date,
-                 move_in_date, move_in_report_date, broker_fee_date, lease_end_date,
-                 created_at, updated_at
+                 address(jsonb: roadAddress, jibunAddress, dong, ho, admCd, pnu),
+                 contract_date, down_payment_date, down_payment_time, interim_payment_date,
+                 balance_date, move_in_date, move_in_report_date, broker_fee_date, lease_end_date,
+                 registry_check_date, revision(>= 1, 수동 일정 충돌 검사), updated_at   (V3, #77)
 timeline_event   id, user_id, event_type(OTHER만), title, date, time, source(USER|EXTRACTED), created_at
 task_status      user_id, task_code, status, updated_at        PK(user_id, task_code)
 registry_check   id, user_id, purpose, issued_at, pending_application, has_trust,
@@ -292,7 +297,10 @@ registry_check   id, user_id, purpose, issued_at, pending_application, has_trust
                  mortgage_count, max_claim_total, address_matched, created_at
 registry_entry   id, registry_check_id, kind(MORTGAGE|SEIZURE|PROVISIONAL_SEIZURE|AUCTION|LEASEHOLD_REGISTRATION),
                  section(GAP|EUL), rank_no, receipt_date, receipt_no, max_claim_amount(근저당만)
-push_subscription id, user_id, endpoint, p256dh, auth, created_at
+push_subscription id, user_id, endpoint(unique), p256dh, auth, created_at, updated_at
+notification_delivery id, subscription_id(FK), user_id, slot_at, task_code, status(PENDING|SENT|FAILED),
+                 attempts, next_attempt_at, lease_until, last_http_status, created_at, sent_at
+                 UNIQUE(subscription_id, slot_at, task_code)   (V10, 알림_API.md)
 officetel_building id, notice_date, source_no, source_adm_cd, land_type, lot_main, lot_sub,
                  source_pnu(nullable), building_name, name_norm
                  UNIQUE(notice_date, source_no), INDEX(source_pnu, notice_date), INDEX(source_adm_cd, name_norm)
@@ -341,8 +349,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | GET | `/defaulters?name=` | — | 동규 | 계약 전 4 |
 | GET | `/housing-prices` | — | 동규 | 계약 전 2 |
 | POST | `/easy-texts` | — | 동규 | 쉬운 말 |
+| GET | `/push/public-key` | — | 석태 | 알림 구독 준비(VAPID 공개키) |
 | POST | `/push/subscriptions` · DELETE | 필요 | 석태 | 알림 켜기 |
-| PUT | `/demo/clock` · POST `/demo/notify-now` | — | 석태 | demo 프로필 전용 |
+| PUT | `/demo/clock` | 시연 토큰 | 석태 | demo 프로필 + `X-Demo-Token` 전용 |
+| POST | `/demo/notify-now` | 필요 + 시연 토큰 | 석태 | demo 프로필 전용, 호출자 본인에게만 발송 |
 
 모든 경로 앞에 `/api/v1`.
 
@@ -467,8 +477,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 #### `PATCH /contracts/current` → `200` (위와 같은 본문)
 보낸 키만 바꾸고, `null`을 보내면 지운다. `address`는 통째로 바꾼다.
-- 검증: `balanceDate ≥ contractDate`, `leaseEndDate > balanceDate`, 금액 ≥ 0 → 어기면 `400 VALIDATION_FAILED`(`reason: OUT_OF_RANGE`).
-- **날짜가 바뀌면 타임라인·알림이 다시 계산된다**(서버가 처리, 프론트는 `GET /timeline` 다시 부르기).
+- 받는 키는 `houseType` `leaseType` `deposit` `monthlyRent` `moveInDate` `leaseEndDate` `address` 7개뿐이다. 계약일·계약금·잔금일·중개보수 날짜는 수동 일정 PUT, 신고한 날(`moveInReportDate`)은 할 일 완료 `doneDate`가 맡고, 이 키들이 PATCH로 오면 `400 VALIDATION_FAILED`. 키 소유·잠금·revision·주소 하위 키 규칙은 [내 계약 조회·수정 첫 구현](내계약_API.md)을 따른다.
+- 검증: `leaseEndDate`는 `contractDate`·`balanceDate` 중 있는 날짜보다 뒤, 금액 0 이상 1,000억 이하 → 어기면 `400 VALIDATION_FAILED`(`reason: OUT_OF_RANGE`). `leaseType`이 `JEONSE`면 `monthlyRent`는 null로 저장.
+- PATCH는 수동 일정 revision을 올리지 않는다(일정 화면 스냅샷에 없는 키만 바꾸므로).
+- **값이 바뀌면 타임라인·알림이 다시 계산된다**(서버가 처리, 프론트는 `GET /timeline` 다시 부르기).
 - `currentPhase` 자동 판단: 계약일 전 `BEFORE`, 계약일 ~ 잔금일 전 `DURING`, 잔금일부터 `AFTER`, 날짜 없으면 `BEFORE`.
 - **계약 전 1번(등기부) · 2번(공시가) 화면의 주소**: 할 일 순서는 등기부가 1번이지만 사용자는 어느 쪽을 먼저 해도 된다. 그래서 **주소를 먼저 받은 화면이 저장하고, 다른 화면은 저장된 값으로 미리 채운다.** 두 화면 모두 로그인 상태면 저장된 `address`로 주소 · 동 · 호 칸을 채우고, 사용자가 입력 · 수정한 `address`(주소 검색 결과 + 동 · 호를 합친 것)를 이 API로 저장한다. 공시가 화면은 `houseType` · `deposit`도 함께 저장한다. 집주인 이름은 저장하지 않는다(8-7). 비로그인은 저장하지 않는다.
 - **저장이 실패해도 확인은 진행한다**: PATCH가 400 · 네트워크 오류로 실패해도 등기부 분석 · 공시가 조회는 화면에 입력한 값으로 그대로 진행한다(두 API 모두 주소를 요청에 따로 받는다). 저장 실패는 결과 화면에 막지 않는 한 줄 안내로만 알린다.
@@ -480,11 +492,12 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 #### `GET /timeline?phase=AFTER&foreigner=true`
 
-계약 중 조회의 응답 보완·첫 구현 범위는 [계약 중 타임라인 API](계약중타임라인_API.md)를 따른다. `contract`·`balance` 날짜 요약을 추가하며, 첫 연결은 `phase=DURING`을 명시해 호출한다. 계약 전·후 조회와 phase 생략 시 자동 선택은 후속 구현이며, 첫 구현에서 미지원 phase·생략은 `400 VALIDATION_FAILED`로 응답한다. 아래 세 단계 공통 규칙은 전체 연결의 목표 명세다.
+계약 중 조회의 응답 보완·첫 구현 범위는 [계약 중 타임라인 API](계약중타임라인_API.md)를 따른다. `contract`·`balance` 날짜 요약을 추가하며, 첫 연결은 `phase=DURING`을 명시해 호출한다. 계약 전·후 조회와 phase 생략 시 자동 선택은 후속 구현이며, 첫 구현에서 미지원 phase·생략은 `400 VALIDATION_FAILED`로 응답한다. 아래 세 단계 공통 규칙은 전체 연결의 목표 명세다. 계약 전·후 조회, phase 생략, 법정 기한·`effectiveAt`·적용 대상·집계 규칙은 [계약 전·후 타임라인과 법정 기한 계산](법정기한_타임라인_API.md)을 따른다.
+
 | 파라미터 | 규칙 |
 | --- | --- |
 | `phase` | 없으면 `currentPhase` |
-| `foreigner` | **비로그인일 때만** 씀(온보딩 값). 로그인 상태면 무시하고 `users.is_foreigner` |
+| `foreigner` | **비로그인일 때만** 씀(온보딩 값). 생략하면 `false`(내국인). 로그인 상태면 무시하고 `users.is_foreigner` |
 
 ```json
 {
@@ -492,7 +505,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
   "currentPhase": "DURING",
   "phase": "AFTER",
   "doneCount": 1,
-  "totalCount": 5,
+  "totalCount": 4,
   "nextTask": { "taskCode": "MOVE_IN_REPORT", "phase": "AFTER", "dDay": 1 },
   "tasks": [
     {
@@ -503,7 +516,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
       "dueDate": "2026-11-28",
       "dDay": 1,
       "deadline": "2026-12-12",
-      "effectiveAt": "2026-11-29T00:00:00+09:00",
+      "effectiveAt": null,
       "registryCheckId": null
     },
     {
@@ -545,14 +558,16 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 필드 | 뜻 |
 | --- | --- |
 | `dDay` | `dueDate − today` (일). `3` → "D-3", `0` → "D-Day", `-2` → "D+2". 날짜 없으면 `null` |
-| `status` | 비로그인이면 서버는 항상 `TODO` → 프론트가 `localStorage["ansimzip.tasks"]` 값으로 덮어 그린다 |
+| `status` | 비로그인이면 서버는 적용 대상은 `TODO`, 비대상은 `SKIPPED` → 프론트가 적용 대상만 `localStorage["ansimzip.tasks"]` 값으로 덮어 그린다 |
+| `isApplicable` | `false`면 화면 목록에서 숨긴다. 진행 표기 "2/4"는 적용 대상 안의 순번 / `totalCount` |
+| `effectiveAt` | 신고한 다음 날 0시. 실제 신고한 날이 있을 때만 값, 신고 전에는 `null`(예정일로 계산하지 않음) |
 | `events` | 해당 phase 기간의 내 일정(타임라인 왼쪽 핑크). `title: null`이면 프론트가 `eventType`으로 이름 표시 |
-| `events[].id` | `CONTRACT:<eventType>`(계약 날짜에서 나온 것, 수정은 `PATCH /contracts/current`) 또는 `EVENT:<id>`(직접 추가, 수정은 `/events/{id}`) |
+| `events[].id` | `CONTRACT:<eventType>`(계약 날짜에서 나온 것, 수정은 그 키를 소유한 경로: 네 일정 날짜는 수동 일정 PUT, 입주일·계약 종료일은 `PATCH /contracts/current`, 신고한 날은 할 일 완료. [내계약 부록](내계약_API.md) 키 소유 표) 또는 `EVENT:<id>`(직접 추가, 수정은 `/events/{id}`) |
 | `registryCheckId` | 등기부 할 일이면 그 목적의 최근 결과 ID(완료 표시·결과 다시 보기용) |
 | `flag` | 노란 "확인 필요". 붉은색 쓰지 않음 |
 
-- 비로그인 · 계약 없음: `tasks`는 템플릿 그대로(`dueDate: null`), `events: []`.
-- phase 경계: BEFORE는 `contractDate` 전, DURING은 `contractDate`~`balanceDate` 전, AFTER는 그 뒤 일정.
+- 비로그인 · 계약 없음: `tasks`는 템플릿 그대로(날짜 값 `null`, 적용 대상 규칙은 같음), `events: []`.
+- phase 경계: BEFORE는 `contractDate` 전(없으면 `balanceDate` 전), DURING은 `contractDate`~`balanceDate` 전, AFTER는 `balanceDate`부터. 날짜가 빠진 경우는 부록 "events 기간" 표.
 
 #### `PUT /tasks/{taskCode}/status` → `200`
 ```json
@@ -563,7 +578,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - 로그인 필수. 세션 사용자와 `taskCode`의 조합으로 저장하며 사용자 ID를 본문에서 받지 않는다.
 - `taskCode`는 5장의 코드만, `status`는 `TODO`·`DONE`·`SKIPPED`만 허용한다. 누락·잘못된 값은 `400 VALIDATION_FAILED`다. 임의의 조회 성공이나 화면 이동으로 상태를 바꾸지 않는다.
 - 같은 상태·같은 전입신고일로 재요청하면 저장된 `updatedAt`을 그대로 반환한다. 처음 `TODO`를 명시한 요청도 저장한다. 서로 다른 요청은 사용자별로 직렬화하고 마지막으로 처리한 요청을 반영한다. 요청 시각은 서버 `Clock`의 KST 시각이며 클라이언트 시각은 받지 않는다(`POST /tasks/sync`의 병합 규칙과 별개).
-- `MOVE_IN_REPORT`를 `DONE`으로 하면서 실제 한 날을 같이 보낼 수 있다: `{ "status": "DONE", "doneDate": "2026-11-28" }` → 서버가 `contract.moveInReportDate`에 저장하고 `REGISTRY_AFTER_MOVE_IN` 날짜를 다시 계산.
+- `MOVE_IN_REPORT`(외국인은 `RESIDENCE_CHANGE_REPORT`)를 `DONE`으로 하면서 실제 한 날을 같이 보낼 수 있다: `{ "status": "DONE", "doneDate": "2026-11-28" }` → 서버가 `contract.moveInReportDate`에 저장하고 `effectiveAt`·`REGISTRY_AFTER_MOVE_IN`·`DEPOSIT_GUARANTEE` 날짜를 다시 계산. 외국인의 체류지 변경신고가 전입신고를 갈음하므로(출입국관리법 제88조의2) 같은 칸을 쓴다. 그 사용자에게 비대상인 쪽에 `doneDate`가 오면 `400 VALIDATION_FAILED`.
 - `doneDate`는 위 조합에서만 허용하는 선택 필드다. 생략·`null`은 기존 날짜 유지, 값이 있으면 연도 0001~9999의 유효한 `YYYY-MM-DD`여야 한다. 다른 할 일이나 `TODO`·`SKIPPED`와 함께 값이 오면 `400 VALIDATION_FAILED`다. 상태를 되돌려도 기존 신고일은 지우지 않는다.
 - 상태·신고일은 한 트랜잭션으로 저장한다. 신고일이 실제로 바뀌면 계약 `revision`도 올려 기존 수동 일정 화면의 오래된 저장을 `409 SCHEDULE_CHANGED`로 막는다([수동 일정 API 명세 PR #45](https://github.com/seoktae-lee/ansimzip/pull/45)). 계약이 없으면 신고일을 담는 계약을 만들되 다른 날짜는 채우지 않는다. 상태만 바꾸면 계약을 만들거나 `revision`을 올리지 않는다.
 - 조회 API는 저장된 날짜를 기준으로 다시 계산하고, 이 요청에서 알림 발송·기관 조회·AI 호출은 하지 않는다. `task_status`는 사용자당 코드별 한 행이며 탈퇴 시 함께 삭제한다. 구현 PR #67은 V8로 추가하며 기존 V4는 수정하지 않는다. 머지 전 최신 main과 부모 브랜치의 번호 충돌을 다시 확인한다.
@@ -624,7 +639,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 ```json
 { "items": [ { "tempId": "c1", "eventType": "BALANCE", "title": null, "date": "2026-11-28", "time": "10:00" } ] }
 ```
-- `eventType`이 `OTHER`가 아니면 계약 날짜(`contract`)에 쓰고, `OTHER`는 `timeline_event`에 `source: EXTRACTED`로 저장.
+- `eventType`이 `OTHER`가 아니면 계약 날짜(`contract`)에 쓰고, `OTHER`는 `timeline_event`에 `source: EXTRACTED`로 저장. 계약 날짜는 그 키를 소유한 경로와 같은 검증·잠금·revision 규칙을 따르고, `MOVE_IN_REPORT`·`INTERIM_PAYMENT`는 저장하지 않는다([내계약 부록](내계약_API.md) "추출 확인 저장의 키").
 
 ---
 
@@ -940,13 +955,14 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 - 응답 필드: `apartHousingPrices.field[]`의 `pblntfPc`(문자열, 원) · `stdrYear` · `stdrMt` · `dongNm` · `hoNm` · `floorNm` · `prvuseAr` · `aphusNm` · `aphusSeCodeNm` · `pnu` · `lastUpdtDt`.
 - `dongNm` 형식은 건물마다 다르다: `401동`, `가`, `B`, 건물명, 빈 문자열(마포구 빌라 표본 다수). 입력값 그대로 호출하고, 0건이면 뒤에 `동`을 붙여 한 번 더 호출한다. `dong`을 비운 요청은 `hoNm`만 보내고 결과 중 `dongNm`이 빈 줄만 쓴다.
-- 결과 판정은 HTTP 상태로 하지 않는다(모두 200):
+- 결과 판정은 HTTP 상태로 하지 않는다(모두 200). 정상 응답에도 `"resultCode": ""`(빈 문자열)가 오므로 키가 있는지가 아니라 **값이 있는지**로 본다(2026-11-03 실호출, #116). 위에서부터 차례로 판정한다:
 
 | 응답 | 처리 |
 | --- | --- |
+| `apartHousingPrices.resultCode` 값이 비어 있지 않음 (`INVALID_KEY` `INCORRECT_KEY` `INVALID_TYPE` `INVALID_RANGE` 등) | `UNAVAILABLE` |
 | `apartHousingPrices.field` 있음 | `FOUND` |
 | 최상위 키가 `response`이고 `totalCount: "0"` | `NOT_FOUND` |
-| `apartHousingPrices.resultCode` 있음 (`INVALID_KEY` `INCORRECT_KEY` `INVALID_TYPE` `INVALID_RANGE` 등) | `UNAVAILABLE` |
+| 그 밖의 모양 | `UNAVAILABLE` (값을 지어내지 않는다) |
 
 **외부 API — 국토부 실거래가** (공통 파라미터 `serviceKey` · `LAWD_CD`(5자리) · `DEAL_YMD`(YYYYMM) · `pageNo` · `numOfRows`)
 
@@ -987,9 +1003,11 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 ### 8-11. 알림 · 시연 — 석태
 
+- `GET /push/public-key` → `{ "publicKey" }`(키가 없으면 `null`)
 - `POST /push/subscriptions` `{ "endpoint", "keys": { "p256dh", "auth" } }` → `201` · `DELETE /push/subscriptions` `{ "endpoint" }` → `204`
-- 알림 시각: 할 일 `dueDate` 전날 20:00, 당일 08:00. `users.notification_enabled = false`면 안 보냄.
-- `PUT /demo/clock` `{ "now": "2026-11-28T07:59:00+09:00" }` · `POST /demo/notify-now` — `demo` 프로필에서만 열림.
+- 알림 시각: 할 일 `dueDate` 전날 20:00, 당일 08:00(2시간 안에만, `TTL`도 그 창까지). `users.notification_enabled = false`면 안 보냄. 기기(구독)마다 따로 기록·재시도한다.
+- `PUT /demo/clock` `{ "now": "2026-11-28T07:59:00+09:00" }` · `POST /demo/notify-now` — `demo` 프로필이고 `DEMO_ADMIN_TOKEN`이 설정됐을 때만 열리며 `X-Demo-Token` 헤더가 맞아야 한다(틀리면 404). `notify-now`는 로그인한 호출자 본인에게만 보낸다.
+- endpoint 검증·알림 켜기 화면 규칙·묶음 발송·기록과 재시도·응답 처리·알림 문구·기기 조건은 [웹 푸시 알림 · 시연 시계](알림_API.md)를 따른다.
 
 ---
 
@@ -1007,7 +1025,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
-| 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY` | |
+| 시연 | — | 석태 | `DEMO_ADMIN_TOKEN` | 시연 서버만. 아무 긴 랜덤 문자열, 비우면 시연 경로 닫힘 |
+| 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT` | |
 
 - `.env.example`에는 **이름만**. 키가 적힌 자료(PDF·캡처)는 저장소·노션에 올리지 않는다.
 - 외부 API 호출 코드는 인터페이스 뒤에 두고 가짜 구현(`Fake…Client`)을 같이 만든다. 키 없이도 화면 개발이 되게.
@@ -1074,7 +1093,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 변환표에 없는 옛 코드 2개(`4146136021`, `4146136022`, 169행) 확인 | 동규 | V6 구현 중 |
 | 건축HUB가 옛·새 법정동코드 중 무엇을 받는지 확인 | 석태 | 건축물대장 구현 전 |
 | 국세청·건축HUB 응답 필드 | 석태 | 11/1 |
-| 법정 기한 일수(14·30·15일) 법령 원문 확인 | 석태 | 11/2 |
+| 법정 기한(14·15·30일)·임대차 신고 지역 조건을 법제처 현행본과 대조(전사본으로 조문 확인은 끝남) | 석태 | 11/16 배포 전 |
 | 표준계약서 특약 원문 JSON | 석태 | 11/5 |
 | 전월세 전환율 화면의 입력값·계산 위치(서버/브라우저)·안내 문구 | 동규 | 화면 구현 전 |
 
@@ -1087,13 +1106,16 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-10-30 | v1.0.2 | 동규형 리뷰 반영: 오피스텔 공시가격은 공개 파일 DB 적재로 조회, HUG 보증 한도(`hugLimit`·126%) 삭제 |
 | 2026-10-30 | v1.0.3 | 입력 검증 실패 표시를 "빨간 테두리" → 신호색 없는 테두리 강조 + 안내 문구로 (디자인시스템.md 1장과 맞춤) |
 | 2026-10-31 | v1.0.4 | 실제 호출 결과 반영. 8-9 확정: `jibun` → `jibunAddress`, `dong` 선택, 브이월드·실거래 호출 규칙 추가. 8-8 확정: HUG 요청·오류 형식, `baseDate`·`isCorporation`·`region`·이름 비교 규칙, HUG 일반 유형이라 Redis 캐시 삭제 → 요청마다 호출. 3장 `dong`을 숫자가 아닌 값도 허용으로 변경 |
+| 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
 | 2026-11-01 | v1.0.6 | 계약 전 할 일을 5개로 변경: 3번 `RENT_CONVERSION`(전월세 전환율 확인) 추가, 명단 4번·세금 5번. "적정 월세" 표현 금지 유지 |
+| 2026-11-02 | v1.0.7 | 등기부 PDF를 Object Storage에 보관하지 않고 분석 직후 폐기하도록 확정(2-5, 8-7). 7일 파기 배치 없음 |
 | 2026-11-03 | v1.0.8 | 실제 등기부 PDF 4개 시험 결과로 8-7 파싱 규칙 확정: 값별 읽는 곳(요약만으로는 부족), 취소선·말소 등기·신탁 말소, 변경·부기, 워터마크, 표 행 묶기, 요약 없는 PDF·발급본 처리. `restriction.items[].section`·`registry_entry.section` 추가. 요약·본문이 다르면 실패 대신 합집합 + `NEEDS_CHECK`. 등기부 확인 3회 확정(`BEFORE_BALANCE`·`REGISTRY_BEFORE_BALANCE` 추가, 계약 후 1번째·마감일 잔금일). 12장 샘플 확인 행 삭제 |
 | 2026-11-03 | v1.0.9 | 8-7 응답에 `isSourceMismatch`(근저당·압류)와 `maxClaimAmount` null 추가. 100쪽 초과는 `REGISTRY_NOT_REGISTRY`, 열람 암호 PDF는 `REGISTRY_PARSE_FAILED` |
-| 2026-11-03 | v1.0.10 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 등기부 화면 주소 저장 명시(8-7) |
-
-| 2026-11-01 | v1.0.5 | 오피스텔을 국세청 기준시가로 구분하고 파일 구조에 맞게 V6 테이블·조회 규칙 확정(`officialPriceType`, `AMBIGUOUS`, `candidates`, `buildingName`, `unitId`). 2026년 법정동코드 변경 대응(4-2, 변환표 `adm_code_map.csv`, 브이월드 옛 코드 병행 호출). 홈택스 표본 4건 대조 완료, 기준시가 단수 처리 없음으로 확정 |
-| 2026-11-02 | v1.0.7 | 등기부 PDF를 Object Storage에 보관하지 않고 분석 직후 폐기하도록 확정(2-5, 8-7). 7일 파기 배치 없음 |
+| 2026-11-03 | v1.0.10 | 8-3 PATCH 받는 키 7개·키 소유 정리(일정 날짜는 수동 일정 PUT, 신고일은 할 일 완료), PATCH는 revision 안 올림, `leaseEndDate` 검증을 계약일까지, 전세면 월세 null, 주소 `pnu` null·`ho` 오피스텔 허용. 6장 `contract`를 V3(`address` jsonb·`revision`)에 맞춤. 8-5 확인 저장 키 규칙. 세부는 내계약 부록 |
+| 2026-11-04 | v1.0.11 | 계약 전·후 타임라인 5-1 기한 표(`entry`·`base` 기준일, 날짜 없으면 `dueDate: null`), 전입·체류지 변경신고 `effectiveAt`(신고 다음 날 0시, 실제 신고일 있을 때만), 적용 대상(`isApplicable`·`totalCount`), 8-4 `phase` BEFORE·AFTER·생략 허용, 비로그인 `foreigner`. 세부·법정 기한 근거는 법정기한 부록 |
+| 2026-11-04 | v1.0.12 | 웹 푸시: V4·V7~V11 마이그레이션 번호 정리, V10 `push_subscription`·`notification_delivery`(중복 방지), `GET /push/public-key`, 시연 `PUT /demo/clock`·`POST /demo/notify-now`(`X-Demo-Token`), 9장 `DEMO_ADMIN_TOKEN`·`WEBPUSH_*`. 세부는 알림 부록 |
+| 2026-11-04 | v1.0.13 | 8-9 브이월드 결과 판정: HTTP 상태가 아니라 `resultCode` 값으로 본다(정상도 빈 문자열 `""`), 값이 있으면 `UNAVAILABLE`, 그 밖의 모양도 `UNAVAILABLE` |
+| 2026-11-04 | v1.0.14 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 저장이 실패해도 확인은 진행, 주소를 바꾸면 다시 확인 안내, 등기부 화면 주소 저장 명시(8-7) |
 
 
 ## 수동 일정 편집 부록
