@@ -30,7 +30,8 @@ class SchemaOrderMigrationTest {
                                         + " values (100, 'migration-test', now(), now())");
             }
 
-            Flyway upgraded = migrations(schema).load();
+            // V4까지만 올린다. 뒤에 번호가 늘어도 이 테스트는 V3·V4 순서만 본다.
+            Flyway upgraded = migrations(schema).target("4").load();
             assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(2);
             upgraded.validate();
             assertThat(upgraded.migrate().migrationsExecuted).isZero();
