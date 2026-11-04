@@ -24,7 +24,7 @@
 
 | 패키지 (`kr.ansimzip.*`) | 내용 | 담당 |
 | --- | --- | --- |
-| `auth/` | 카카오 로그인 · 로그아웃 · `GET /me` · users 테이블 | 석태 |
+| `auth/` | 카카오 · 구글 로그인 · 로그아웃 · `GET /me` · users 테이블 | 석태 |
 | `user/` | `PATCH /me` · `DELETE /me` (내 정보 · 탈퇴) | 동규 |
 | `contract/` | 내 계약(주소·금액·날짜) | 석태 |
 | `timeline/` | 계약 전·중·후 할 일, 내 일정, D-Day, 완료 상태, 카톡 일정 추출, 알림 | 석태 |
@@ -66,7 +66,7 @@
 
 ### 2-2. 로그인 (세션 쿠키)
 
-- 카카오 로그인만. 서버 세션(Spring Session + Redis), 쿠키 이름 `SESSION`, httpOnly · Secure · SameSite=Lax, 30일.
+- 카카오 · 구글 로그인([구글로그인_API.md](구글로그인_API.md)). 서버 세션(Spring Session + Redis), 쿠키 이름 `SESSION`, httpOnly · Secure · SameSite=Lax, 30일.
 - 프론트는 토큰을 다루지 않는다. `fetch`에 `credentials: "include"` 불필요(같은 도메인).
 - 로그인이 필요한 API에 로그인 없이 오면 `401` + `code: "AUTH_REQUIRED"` → 프론트가 **로그인 바텀시트**를 띄운다.
 - 로그인 없이 되는 것: 할 일 목록(템플릿), 주소 검색, 공시가격, 명단 조회, 쉬운 말, 계약 전 등기부 분석(결과만 보고 저장 안 함), 사업자 상태, 건축물대장.
@@ -280,10 +280,11 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | V8 | `task_status` | 석태 | 구현 PR #67. 기존 V4는 수정하지 않는다 |
 | V9 | `task_status` 제약 갱신 | 석태 | 계약 전 `RENT_CONVERSION` 추가(#95) |
 | V10 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
-| V11~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
+| V11 | `users.google_sub` | 석태 | [구글로그인_API.md](구글로그인_API.md) |
+| V12~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
 ```
-users            id, kakao_id(unique), nickname, is_foreigner, language, notification_enabled,
+users            id, kakao_id(unique), google_sub(unique), nickname, is_foreigner, language, notification_enabled,
                  onboarded_at, created_at, updated_at
 contract         id, user_id(unique, FK), house_type, lease_type, deposit, monthly_rent,
                  address(jsonb: roadAddress, jibunAddress, dong, ho, admCd, pnu),
@@ -324,6 +325,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- | --- | --- | --- |
 | GET | `/auth/kakao/login?redirect=` | — | 석태 | 로그인 바텀시트 |
 | GET | `/auth/kakao/callback` | — | 석태 | (카카오가 호출) |
+| GET | `/auth/google/login?redirect=` | — | 석태 | 로그인 바텀시트 |
+| GET | `/auth/google/callback` | — | 석태 | (구글이 호출) |
 | POST | `/auth/logout` | 필요 | 석태 | 내 정보 |
 | POST | `/auth/dev-login` | — | 석태 | local 프로필 전용 |
 | GET | `/me` | 필요 | 석태 | 앱 시작, 내 정보 |
@@ -369,6 +372,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 #### `GET /auth/kakao/callback?code=…&state=…`
 카카오가 부른다. 가입 또는 로그인 처리 → `SESSION` 쿠키 → `redirect` 경로로 `302`.
 실패하면 `/timeline?loginError=KAKAO_FAILED`로 `302`(프론트가 토스트).
+
+#### `GET /auth/google/login` · `GET /auth/google/callback`
+카카오와 같은 흐름이다. 실패하면 `loginError=GOOGLE_FAILED`. 세부는 [구글로그인_API.md](구글로그인_API.md).
 
 #### `POST /auth/logout` → `204`
 
@@ -1021,6 +1027,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
+| 로그인 | 구글 | 석태 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
 | 시연 | — | 석태 | `DEMO_ADMIN_TOKEN` | 시연 서버만. 아무 긴 랜덤 문자열, 비우면 시연 경로 닫힘 |
 | 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT` | |
