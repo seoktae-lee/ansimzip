@@ -21,6 +21,7 @@ export const registryCheckMock: RegistryCheckResponse = {
     count: 1,
     maxClaimTotal: 36000000,
     newCount: 0,
+    isSourceMismatch: false,
     items: [
       {
         rankNo: "1",
@@ -34,9 +35,11 @@ export const registryCheckMock: RegistryCheckResponse = {
   restriction: {
     result: "NEEDS_CHECK",
     newCount: 1,
+    isSourceMismatch: false,
     items: [
       {
         type: "PROVISIONAL_SEIZURE",
+        section: "GAP",
         rankNo: "4",
         receiptDate: "2026-10-24",
         receiptNo: "5636",

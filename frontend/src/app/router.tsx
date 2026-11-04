@@ -152,6 +152,18 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: "/tasks/REGISTRY_BEFORE_CONTRACT",
+            lazy: async () => ({
+              Component: (await import("@/features/before/RegistryBeforeContractPage")).default,
+            }),
+          },
+          {
+            path: "/tasks/DEFAULTER_LIST",
+            lazy: async () => ({
+              Component: (await import("@/features/before/DefaulterListPage")).default,
+            }),
+          },
+          {
             path: "/tasks/:taskCode",
             element: <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />,
           },
