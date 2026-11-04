@@ -951,13 +951,14 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 - 응답 필드: `apartHousingPrices.field[]`의 `pblntfPc`(문자열, 원) · `stdrYear` · `stdrMt` · `dongNm` · `hoNm` · `floorNm` · `prvuseAr` · `aphusNm` · `aphusSeCodeNm` · `pnu` · `lastUpdtDt`.
 - `dongNm` 형식은 건물마다 다르다: `401동`, `가`, `B`, 건물명, 빈 문자열(마포구 빌라 표본 다수). 입력값 그대로 호출하고, 0건이면 뒤에 `동`을 붙여 한 번 더 호출한다. `dong`을 비운 요청은 `hoNm`만 보내고 결과 중 `dongNm`이 빈 줄만 쓴다.
-- 결과 판정은 HTTP 상태로 하지 않는다(모두 200):
+- 결과 판정은 HTTP 상태로 하지 않는다(모두 200). 정상 응답에도 `"resultCode": ""`(빈 문자열)가 오므로 키가 있는지가 아니라 **값이 있는지**로 본다(2026-11-03 실호출, #116). 위에서부터 차례로 판정한다:
 
 | 응답 | 처리 |
 | --- | --- |
+| `apartHousingPrices.resultCode` 값이 비어 있지 않음 (`INVALID_KEY` `INCORRECT_KEY` `INVALID_TYPE` `INVALID_RANGE` 등) | `UNAVAILABLE` |
 | `apartHousingPrices.field` 있음 | `FOUND` |
 | 최상위 키가 `response`이고 `totalCount: "0"` | `NOT_FOUND` |
-| `apartHousingPrices.resultCode` 있음 (`INVALID_KEY` `INCORRECT_KEY` `INVALID_TYPE` `INVALID_RANGE` 등) | `UNAVAILABLE` |
+| 그 밖의 모양 | `UNAVAILABLE` (값을 지어내지 않는다) |
 
 **외부 API — 국토부 실거래가** (공통 파라미터 `serviceKey` · `LAWD_CD`(5자리) · `DEAL_YMD`(YYYYMM) · `pageNo` · `numOfRows`)
 
