@@ -46,6 +46,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: "/tasks/DEPOSIT_RATIO",
+            lazy: async () => ({
+              Component: (await import("@/features/before/HousingPricePage")).default,
+            }),
+          },
+          {
             path: "/tasks/DEFAULTER_LIST",
             lazy: async () => ({
               Component: (await import("@/features/before/DefaulterListPage")).default,
