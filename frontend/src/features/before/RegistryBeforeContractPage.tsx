@@ -7,18 +7,36 @@ import { LinkCard } from "@/components/app/LinkCard";
 import { PdfUploadBox } from "@/components/app/PdfUploadBox";
 import { RegistryNotice } from "@/components/app/RegistryNotice";
 import { StepHeader } from "@/components/app/StepHeader";
+import { LoadingSteps } from "@/components/app/LoadingSteps";
+import { isApiError } from "@/lib/api";
 import { useAddressSearch } from "@/lib/api/addresses";
+import { useJob } from "@/lib/api/jobs";
+import { useRegistryCheck } from "@/lib/api/registry";
 import { cn } from "@/lib/utils";
-import type { AddressItem } from "@/types/api";
+import type { AddressItem, RegistryCheckResponse } from "@/types/api";
 import { getBeforePosition } from "./beforeTimelineModel";
+import { RegistryResultView } from "./RegistryResultView";
 
 const TIMELINE_PATH = "/timeline?phase=BEFORE";
 const INPUT_CLASS =
   "bg-surface-2 text-fg placeholder:text-fg-dim focus:border-lime h-12 w-full rounded-md border border-transparent px-4 text-base outline-none";
 
+/** 접수 실패(400·413)와 job 실패 코드 → 실패 화면 문구 키 */
+const FAILURE_CODES = [
+  "REGISTRY_NO_TEXT",
+  "REGISTRY_NOT_REGISTRY",
+  "REGISTRY_PARSE_FAILED",
+  "REGISTRY_NOT_PDF",
+  "FILE_TOO_LARGE",
+] as const;
+type FailureCode = (typeof FAILURE_CODES)[number] | "unknown";
+
+const toFailure = (code: string | undefined): FailureCode =>
+  (FAILURE_CODES as readonly string[]).includes(code ?? "") ? (code as FailureCode) : "unknown";
+
 /**
- * 계약 전 1번 등기부 입력 (API.md 8-7, 시안 p14). POST /registry-checks 가 생기기 전이라
- * 파일과 이름을 서버로 보내지 않고, 분석이 아직 안 된다는 것을 화면에 그대로 알린다.
+ * 계약 전 1번 등기부 (API.md 8-7, 시안 p14 입력 → 5-3 읽는 중 → 결과 · 3-4 읽기 실패).
+ * 지금은 저장하지 않는 흐름이라 결과는 job result 로만 받는다. 입력값은 실패해도 화면에 남긴다.
  */
 export default function RegistryBeforeContractPage() {
   const { t } = useTranslation();
@@ -29,36 +47,61 @@ export default function RegistryBeforeContractPage() {
   const [dong, setDong] = useState("");
   const [ho, setHo] = useState("");
   const [showErrors, setShowErrors] = useState(false);
-  const [isChecked, setIsChecked] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const submit = useRegistryCheck();
 
   const isFileMissing = showErrors && !file;
   const isNameMissing = showErrors && !landlordName.trim();
   const position = getBeforePosition("REGISTRY_BEFORE_CONTRACT");
   const toDefaulter = () => navigate("/tasks/DEFAULTER_LIST");
+  const backToForm = () => {
+    setJobId(null);
+    submit.reset();
+  };
+  const chooseOtherFile = () => {
+    setFile(null);
+    backToForm();
+  };
 
   function analyze() {
     if (!file || !landlordName.trim()) {
       setShowErrors(true);
       return;
     }
-    setIsChecked(true);
+    submit.mutate(
+      {
+        file,
+        purpose: "BEFORE_CONTRACT",
+        landlordName: landlordName.trim(),
+        jibunAddress: address?.jibunAddress,
+        dong: dong.trim() || undefined,
+        ho: ho.trim() || undefined,
+      },
+      { onSuccess: (accepted) => setJobId(accepted.jobId) },
+    );
   }
 
-  if (isChecked) {
+  // 접수 단계에서 막힌 경우(PDF 아님 · 10MB 초과): 화면 전환 없이 실패 화면으로
+  if (submit.isError && isApiError(submit.error)) {
     return (
-      <>
-        <StepHeader position={position} onBack={() => setIsChecked(false)} />
-        <div className="flex flex-col gap-3 px-6 pb-6">
-          <h1 className="font-display text-title text-fg">{t("before.registry.readyTitle")}</h1>
-          <p className="text-body text-fg-muted">{t("before.registry.readyDesc")}</p>
-          <RegistryNotice />
-          <LinkCard linkKey="iros" />
-        </div>
-        <BottomCTA
-          primary={{ label: t("before.registry.toDefaulter"), onClick: toDefaulter }}
-          secondary={{ label: t("before.toTimeline"), onClick: () => navigate(TIMELINE_PATH) }}
-        />
-      </>
+      <RegistryFailure
+        code={toFailure(submit.error.code)}
+        position={position}
+        onBack={backToForm}
+        onRetry={chooseOtherFile}
+      />
+    );
+  }
+
+  if (jobId) {
+    return (
+      <RegistryJob
+        jobId={jobId}
+        position={position}
+        onBack={backToForm}
+        onOtherFile={chooseOtherFile}
+        onNext={toDefaulter}
+      />
     );
   }
 
@@ -109,9 +152,100 @@ export default function RegistryBeforeContractPage() {
       </div>
 
       <BottomCTA
-        primary={{ label: t("before.registry.analyze"), onClick: analyze }}
-        note={t("before.registry.preparingNote")}
+        primary={{
+          label: t("before.registry.analyze"),
+          onClick: analyze,
+          loading: submit.isPending,
+        }}
+        note={t("before.registry.privacyNote")}
       />
+    </>
+  );
+}
+
+type Position = ReturnType<typeof getBeforePosition>;
+
+function RegistryJob({
+  jobId,
+  position,
+  onBack,
+  onOtherFile,
+  onNext,
+}: {
+  jobId: string;
+  position: Position;
+  onBack: () => void;
+  onOtherFile: () => void;
+  onNext: () => void;
+}) {
+  const { t } = useTranslation();
+  const { data: job, isTimedOut, isError } = useJob<RegistryCheckResponse>(jobId);
+
+  if (job?.status === "FAILED" || isError) {
+    return (
+      <RegistryFailure
+        code={toFailure(job?.error?.code)}
+        position={position}
+        onBack={onBack}
+        onRetry={onOtherFile}
+      />
+    );
+  }
+
+  if (job?.status === "DONE" && job.result) {
+    return (
+      <>
+        <StepHeader position={position} onBack={onBack} />
+        <div className="px-6 pb-6">
+          <RegistryResultView result={job.result} />
+        </div>
+        <BottomCTA
+          primary={{ label: t("before.registry.toDefaulter"), onClick: onNext }}
+          secondary={{ label: t("before.registry.otherFile"), onClick: onOtherFile }}
+          note={t("before.registry.privacyNote")}
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <StepHeader position={position} onBack={onBack} />
+      <div className="px-6 pb-6">
+        <LoadingSteps
+          title={t("before.registry.reading")}
+          steps={job?.steps ?? []}
+          isTimedOut={isTimedOut}
+        />
+      </div>
+    </>
+  );
+}
+
+/** 3-4 등기부 읽기 실패: 신호색 없이 남아 있는 것 → 왜 → 어떻게 → 다시 시도 (디자인시스템 5-3) */
+function RegistryFailure({
+  code,
+  position,
+  onBack,
+  onRetry,
+}: {
+  code: FailureCode;
+  position: Position;
+  onBack: () => void;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <StepHeader position={position} onBack={onBack} />
+      <div className="flex flex-col gap-3 px-6 pb-6">
+        <h1 className="font-display text-title text-fg">{t("before.registry.failed.title")}</h1>
+        <p className="text-body text-fg-muted">{t("before.registry.failed.kept")}</p>
+        <p className="text-body text-fg">{t(`before.registry.failed.${code}`)}</p>
+        <LinkCard linkKey="iros" />
+        <RegistryNotice />
+      </div>
+      <BottomCTA primary={{ label: t("before.registry.otherFile"), onClick: onRetry }} />
     </>
   );
 }
