@@ -178,8 +178,22 @@ export type ContractResponse = {
   updatedAt: IsoDateTime | null;
 };
 
-/** 보낸 키만 바뀌고 null 은 지운다. address 는 통째로 바뀐다 */
-export type UpdateContractRequest = Partial<Omit<ContractResponse, "currentPhase" | "updatedAt">>;
+/**
+ * 보낸 키만 바뀌고 null 은 지운다. address 는 통째로 바뀐다.
+ * 일정 날짜는 수동 일정 PUT, 신고일은 할 일 완료가 맡아서 여기 없다 (내계약_API.md 키 소유)
+ */
+export type UpdateContractRequest = Partial<
+  Pick<
+    ContractResponse,
+    | "houseType"
+    | "leaseType"
+    | "deposit"
+    | "monthlyRent"
+    | "moveInDate"
+    | "leaseEndDate"
+    | "address"
+  >
+>;
 
 // ---- 타임라인 (8-4) ----
 
