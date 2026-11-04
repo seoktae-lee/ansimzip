@@ -273,12 +273,14 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | --- | --- | --- | --- |
 | V2 | `users` | 석태 | |
 | V3 | `contract` | 석태 | 사용자당 1건(시연 범위) |
-| V4 | `timeline_event` | 석태 | |
+| V4 | `timeline_event` | 석태 | `task_status`는 V8로 분리 |
 | V5 | `registry_check`, `registry_entry` | 동규 | 원본·실명 없음 |
 | V6 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 별도 적재 명령으로 넣는다. 매년 1월 1일 고시분으로 갱신 |
-| V7 | `push_subscription` | 석태 | |
+| V7 | (비움) | | V8을 먼저 적용한 DB가 있어 쓰지 않음 |
 | V8 | `task_status` | 석태 | 구현 PR #67. 기존 V4는 수정하지 않는다 |
-| V9~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
+| V9 | `task_status` 제약 갱신 | 석태 | 계약 전 `RENT_CONVERSION` 추가(#95) |
+| V10 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
+| V11~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
 ```
 users            id, kakao_id(unique), nickname, is_foreigner, language, notification_enabled,
@@ -295,7 +297,10 @@ registry_check   id, user_id, purpose, issued_at, pending_application, has_trust
                  mortgage_count, max_claim_total, address_matched, created_at
 registry_entry   id, registry_check_id, kind(MORTGAGE|SEIZURE|PROVISIONAL_SEIZURE|AUCTION|LEASEHOLD_REGISTRATION),
                  section(GAP|EUL), rank_no, receipt_date, receipt_no, max_claim_amount(근저당만)
-push_subscription id, user_id, endpoint, p256dh, auth, created_at
+push_subscription id, user_id, endpoint(unique), p256dh, auth, created_at, updated_at
+notification_delivery id, subscription_id(FK), user_id, slot_at, task_code, status(PENDING|SENT|FAILED),
+                 attempts, next_attempt_at, lease_until, last_http_status, created_at, sent_at
+                 UNIQUE(subscription_id, slot_at, task_code)   (V10, 알림_API.md)
 officetel_building id, notice_date, source_no, source_adm_cd, land_type, lot_main, lot_sub,
                  source_pnu(nullable), building_name, name_norm
                  UNIQUE(notice_date, source_no), INDEX(source_pnu, notice_date), INDEX(source_adm_cd, name_norm)
@@ -344,8 +349,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | GET | `/defaulters?name=` | — | 동규 | 계약 전 4 |
 | GET | `/housing-prices` | — | 동규 | 계약 전 2 |
 | POST | `/easy-texts` | — | 동규 | 쉬운 말 |
+| GET | `/push/public-key` | — | 석태 | 알림 구독 준비(VAPID 공개키) |
 | POST | `/push/subscriptions` · DELETE | 필요 | 석태 | 알림 켜기 |
-| PUT | `/demo/clock` · POST `/demo/notify-now` | — | 석태 | demo 프로필 전용 |
+| PUT | `/demo/clock` | 시연 토큰 | 석태 | demo 프로필 + `X-Demo-Token` 전용 |
+| POST | `/demo/notify-now` | 필요 + 시연 토큰 | 석태 | demo 프로필 전용, 호출자 본인에게만 발송 |
 
 모든 경로 앞에 `/api/v1`.
 
@@ -991,9 +998,11 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 ### 8-11. 알림 · 시연 — 석태
 
+- `GET /push/public-key` → `{ "publicKey" }`(키가 없으면 `null`)
 - `POST /push/subscriptions` `{ "endpoint", "keys": { "p256dh", "auth" } }` → `201` · `DELETE /push/subscriptions` `{ "endpoint" }` → `204`
-- 알림 시각: 할 일 `dueDate` 전날 20:00, 당일 08:00. `users.notification_enabled = false`면 안 보냄.
-- `PUT /demo/clock` `{ "now": "2026-11-28T07:59:00+09:00" }` · `POST /demo/notify-now` — `demo` 프로필에서만 열림.
+- 알림 시각: 할 일 `dueDate` 전날 20:00, 당일 08:00(2시간 안에만, `TTL`도 그 창까지). `users.notification_enabled = false`면 안 보냄. 기기(구독)마다 따로 기록·재시도한다.
+- `PUT /demo/clock` `{ "now": "2026-11-28T07:59:00+09:00" }` · `POST /demo/notify-now` — `demo` 프로필이고 `DEMO_ADMIN_TOKEN`이 설정됐을 때만 열리며 `X-Demo-Token` 헤더가 맞아야 한다(틀리면 404). `notify-now`는 로그인한 호출자 본인에게만 보낸다.
+- endpoint 검증·알림 켜기 화면 규칙·묶음 발송·기록과 재시도·응답 처리·알림 문구·기기 조건은 [웹 푸시 알림 · 시연 시계](알림_API.md)를 따른다.
 
 ---
 
@@ -1011,7 +1020,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
-| 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY` | |
+| 시연 | — | 석태 | `DEMO_ADMIN_TOKEN` | 시연 서버만. 아무 긴 랜덤 문자열, 비우면 시연 경로 닫힘 |
+| 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT` | |
 
 - `.env.example`에는 **이름만**. 키가 적힌 자료(PDF·캡처)는 저장소·노션에 올리지 않는다.
 - 외부 API 호출 코드는 인터페이스 뒤에 두고 가짜 구현(`Fake…Client`)을 같이 만든다. 키 없이도 화면 개발이 되게.
