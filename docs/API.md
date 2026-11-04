@@ -708,7 +708,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `AFTER_MOVE_IN` | `REGISTRY_AFTER_MOVE_IN` | 계약 후, (전입신고일 ?? 입주일) + 1일 | 대항력이 전입신고 다음 날 0시에 생기므로 그 사이의 새 근저당 확인 |
 
   타임라인 쪽(TaskCode · 5장 표 · 법정 기한 부록 · `task_status` 제약)은 석태가 추가한다.
-- 실패: `400 REGISTRY_NOT_PDF` · `413 FILE_TOO_LARGE`(접수 시) / job `FAILED` + `REGISTRY_NOT_REGISTRY`(등기부가 아님) · `REGISTRY_NO_TEXT`(스캔 이미지라 글자 없음) · `REGISTRY_PARSE_FAILED`.
+- 실패: `400 REGISTRY_NOT_PDF` · `413 FILE_TOO_LARGE`(접수 시) / job `FAILED` + `REGISTRY_NOT_REGISTRY`(등기부가 아님, 100쪽 초과 포함) · `REGISTRY_NO_TEXT`(스캔 이미지라 글자 없음) · `REGISTRY_PARSE_FAILED`(열람 암호가 걸린 PDF 포함).
 
 #### 결과 — `GET /registry-checks/{id}` → `200` (비로그인은 job `result`에 같은 모양)
 ```json
@@ -735,6 +735,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
     "count": 1,
     "maxClaimTotal": 36000000,
     "newCount": 0,
+    "isSourceMismatch": false,
     "items": [
       { "rankNo": "1", "receiptDate": "2021-10-01", "receiptNo": "161941", "maxClaimAmount": 36000000, "isNew": false }
     ]
@@ -742,6 +743,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
   "restriction": {
     "result": "NEEDS_CHECK",
     "newCount": 1,
+    "isSourceMismatch": false,
     "items": [
       { "type": "PROVISIONAL_SEIZURE", "section": "GAP", "rankNo": "4", "receiptDate": "2026-10-24", "receiptNo": "5636", "isNew": true }
     ]
@@ -759,6 +761,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `ownerNameMatch` | 이름 안 넣으면 `NOT_PROVIDED` |
 | `isOwnerChanged` | 소유권 이전 접수번호가 `base`보다 늘었으면 `true`. 계약 전은 `null` |
 | `mortgage.items` | 근저당권자 이름은 보내지 않는다(필요 없음) |
+| `mortgage.items[].maxClaimAmount` | 못 읽으면 `null`(합계에서 빠짐). 1건 이상이라 카드는 이미 `NEEDS_CHECK` |
+| `isSourceMismatch` (`mortgage` · `restriction`) | 요약 페이지와 본문 목록이 달라 접수번호 합집합을 보여 줄 때 `true` → 그 카드에 "요약과 본문 내용이 달라요. 등기부 원본을 직접 확인하세요" |
 | `restriction.items[].section` | `GAP`(갑구) · `EUL`(을구). 순위번호는 두 구에서 겹친다(예: 갑구 7 압류, 을구 7 임차권). 임차권등기만 `EUL` |
 | `issuedAt` (발급본) | 발급본은 "발행일"만 있고 시각이 없다 → 그날 `00:00+09:00`. `isStale`은 날짜로만 비교 |
 
@@ -1085,7 +1089,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-01 | v1.0.6 | 계약 전 할 일을 5개로 변경: 3번 `RENT_CONVERSION`(전월세 전환율 확인) 추가, 명단 4번·세금 5번. "적정 월세" 표현 금지 유지 |
 | 2026-11-02 | v1.0.7 | 등기부 PDF를 Object Storage에 보관하지 않고 분석 직후 폐기하도록 확정(2-5, 8-7). 7일 파기 배치 없음 |
 | 2026-11-03 | v1.0.8 | 실제 등기부 PDF 4개 시험 결과로 8-7 파싱 규칙 확정: 값별 읽는 곳(요약만으로는 부족), 취소선·말소 등기·신탁 말소, 변경·부기, 워터마크, 표 행 묶기, 요약 없는 PDF·발급본 처리. `restriction.items[].section`·`registry_entry.section` 추가. 요약·본문이 다르면 실패 대신 합집합 + `NEEDS_CHECK`. 등기부 확인 3회 확정(`BEFORE_BALANCE`·`REGISTRY_BEFORE_BALANCE` 추가, 계약 후 1번째·마감일 잔금일). 12장 샘플 확인 행 삭제 |
-| 2026-11-03 | v1.0.9 | 8-3 PATCH 받는 키 7개·키 소유 정리(일정 날짜는 수동 일정 PUT, 신고일은 할 일 완료), PATCH는 revision 안 올림, `leaseEndDate` 검증을 계약일까지, 전세면 월세 null, 주소 `pnu` null·`ho` 오피스텔 허용. 6장 `contract`를 V3(`address` jsonb·`revision`)에 맞춤. 8-5 확인 저장 키 규칙. 세부는 내계약 부록 |
+| 2026-11-03 | v1.0.9 | 8-7 응답에 `isSourceMismatch`(근저당·압류)와 `maxClaimAmount` null 추가. 100쪽 초과는 `REGISTRY_NOT_REGISTRY`, 열람 암호 PDF는 `REGISTRY_PARSE_FAILED` |
+| 2026-11-03 | v1.0.10 | 8-3 PATCH 받는 키 7개·키 소유 정리(일정 날짜는 수동 일정 PUT, 신고일은 할 일 완료), PATCH는 revision 안 올림, `leaseEndDate` 검증을 계약일까지, 전세면 월세 null, 주소 `pnu` null·`ho` 오피스텔 허용. 6장 `contract`를 V3(`address` jsonb·`revision`)에 맞춤. 8-5 확인 저장 키 규칙. 세부는 내계약 부록 |
 
 
 ## 수동 일정 편집 부록
