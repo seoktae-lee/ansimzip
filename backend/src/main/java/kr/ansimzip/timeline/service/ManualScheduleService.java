@@ -14,6 +14,7 @@ import kr.ansimzip.timeline.dto.*;
 import kr.ansimzip.timeline.dto.ManualScheduleResponse.*;
 import kr.ansimzip.timeline.repository.TimelineEventRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -29,9 +30,9 @@ public class ManualScheduleService {
         this.clock = clock;
     }
 
-    @Transactional
+    // 타임라인이 자주 부르는 조회라 잠금으로 저장을 기다리게 하지 않는다. 계약과 일정은 같은 시점의 값을 읽는다.
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ManualScheduleResponse get(long userId) {
-        lock(userId);
         return response(
                 contracts.findByUserId(userId).orElse(null),
                 events.findByUserIdAndSourceOrderBySortOrderAscIdAsc(userId, "USER"));
@@ -57,6 +58,11 @@ public class ManualScheduleService {
                 && contract.getLeaseEndDate() != null
                 && !contract.getLeaseEndDate().isAfter(balance))
             throw ApiException.invalid("balanceDate", Reason.OUT_OF_RANGE);
+        // 계약일이 종료일보다 늦으면 보증보험 중간일이 뒤집힌 기간으로 계산된다(내계약 PATCH 와 같은 규칙).
+        if (down != null
+                && contract.getLeaseEndDate() != null
+                && !contract.getLeaseEndDate().isAfter(down))
+            throw ApiException.invalid("downPaymentDate", Reason.OUT_OF_RANGE);
         List<TimelineEvent> replacement = new ArrayList<>();
         Set<String> keys = new HashSet<>();
         if (input.extras() == null || input.extras().size() > 100)
@@ -86,6 +92,13 @@ public class ManualScheduleService {
                             time(extra.time(), field + ".time"),
                             i));
         }
+        // 유니크 제약은 출처를 가리지 않는다. 다른 출처가 쓰는 키는 저장 때 500 이 되기 전에 400 으로 돌려준다.
+        if (!keys.isEmpty())
+            for (TimelineEvent used : events.findByUserIdAndClientKeyIn(userId, keys))
+                if (!"USER".equals(used.getSource()))
+                    throw ApiException.invalid(
+                            "extras[" + extraIndex(input, used.getClientKey()) + "]",
+                            Reason.INVALID_FORMAT);
         // 모든 검증을 통과한 뒤 한 트랜잭션에서 교체한다. 다른 출처는 지우지 않는다.
         contract.replaceDates(
                 down,
@@ -113,6 +126,12 @@ public class ManualScheduleService {
         events.flush();
         events.saveAllAndFlush(merged);
         return response(contract, merged);
+    }
+
+    private static int extraIndex(ManualScheduleRequest input, String key) {
+        for (int i = 0; i < input.extras().size(); i++)
+            if (key.equals(input.extras().get(i).id())) return i;
+        throw new IllegalStateException();
     }
 
     private void lock(long userId) {

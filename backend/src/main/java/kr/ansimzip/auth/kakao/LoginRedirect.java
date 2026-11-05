@@ -12,7 +12,13 @@ public final class LoginRedirect {
                 || value.length() > 2000
                 || !value.startsWith("/")
                 || value.startsWith("//")) return "/timeline";
-        String lower = value.toLowerCase(Locale.ROOT);
+        // 인코딩 우회는 경로에서만 막는다. 쿼리 값의 "/" 는 URLSearchParams 가 %2F 로 만드는 정상 값이다.
+        int end = value.length();
+        for (char mark : new char[] {'?', '#'}) {
+            int at = value.indexOf(mark);
+            if (at >= 0 && at < end) end = at;
+        }
+        String lower = value.substring(0, end).toLowerCase(Locale.ROOT);
         if (value.contains("\\")
                 || value.chars().anyMatch(c -> c <= 32 || c == 127)
                 || lower.contains("%2f")

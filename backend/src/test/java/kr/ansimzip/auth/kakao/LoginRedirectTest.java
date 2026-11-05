@@ -28,6 +28,10 @@ class LoginRedirectTest {
         assertEquals(
                 "/dev/schedule-save?view=partial",
                 LoginRedirect.safe("/dev/schedule-save?view=partial"));
+        // 프론트의 URLSearchParams 가 쿼리 값의 "/" 를 %2F 로 만든다
+        assertEquals("/tasks/X?from=%2Fschedule", LoginRedirect.safe("/tasks/X?from=%2Fschedule"));
+        assertEquals("/timeline", LoginRedirect.safe("/%2fevil?from=%2Fschedule"));
+        assertEquals("/timeline", LoginRedirect.safe("/a?x=\\y"));
     }
 
     @Test

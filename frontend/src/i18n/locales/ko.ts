@@ -173,6 +173,7 @@ const ko = {
       balanceDate: "계약서의 잔금일을 확인해 주세요",
       brokerFeeDate: "보통 잔금일에 같이 내요",
       registryCheckDate: "잔금일 아침 재확인은 서버 연결 후 자동으로 넣어 드려요",
+      registryCheckExtracted: "대화에서 찾은 날짜예요. 틀리면 고치거나 지워 주세요",
     },
     time: "시각 (선택)",
     date: "날짜",
