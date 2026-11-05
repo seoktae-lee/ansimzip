@@ -11,7 +11,7 @@ import { LoadingSteps } from "@/components/app/LoadingSteps";
 import { isApiError } from "@/lib/api";
 import { useAddressSearch } from "@/lib/api/addresses";
 import { useJob } from "@/lib/api/jobs";
-import { useRegistryCheck } from "@/lib/api/registry";
+import { useRegistryCheck, useSavedRegistryCheck } from "@/lib/api/registry";
 import { cn } from "@/lib/utils";
 import type { AddressItem, RegistryCheckResponse } from "@/types/api";
 import { getBeforePosition } from "./beforeTimelineModel";
@@ -36,7 +36,7 @@ const toFailure = (code: string | undefined): FailureCode =>
 
 /**
  * 계약 전 1번 등기부 (API.md 8-7, 시안 p14 입력 → 5-3 읽는 중 → 결과 · 3-4 읽기 실패).
- * 지금은 저장하지 않는 흐름이라 결과는 job result 로만 받는다. 입력값은 실패해도 화면에 남긴다.
+ * 비로그인은 결과를 job result 로만 받고, 로그인은 서버가 저장한 결과를 resultId 로 다시 읽는다. 입력값은 실패해도 화면에 남긴다.
  */
 export default function RegistryBeforeContractPage() {
   const { t } = useTranslation();
@@ -180,8 +180,10 @@ function RegistryJob({
 }) {
   const { t } = useTranslation();
   const { data: job, isTimedOut, isError } = useJob<RegistryCheckResponse>(jobId);
+  const saved = useSavedRegistryCheck(job?.status === "DONE" ? (job.resultId ?? null) : null);
+  const result = job?.result ?? saved.data;
 
-  if (job?.status === "FAILED" || isError) {
+  if (job?.status === "FAILED" || isError || saved.isError) {
     return (
       <RegistryFailure
         code={toFailure(job?.error?.code)}
@@ -192,12 +194,12 @@ function RegistryJob({
     );
   }
 
-  if (job?.status === "DONE" && job.result) {
+  if (job?.status === "DONE" && result) {
     return (
       <>
         <StepHeader position={position} onBack={onBack} />
         <div className="px-6 pb-6">
-          <RegistryResultView result={job.result} />
+          <RegistryResultView result={result} />
         </div>
         <BottomCTA
           primary={{ label: t("before.registry.toDefaulter"), onClick: onNext }}

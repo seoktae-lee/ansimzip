@@ -209,6 +209,7 @@ public final class RegistryPdfParser {
 
         Integer ownerCount = null;
         List<String> ownerNames = List.of();
+        List<String> transferNos = new ArrayList<>();
         for (Entry e : gap) {
             String p = e.purposeFull();
             boolean ownership =
@@ -220,6 +221,10 @@ public final class RegistryPdfParser {
                 int n = count(OWNER_WORD, e.cleanCompact());
                 ownerCount = n == 0 ? null : n;
                 ownerNames = names(BODY_OWNER_NAME, e.cleanCompact());
+                String receiptNo = firstReceiptNo(e.cleanCompact());
+                if (receiptNo != null) {
+                    transferNos.add(receiptNo);
+                }
             }
         }
 
@@ -258,6 +263,7 @@ public final class RegistryPdfParser {
                 dongHo[0],
                 dongHo[1],
                 ownerNames,
+                List.copyOf(transferNos),
                 mortgages(entries.get(RegistrySection.EUL), canceled.get(RegistrySection.EUL)),
                 restrictions(entries, canceled),
                 sorted(canceled),
@@ -356,6 +362,7 @@ public final class RegistryPdfParser {
                 dongHo[0],
                 dongHo[1],
                 List.copyOf(summaryNames),
+                null, // 요약 페이지에는 소유권 등기 접수번호가 없다
                 mortgages(entries.get(RegistrySection.EUL), Set.of()),
                 restrictions(entries, none),
                 null, // 요약 페이지는 말소 항목을 이미 빼고 보여 주므로 말소 순위를 알 수 없다

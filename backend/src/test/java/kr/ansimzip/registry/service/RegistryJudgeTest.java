@@ -177,6 +177,7 @@ class RegistryJudgeTest {
                 null,
                 "302",
                 List.of("홍길동"),
+                List.of("1000"),
                 m,
                 r,
                 Map.of(),
