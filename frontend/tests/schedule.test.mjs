@@ -6,6 +6,7 @@ import {
     validateSchedule,
     manualPreviewTimeline,
     newExtraId,
+    parseScheduleMode,
 } from "../src/features/schedule/manualModel.ts";
 test("윤년·세기·월말·형식 검증을 기기 시간대 없이 처리한다", () => {
     for (const date of ["2028-02-29", "2000-02-29", "2026-12-31"])
@@ -71,4 +72,11 @@ test("추가 일정 id는 겹치지 않고 서버 형식에 맞는다", () => {
     const ids = new Set(Array.from({ length: 200 }, () => newExtraId()));
     assert.equal(ids.size, 200);
     for (const id of ids) assert.match(id, /^[A-Za-z0-9:_-]{1,100}$/);
+});
+
+test("주소의 mode는 manual일 때만 수동 탭이다", () => {
+    assert.equal(parseScheduleMode("manual"), "manual");
+    assert.equal(parseScheduleMode("auto"), "auto");
+    assert.equal(parseScheduleMode(null), "auto");
+    assert.equal(parseScheduleMode("x"), "auto");
 });

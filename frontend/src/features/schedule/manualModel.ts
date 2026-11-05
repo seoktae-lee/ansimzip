@@ -29,6 +29,11 @@ export function newExtraId() {
   return `extra-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** 주소의 mode 값. 모르는 값은 기본인 자동 탭으로 본다 */
+export function parseScheduleMode(value: string | null): "auto" | "manual" {
+  return value === "manual" ? "manual" : "auto";
+}
+
 export function emptySchedule(): ManualScheduleDraft {
   return {
     downPaymentDate: "",

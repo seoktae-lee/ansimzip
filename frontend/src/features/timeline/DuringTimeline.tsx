@@ -21,7 +21,12 @@ type Props = {
 };
 
 /** 석태 담당 시안 1·7·7-1: 왼쪽 내 일정, 가운데 진행 선, 오른쪽 할 일. */
-export function DuringTimeline({ data, onAfter, taskHref, scheduleHref = "/schedule" }: Props) {
+export function DuringTimeline({
+  data,
+  onAfter,
+  taskHref,
+  scheduleHref = "/schedule?mode=manual",
+}: Props) {
   const { t, i18n } = useTranslation();
   const progress = getDuringProgress(data.tasks);
   const eventGroups = groupTimelineEvents(data.events);
