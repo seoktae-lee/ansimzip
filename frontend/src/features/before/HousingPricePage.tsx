@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { BottomCTA } from "@/components/app/BottomCTA";
@@ -90,6 +91,8 @@ export default function HousingPricePage() {
     setAddress(null);
     setDong("");
     setHo("");
+    // 면적이 남아 있으면 다른 집의 실거래가 걸러져서 거래가 없는 것처럼 보인다
+    setArea("");
     setQuery(null);
   }
 
@@ -107,6 +110,8 @@ export default function HousingPricePage() {
   // 입력 검증(400)은 칸 아래에 보여 주고, 그 밖의 실패(502 등)만 실패 화면으로
   const hasFieldError = isApiError(result.error, "VALIDATION_FAILED");
   const failed = !isLoading && result.isError && !hasFieldError;
+  // 기관 장애면 비율을 못 봤으므로 완료 대신 다시 시도를 주 버튼으로 둔다 (명단 화면과 같은 방식)
+  const unavailable = data?.officialPriceStatus === "UNAVAILABLE";
   const hasOutcome = Boolean(data) || failed;
 
   // 결과는 입력칸 아래에 나와서 버튼을 누른 뒤 화면 밖에 있다. 나오면 그 자리로 내려 준다
@@ -159,6 +164,7 @@ export default function HousingPricePage() {
           onHo={edit(setHo)}
           addressError={errors.address ?? serverReason("pnu") ?? serverReason("lawdCd")}
           hoError={errors.ho ?? serverReason("ho")}
+          hoInputMode="numeric"
         />
 
         <div>
@@ -208,7 +214,7 @@ export default function HousingPricePage() {
         </div>
       </div>
 
-      {failed ? (
+      {failed || unavailable ? (
         <BottomCTA
           primary={{ label: t("error.retry"), onClick: () => void result.refetch() }}
           secondary={{ label: t("before.toTimeline"), onClick: toTimeline }}
@@ -326,6 +332,24 @@ function formatDealDate(isoDate: string) {
   return `${year}.${Number(month)}.${Number(day)}`;
 }
 
+type TradeItem = HousingPriceResponse["trades"]["items"][number];
+
+/** 층 · 면적을 못 읽은 거래(API.md 8-9)는 그 칸만 빼고 보여 준다. 둘 다 없으면 빈 줄 */
+function tradeDetail(item: TradeItem, t: TFunction) {
+  const parts: string[] = [];
+  if (item.floor !== null) {
+    parts.push(
+      item.floor < 0
+        ? t("before.price.tradeBasement", { floor: String(-item.floor) })
+        : t("before.price.tradeFloor", { floor: String(item.floor) }),
+    );
+  }
+  if (item.exclusiveArea !== null) {
+    parts.push(t("before.price.tradeArea", { area: String(item.exclusiveArea) }));
+  }
+  return parts.join(" · ");
+}
+
 function TradesCard({ trades }: { trades: HousingPriceResponse["trades"] }) {
   const { t } = useTranslation();
   const month = (yyyyMm: string) => yyyyMm.replace("-", ".");
@@ -348,17 +372,7 @@ function TradesCard({ trades }: { trades: HousingPriceResponse["trades"] }) {
             >
               <div className="min-w-0">
                 <p className="text-label text-fg font-semibold">{formatDealDate(item.dealDate)}</p>
-                <p className="text-caption text-fg-muted">
-                  {item.floor < 0
-                    ? t("before.price.tradeBasement", {
-                        floor: String(-item.floor),
-                        area: String(item.exclusiveArea),
-                      })
-                    : t("before.price.trade", {
-                        floor: String(item.floor),
-                        area: String(item.exclusiveArea),
-                      })}
-                </p>
+                <p className="text-caption text-fg-muted">{tradeDetail(item, t)}</p>
               </div>
               <p className="font-display text-figure text-fg shrink-0">
                 {formatKrw(item.dealAmount)}

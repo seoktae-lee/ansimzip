@@ -20,6 +20,8 @@ type Props = {
   addressError?: FieldErrorReason;
   /** 호 칸 오류 */
   hoError?: FieldErrorReason;
+  /** 호 칸 키패드. 등기부 화면은 오피스텔 "A-101" 도 받아야 해서 기본은 글자 키패드 */
+  hoInputMode?: "text" | "numeric";
 };
 
 /**
@@ -36,6 +38,7 @@ export function AddressField({
   onHo,
   addressError,
   hoError,
+  hoInputMode = "text",
 }: Props) {
   const { t } = useTranslation();
   const [keyword, setKeyword] = useState("");
@@ -117,7 +120,7 @@ export function AddressField({
             value={ho}
             onChange={(event) => onHo(event.target.value)}
             autoComplete="off"
-            inputMode="numeric"
+            inputMode={hoInputMode}
             placeholder={t("before.address.ho")}
             aria-invalid={hoError ? true : undefined}
             className={cn(INPUT_CLASS, hoError && "border-fg")}

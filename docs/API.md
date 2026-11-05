@@ -889,7 +889,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `officialPrice` | 빌라·아파트: 브이월드 `pblntfPc`, 연도 없이 조회해서 가장 최근 `stdrYear` 값. 같은 연도가 두 줄씩 올 수 있으므로 `lastUpdtDt`가 늦은 줄을 쓴다. 오피스텔: 아래 계산값. `AMBIGUOUS`면 `null` |
 | `candidates` | `AMBIGUOUS`일 때만 값이 있다. `[{ "unitId", "buildingName", "floor", "ho", "exclusiveArea", "sharedArea", "officialPrice" }]`. 그 밖에는 `[]` |
 | `depositRatio` | `deposit ÷ officialPrice × 100`, 소수 첫째 자리 반올림. 공시가격 없으면 `null` |
-| `trades.items` | 최근 12개월, **같은 건물**(법정동 + 지번 일치)만, 해제 거래(`cdealType` 공백 제거 값이 `"O"`) 제외, 최신순. `dealAmount`는 `"36,900"`(만 원) → 원으로. `dealDate`는 `dealYear`·`dealMonth`·`dealDay`로 만든다. `floor`는 지하면 음수(`-1`) |
+| `trades.items` | 최근 12개월, **같은 건물**(법정동 + 지번 일치)만, 해제 거래(`cdealType` 공백 제거 값이 `"O"`) 제외, 최신순. `dealAmount`는 `"36,900"`(만 원) → 원으로. `dealDate`는 `dealYear`·`dealMonth`·`dealDay`로 만든다. `floor`는 지하면 음수(`-1`). 원본에서 층·면적을 못 읽으면 `floor`·`exclusiveArea`는 그 칸만 `null` |
 | 평균 | **보내지 않는다** |
 
 - 실거래 API는 월 단위라 12번 호출 → `(종류, lawdCd, 연월)` 단위로 Redis 24시간 캐시, 가상 스레드로 병렬 호출.

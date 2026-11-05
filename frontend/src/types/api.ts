@@ -412,7 +412,13 @@ export type HousingPriceResponse = {
   trades: {
     from: string;
     to: string;
-    items: { dealDate: IsoDate; floor: number; dealAmount: number; exclusiveArea: number }[];
+    /** 층 · 면적은 원본에서 못 읽으면 null (API.md 8-9) */
+    items: {
+      dealDate: IsoDate;
+      floor: number | null;
+      dealAmount: number;
+      exclusiveArea: number | null;
+    }[];
   };
 };
 
