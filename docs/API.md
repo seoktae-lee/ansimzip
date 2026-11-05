@@ -1124,6 +1124,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-04 | v1.0.12 | 웹 푸시: V4·V7~V11 마이그레이션 번호 정리, V10 `push_subscription`·`notification_delivery`(중복 방지), `GET /push/public-key`, 시연 `PUT /demo/clock`·`POST /demo/notify-now`(`X-Demo-Token`), 9장 `DEMO_ADMIN_TOKEN`·`WEBPUSH_*`. 세부는 알림 부록 |
 | 2026-11-04 | v1.0.13 | 8-9 브이월드 결과 판정: HTTP 상태가 아니라 `resultCode` 값으로 본다(정상도 빈 문자열 `""`), 값이 있으면 `UNAVAILABLE`, 그 밖의 모양도 `UNAVAILABLE` |
 | 2026-11-04 | v1.0.14 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 저장이 실패해도 확인은 진행, 주소를 바꾸면 다시 확인 안내, 등기부 화면 주소 저장 명시(8-7) |
+| 2026-11-04 | v1.0.15 | 6장 `timeline_event` 줄을 V4와 맞춤(`client_key` · `kind` · `sort_order` · `UNIQUE(user_id, client_key)`, 없는 `created_at` 삭제) |
+| 2026-11-05 | v1.0.16 | 구글 로그인 추가(`/auth/google/*`, `loginError=GOOGLE_FAILED`, V11 `users.google_sub`, 9장 `GOOGLE_*`). 메일 링크 방식은 쓰지 않는다. 세부는 구글로그인 부록 |
 
 
 ## 수동 일정 편집 부록
