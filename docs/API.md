@@ -489,7 +489,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - PATCH는 수동 일정 revision을 올리지 않는다(일정 화면 스냅샷에 없는 키만 바꾸므로).
 - **값이 바뀌면 타임라인·알림이 다시 계산된다**(서버가 처리, 프론트는 `GET /timeline` 다시 부르기).
 - `currentPhase` 자동 판단: 계약일 전 `BEFORE`, 계약일 ~ 잔금일 전 `DURING`, 잔금일부터 `AFTER`, 날짜 없으면 `BEFORE`.
-- 동규형 공시가 화면: 로그인 상태면 조회할 때 입력한 `houseType` · `deposit` · `address`를 이 API로 저장해 둔다(등기부 화면에서 다시 안 묻게).
+- **계약 전 1번(등기부) · 2번(공시가) 화면의 주소**: 할 일 순서는 등기부가 1번이지만 사용자는 어느 쪽을 먼저 해도 된다. 그래서 **주소를 먼저 받은 화면이 저장하고, 다른 화면은 저장된 값으로 미리 채운다.** 두 화면 모두 로그인 상태면 저장된 `address`로 주소 · 동 · 호 칸을 채우고, 사용자가 입력 · 수정한 `address`(주소 검색 결과 + 동 · 호를 합친 것)를 이 API로 저장한다. 공시가 화면은 `houseType` · `deposit`도 함께 저장한다. 집주인 이름은 저장하지 않는다(8-7). 비로그인은 저장하지 않는다.
+- **저장이 실패해도 확인은 진행한다**: PATCH가 400 · 네트워크 오류로 실패해도 등기부 분석 · 공시가 조회는 화면에 입력한 값으로 그대로 진행한다(두 API 모두 주소를 요청에 따로 받는다). 저장 실패는 결과 화면에 막지 않는 한 줄 안내로만 알린다.
+- **저장된 주소와 다르게 고치면**: 새 주소를 저장하고, "주소를 바꾸면 앞서 한 확인은 새 주소로 다시 해 주세요" 한 줄을 보여 준다. 앞선 결과 · 완료 상태를 자동으로 지우지는 않는다.
 
 ---
 
@@ -717,6 +719,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `purpose` | 필수 | `BEFORE_CONTRACT` · `BEFORE_BALANCE` · `AFTER_MOVE_IN` |
 | `landlordName` | `BEFORE_CONTRACT` 필수 | 계약서상 집주인 이름. 대조 후 버림 |
 | `jibunAddress`, `dong`, `ho` | 선택 | 비면 `contract`의 주소 사용. 둘 다 없으면 주소 대조 `NEEDS_CHECK` |
+
+- **주소 저장 (계약 전 1번 화면)**: 로그인 상태면 화면이 저장된 `contract.address`로 주소 · 동 · 호 칸을 미리 채우고, 분석을 누를 때 사용자가 입력 · 수정한 주소(검색 결과 + 동 · 호)를 `PATCH /contracts/current`로 저장한다(8-3). 저장이 실패해도 분석은 진행한다(8-3). 집주인 이름은 저장하지 않는다(대조 후 버림). 비로그인은 저장하지 않는다.
 
 - 로그인: `BEFORE_CONTRACT`는 선택(비로그인은 결과를 job `result`로만 주고 저장 안 함). `BEFORE_BALANCE`·`AFTER_MOVE_IN`은 필수(계약 전 결과와 비교).
 - **확인 3회 [확정]** (11/2 상세기획서와 같음):
@@ -1116,6 +1120,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-03 | v1.0.8 | 실제 등기부 PDF 4개 시험 결과로 8-7 파싱 규칙 확정: 값별 읽는 곳(요약만으로는 부족), 취소선·말소 등기·신탁 말소, 변경·부기, 워터마크, 표 행 묶기, 요약 없는 PDF·발급본 처리. `restriction.items[].section`·`registry_entry.section` 추가. 요약·본문이 다르면 실패 대신 합집합 + `NEEDS_CHECK`. 등기부 확인 3회 확정(`BEFORE_BALANCE`·`REGISTRY_BEFORE_BALANCE` 추가, 계약 후 1번째·마감일 잔금일). 12장 샘플 확인 행 삭제 |
 | 2026-11-03 | v1.0.9 | 8-7 응답에 `isSourceMismatch`(근저당·압류)와 `maxClaimAmount` null 추가. 100쪽 초과는 `REGISTRY_NOT_REGISTRY`, 열람 암호 PDF는 `REGISTRY_PARSE_FAILED` |
 | 2026-11-03 | v1.0.10 | 8-3 PATCH 받는 키 7개·키 소유 정리(일정 날짜는 수동 일정 PUT, 신고일은 할 일 완료), PATCH는 revision 안 올림, `leaseEndDate` 검증을 계약일까지, 전세면 월세 null, 주소 `pnu` null·`ho` 오피스텔 허용. 6장 `contract`를 V3(`address` jsonb·`revision`)에 맞춤. 8-5 확인 저장 키 규칙. 세부는 내계약 부록 |
+| 2026-11-04 | v1.0.11 | 계약 전·후 타임라인 5-1 기한 표(`entry`·`base` 기준일, 날짜 없으면 `dueDate: null`), 전입·체류지 변경신고 `effectiveAt`(신고 다음 날 0시, 실제 신고일 있을 때만), 적용 대상(`isApplicable`·`totalCount`), 8-4 `phase` BEFORE·AFTER·생략 허용, 비로그인 `foreigner`. 세부·법정 기한 근거는 법정기한 부록 |
+| 2026-11-04 | v1.0.12 | 웹 푸시: V4·V7~V11 마이그레이션 번호 정리, V10 `push_subscription`·`notification_delivery`(중복 방지), `GET /push/public-key`, 시연 `PUT /demo/clock`·`POST /demo/notify-now`(`X-Demo-Token`), 9장 `DEMO_ADMIN_TOKEN`·`WEBPUSH_*`. 세부는 알림 부록 |
+| 2026-11-04 | v1.0.13 | 8-9 브이월드 결과 판정: HTTP 상태가 아니라 `resultCode` 값으로 본다(정상도 빈 문자열 `""`), 값이 있으면 `UNAVAILABLE`, 그 밖의 모양도 `UNAVAILABLE` |
+| 2026-11-04 | v1.0.14 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 저장이 실패해도 확인은 진행, 주소를 바꾸면 다시 확인 안내, 등기부 화면 주소 저장 명시(8-7) |
 
 
 ## 수동 일정 편집 부록
