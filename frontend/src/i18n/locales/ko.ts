@@ -221,6 +221,7 @@ const ko = {
     duringTitle: "계약 중 타임라인",
     myEvents: "내 일정",
     myTasks: "해야 할 일",
+    duringHeading: "계약할 때 볼 것",
     contractDay: "계약서 쓰는 날",
     balanceDay: "잔금 치르는 날",
     dateUnknown: "날짜 미정",
@@ -531,14 +532,12 @@ const ko = {
   before: {
     toTimeline: "타임라인으로",
     timeline: {
-      title: "계약 전에 볼 것 {{total}}가지",
-      progress: "순서대로 하면 놓치는 게 없어요 · {{done}} / {{total}}",
+      heading: "계약 전에 볼 것",
       first: "먼저 할 일",
       preparing: "준비 중",
       laterTitle: "계약일·잔금일을 넣으면 생겨요",
       laterDesc:
         "잔금일 D-Day · 전입신고 효력(다음 날 0시) · 등기부 다시 보기 · 외국인 체류지 변경신고",
-      start: "{{title}} 시작하기",
     },
     registry: {
       title: "등기부 올려서 빚 보기",

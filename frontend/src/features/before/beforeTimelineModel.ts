@@ -26,7 +26,11 @@ export type BeforeRow = {
  */
 export function getBeforeTimeline(stored: StoredStatuses) {
   const statuses = BEFORE_TASKS.map(({ taskCode }) => readStatus(stored?.[taskCode]?.status));
-  const currentIndex = statuses.indexOf("TODO");
+  // 누를 수 있는 할 일을 앞세운다. 준비 중 카드에 "먼저 할 일"이 붙으면 다음 행동이 막힌다.
+  const readyIndex = statuses.findIndex(
+    (status, index) => status === "TODO" && BEFORE_TASKS[index]?.isReady,
+  );
+  const currentIndex = readyIndex >= 0 ? readyIndex : statuses.indexOf("TODO");
   const rows: BeforeRow[] = BEFORE_TASKS.map((task, index) => ({
     ...task,
     order: index + 1,
