@@ -4,3 +4,8 @@ server:
     session:
       cookie:
         secure: false
+
+# HTTP 허용은 내 컴퓨터 개발에서만. prod는 HTTPS 콜백만 받는다.
+ansimzip:
+  kakao:
+    allow-http: true

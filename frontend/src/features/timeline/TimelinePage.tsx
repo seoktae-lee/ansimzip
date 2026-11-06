@@ -1,3 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import { useMe } from "@/lib/api/auth";
+import { getManualSchedule, manualScheduleKey } from "@/lib/api/manualSchedule";
+import { ActionButton } from "@/components/app/ActionButton";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { Placeholder } from "@/app/Placeholder";
@@ -18,6 +22,23 @@ export default function TimelinePage() {
   const phase: Phase =
     requestedPhase === "DURING" || requestedPhase === "AFTER" ? requestedPhase : "BEFORE";
 
+  const me = useMe();
+  const query = useQuery({
+    queryKey: manualScheduleKey(me.data?.id),
+    queryFn: getManualSchedule,
+    enabled: Boolean(me.data) && phase === "DURING",
+    retry: false,
+    refetchOnWindowFocus: true,
+  });
+  const data =
+    query.data && me.data
+      ? {
+          ...createEmptyDuringTimeline(),
+          contract: query.data.contract,
+          balance: query.data.balance,
+          events: query.data.events,
+        }
+      : emptyTimeline;
   function changePhase(nextPhase: Phase) {
     setParams((previous) => {
       const next = new URLSearchParams(previous);
@@ -33,7 +54,30 @@ export default function TimelinePage() {
         <BeforeTimeline />
       ) : phase === "DURING" ? (
         <div className="px-6 pb-8">
-          <DuringTimeline data={emptyTimeline} onAfter={() => changePhase("AFTER")} />
+          {(me.isPending || (me.data && query.isPending)) && (
+            <p role="status" className="text-label text-fg-muted mb-4">
+              {t("scheduleStorage.loading")}
+            </p>
+          )}
+          {(me.isError || (me.data && query.isError)) && (
+            <aside role="alert" className="bg-surface mb-4 space-y-3 rounded-lg p-4">
+              <p className="text-label">{t("scheduleStorage.loadError")}</p>
+              <ActionButton
+                variant="secondary"
+                size="sub"
+                onClick={() => {
+                  if (me.isError) void me.refetch();
+                  else void query.refetch();
+                }}
+              >
+                {t("scheduleStorage.retry")}
+              </ActionButton>
+            </aside>
+          )}
+          {me.data && query.data && (
+            <p className="text-caption text-fg-muted mb-4">{t("scheduleStorage.taskPending")}</p>
+          )}
+          <DuringTimeline data={data} onAfter={() => changePhase("AFTER")} />
         </div>
       ) : (
         <Placeholder name={`${t(`phase.${phase}`)} ${t("tab.timeline")}`} owner="동규" />

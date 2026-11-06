@@ -1,6 +1,35 @@
 // 한국어 문구. 키 구조의 기준이라 다른 언어 파일은 이 파일과 같은 키를 쓴다.
 // 화면 글자는 코드에 직접 쓰지 않고 t("키") 로 가져온다 (API.md 10장). enum 값은 키 이름에 그대로 쓴다.
 const ko = {
+  taskDetail: {
+    noticeTitle: "완료 저장은 준비 중이에요",
+    inputDraft: "다음 확인으로 이동하면 이 화면의 입력은 저장되지 않아요.",
+    notSaved:
+      "지금은 안내를 볼 수 있어요. 다음 화면으로 이동해도 이 할 일은 완료로 저장되지 않아요.",
+    nextProxy: "다음 확인 · 대리인 위임",
+    nextAgent: "다음 확인 · 중개사 등록",
+    nextLedger: "다음 확인 · 계약서·장부 대조",
+    nextClauses: "다음 확인 · 표준 특약 대조",
+    timeline: "타임라인으로 돌아가기",
+  },
+  extractionStorage: {
+    note: "확인한 예시 날짜를 실제 저장해요. AI 추출과 알림은 아직 연결하지 않았어요.",
+  },
+  scheduleStorage: {
+    note: "날짜와 직접 추가한 일정은 서버에 저장해요. 알림은 아직 예약하지 않아요.",
+    conflict:
+      "다른 화면에서 일정이 변경됐어요. 덮어쓰지 않았습니다. 새로 불러온 뒤 다시 수정해 주세요.",
+    reload: "서버 일정 새로 불러오기",
+    reloadNote: "새로 불러오면 입력 중인 내용이 서버에 저장된 내용으로 바뀌어요.",
+    invalid:
+      "날짜·시각·일정 이름과 추가 일정 수(최대 100개)를 확인해 주세요. 입력한 내용은 남아 있어요.",
+    loading: "저장한 일정을 불러오고 있어요.",
+    loadError:
+      "일정을 불러오지 못했어요. 표시된 일정이 있다면 마지막으로 받은 값이에요. 다시 불러와 주세요.",
+    retry: "다시 불러오기",
+    taskPending:
+      "날짜·직접 추가한 일정은 저장돼요. 오른쪽 할 일의 완료 체크 저장은 아직 준비 중이에요.",
+  },
   emptySchedule: {
     manual: "날짜 직접 넣기",
     dateHint: "날짜가 나온 부분까지 함께 복사해 주세요.",
@@ -77,7 +106,7 @@ const ko = {
     cards: "찾은 일정 목록",
     emptyTitle: "대화에서 날짜를 찾지 못했어요",
     emptyIntro: "날짜 이야기가 있는 부분을 다시 붙여넣거나 직접 날짜를 넣을 수 있어요.",
-    invalid: "예시 날짜에 확인이 필요해요. 대화를 다시 붙여넣어 주세요.",
+    invalid: "날짜나 순서를 확인해 주세요. ‘날짜 직접 고치기’에서 수정할 수 있어요.",
     check: "확인 필요",
     registryNotice:
       "계약 당일에 확인한 뒤에도 등기부 내용이 달라질 수 있어요. 잔금을 치르기 직전에 원본을 한 번 더 확인해 주세요.",
@@ -144,6 +173,7 @@ const ko = {
       balanceDate: "계약서의 잔금일을 확인해 주세요",
       brokerFeeDate: "보통 잔금일에 같이 내요",
       registryCheckDate: "잔금일 아침 재확인은 서버 연결 후 자동으로 넣어 드려요",
+      registryCheckExtracted: "대화에서 찾은 날짜예요. 틀리면 고치거나 지워 주세요",
     },
     time: "시각 (선택)",
     date: "날짜",
@@ -480,6 +510,7 @@ const ko = {
     wetax: { title: "위택스", desc: "지방세 체납 확인" },
     iros: { title: "인터넷등기소", desc: "등기부 열람" },
     vworld: { title: "브이월드", desc: "부동산중개업 조회" },
+    realtyprice: { title: "부동산공시가격알리미", desc: "공동주택가격 직접 찾기" },
   },
   task: {
     REGISTRY_BEFORE_CONTRACT: { title: "등기부 올려서 주소·빚 확인" },
@@ -500,6 +531,59 @@ const ko = {
   },
   before: {
     toTimeline: "타임라인으로",
+    address: {
+      label: "집 주소",
+      placeholder: "도로명 또는 지번 주소 검색",
+      change: "바꾸기",
+      empty: "검색 결과가 없어요",
+      dong: "동",
+      ho: "호",
+    },
+    price: {
+      title: "보증금이 공시가격의\n몇 %인지 봐요",
+      desc: "정부가 공시한 가격과 내 보증금을 나란히 놓고 비율만 계산해요",
+      houseTypeLabel: "집 종류",
+      houseType: {
+        VILLA: "빌라",
+        APARTMENT: "아파트",
+        OFFICETEL: "오피스텔",
+      },
+      officetelSoon: "오피스텔은 준비 중이에요",
+      depositLabel: "보증금 (만 원)",
+      depositPlaceholder: "예: 20000",
+      depositPreview: "{{amount}}원",
+      areaLabel: "전용면적 (㎡, 선택)",
+      areaPlaceholder: "계약서에 적힌 면적",
+      areaHint: "넣으면 비슷한 크기의 거래만 보여 드려요",
+      search: "비율 계산하기",
+      searching: "공시가격과 실거래를 불러오고 있어요",
+      privacyNote: "입력한 주소와 보증금은 저장하지 않아요",
+      ratioLabel: "보증금 ÷ {{priceName}}",
+      deposit: "내 보증금",
+      baseYear: "{{year}}년 {{priceName}}",
+      priceName: {
+        PUBLIC_HOUSING_PRICE: "공동주택가격",
+        NTS_STANDARD_PRICE: "기준시가",
+      },
+      priceNote:
+        "공시가격은 정부가 해마다 정해 알리는 가격이라 시세와 달라요. 비율을 보고 판단은 직접 하세요.",
+      notFoundTitle: "이 집의 공시가격을 찾지 못했어요",
+      notFoundDesc:
+        "동 · 호가 공시 자료와 다르게 적혔거나, 아직 공시되지 않은 새 건물일 수 있어요. 동 · 호를 다시 보거나 부동산공시가격알리미에서 직접 찾아보세요.",
+      unavailableTitle: "공시가격을 불러오지 못했어요",
+      unavailableDesc: "기관 서버가 응답하지 않아요. 공시가격이 없다는 뜻이 아니에요.",
+      failedTitle: "조회하지 못했어요",
+      failedKept: "입력한 주소와 보증금은 이 화면에 그대로 있어요",
+      tradesTitle: "같은 건물 매매 거래",
+      tradesPeriod: "{{from}} ~ {{to}} · 국토교통부 실거래가",
+      tradesEmpty: "이 기간에 같은 건물에서 신고된 매매 거래가 없어요",
+      tradeFloor: "{{floor}}층",
+      tradeBasement: "지하 {{floor}}층",
+      tradeArea: "{{area}}㎡",
+      tradesNote: "전세 보증금이 아니라 집을 사고판 금액이에요. 취소된 거래는 뺐어요.",
+      done: "다 했어요",
+      searchAnother: "다른 집 조회하기",
+    },
     timeline: {
       title: "계약 전에 볼 것 {{total}}가지",
       progress: "순서대로 하면 놓치는 게 없어요 · {{done}} / {{total}}",
@@ -517,12 +601,6 @@ const ko = {
       nameLabel: "집주인 이름",
       namePlaceholder: "계약서에 적힌 이름",
       nameHint: "등기부상 소유자 이름과 비교하는 데만 써요",
-      addressLabel: "집 주소",
-      addressPlaceholder: "도로명 또는 지번 주소 검색",
-      addressChange: "바꾸기",
-      addressEmpty: "검색 결과가 없어요",
-      dong: "동",
-      ho: "호",
       analyze: "등기부 분석하기",
       privacyNote: "원본 PDF와 집주인 이름은 분석이 끝나면 바로 지워요",
       reading: "등기부를 읽고 있어요",

@@ -1,26 +1,61 @@
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert } from "lucide-react";
 import { StepHeader } from "@/components/app/StepHeader";
 import { BottomCTA } from "@/components/app/BottomCTA";
 import { formatTimelineDate } from "@/features/timeline/model";
 import { DATE_FIELDS } from "./manualModel";
-import { extractionDraft, type ExtractionCard } from "./extractionModel";
+import { extractionDraft, extractionEditDraft, type ExtractionCard } from "./extractionModel";
 import type { ManualScheduleDraft } from "./manualModel";
 type Props = {
   cards: ExtractionCard[];
   base?: ManualScheduleDraft | null;
   onBack: () => void;
   onEdit: (draft: ManualScheduleDraft) => void;
-  onConfirm: (draft: ManualScheduleDraft) => void;
+  onConfirm: (draft: ManualScheduleDraft) => void | Promise<void>;
   onEmptyEdit: () => void;
+  saveNote?: string;
+  saveErrorText?: string;
 };
-export function ExtractionResult({ cards, base, onBack, onEdit, onConfirm, onEmptyEdit }: Props) {
+export function ExtractionResult({
+  cards,
+  base,
+  onBack,
+  onEdit,
+  onConfirm,
+  onEmptyEdit,
+  saveNote,
+  saveErrorText,
+}: Props) {
   const { t, i18n } = useTranslation();
+  const busy = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const draft = extractionDraft(cards, base ?? undefined);
+  const editableDraft = extractionEditDraft(cards, base ?? undefined);
   const empty = cards.length === 0;
+  async function confirm() {
+    if (!draft || busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    setSaveError(false);
+    try {
+      await onConfirm(draft);
+    } catch {
+      setSaveError(true);
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
   return (
     <>
-      <StepHeader context={t("extraction.title")} onBack={onBack} />
+      <StepHeader
+        context={t("extraction.title")}
+        onBack={() => {
+          if (!busy.current) onBack();
+        }}
+      />
       <section className="space-y-4 px-6 pt-4 pb-8">
         <h1 className="font-display text-title">
           {empty
@@ -78,25 +113,35 @@ export function ExtractionResult({ cards, base, onBack, onEdit, onConfirm, onEmp
           </aside>
         )}
         <p className="text-caption text-fg-muted">{t("extraction.exampleNotice")}</p>
+        {saveError && (
+          <p role="alert" className="bg-surface text-label rounded-lg p-4">
+            {saveErrorText ?? t("scheduleManual.saveError")}
+          </p>
+        )}
       </section>
       <BottomCTA
         primary={{
-          label: empty ? t("emptySchedule.manual") : t("extraction.confirm"),
+          label: empty
+            ? t("emptySchedule.manual")
+            : saveError
+              ? t("scheduleManual.retrySave")
+              : t("extraction.confirm"),
+          loading: saving,
           disabled: !empty && !draft,
           onClick: () => {
             if (empty) onEmptyEdit();
-            else if (draft) onConfirm(draft);
+            else void confirm();
           },
         }}
         secondary={{
           label: empty ? t("extraction.restart") : t("extraction.edit"),
-          disabled: !empty && !draft,
+          disabled: saving || (!empty && !editableDraft),
           onClick: () => {
             if (empty) onBack();
-            else if (draft) onEdit(draft);
+            else if (editableDraft) onEdit(editableDraft);
           },
         }}
-        note={t("extraction.notSaved")}
+        note={saveNote ?? t("extraction.notSaved")}
       />
     </>
   );

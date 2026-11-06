@@ -1,3 +1,4 @@
+import { TaskCompletionNotice } from "./TaskCompletionNotice";
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { Link } from "react-router";
@@ -41,6 +42,7 @@ export function LedgerComparison({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("ledgerCompare.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("ledgerCompare.intro")}</p>
+        {!onDone && <TaskCompletionNotice />}
         <ol className="mt-6 space-y-6">
           <TaskDetailStep
             number={1}
@@ -204,7 +206,7 @@ export function LedgerComparison({
           disabled: !ready || !allMatch || !datesConfirmed || !onDone,
         }}
         secondary={{
-          label: onSkip ? t("taskStatus.SKIPPED") : t("ledgerCompare.next"),
+          label: onSkip ? t("taskStatus.SKIPPED") : t("taskDetail.nextClauses"),
           onClick: onSkip ?? onNext,
         }}
         note={t("registryNotice.checkOriginal")}

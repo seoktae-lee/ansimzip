@@ -3,7 +3,7 @@ import type { TaskCode, TaskStatus } from "@/types/api";
 /** isReady 는 상세 화면이 있는 할 일만 눌러서 들어가게 한다 */
 const BEFORE_TASKS = [
   { taskCode: "REGISTRY_BEFORE_CONTRACT", isReady: true },
-  { taskCode: "DEPOSIT_RATIO", isReady: false },
+  { taskCode: "DEPOSIT_RATIO", isReady: true },
   { taskCode: "RENT_CONVERSION", isReady: false },
   { taskCode: "DEFAULTER_LIST", isReady: true },
   { taskCode: "LANDLORD_TAX", isReady: false },

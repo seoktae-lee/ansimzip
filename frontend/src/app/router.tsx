@@ -10,6 +10,12 @@ import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
+        path: "/dev/schedule-save",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/ExtractionSavePreviewPage")).default,
+        }),
+      },
+      {
         path: "/dev/login",
         lazy: async () => ({
           Component: (await import("@/features/dev/LoginPreviewPage")).default,
@@ -149,6 +155,12 @@ export const router = createBrowserRouter([
             path: "/tasks/REGISTRY_BEFORE_CONTRACT",
             lazy: async () => ({
               Component: (await import("@/features/before/RegistryBeforeContractPage")).default,
+            }),
+          },
+          {
+            path: "/tasks/DEPOSIT_RATIO",
+            lazy: async () => ({
+              Component: (await import("@/features/before/HousingPricePage")).default,
             }),
           },
           {

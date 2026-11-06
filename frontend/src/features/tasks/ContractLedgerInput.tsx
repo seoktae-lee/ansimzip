@@ -25,12 +25,20 @@ type Props = {
   searchScope: string;
   onBack: () => void;
   onNext: (draft: ContractLedgerDraft) => void;
+  onContinue?: () => void;
 };
 const EMPTY_FIELDS: LedgerFields = { dong: "", ho: "", use: "", area: "" };
 const INPUT_CLASS =
   "bg-surface-2 text-body text-fg focus-visible:ring-lime mt-2 min-h-14 min-w-0 w-full rounded-md px-3 py-2 focus-visible:ring-2";
 
-export function ContractLedgerInput({ initialDraft, search, searchScope, onBack, onNext }: Props) {
+export function ContractLedgerInput({
+  initialDraft,
+  search,
+  searchScope,
+  onBack,
+  onNext,
+  onContinue,
+}: Props) {
   const { t } = useTranslation();
   const [keyword, setKeyword] = useState(initialDraft?.address.roadAddress ?? "");
   const [submitted, setSubmitted] = useState("");
@@ -291,7 +299,10 @@ export function ContractLedgerInput({ initialDraft, search, searchScope, onBack,
           onClick: continueToComparison,
           disabled: !selected || query.isFetching,
         }}
-        note={t("ledgerInput.note")}
+        secondary={
+          onContinue ? { label: t("taskDetail.nextClauses"), onClick: onContinue } : undefined
+        }
+        note={onContinue ? t("taskDetail.inputDraft") : t("ledgerInput.note")}
       />
     </>
   );
