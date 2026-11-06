@@ -93,7 +93,14 @@ public class TimelineService {
         LocalDate end = contract == null ? null : contract.getBalanceDate();
         String current = currentPhase(start, end, today);
         String phase = requested == null ? current : requested;
-        var facts = facts(contract, roadAddress(contract), isForeigner);
+        // 되돌려도 신고일은 지우지 않지만(8-4), 완료가 아니면 신고한 것으로 계산하지 않는다.
+        var reportTask = isForeigner ? TaskCode.RESIDENCE_CHANGE_REPORT : TaskCode.MOVE_IN_REPORT;
+        var facts =
+                facts(
+                        contract,
+                        roadAddress(contract),
+                        isForeigner,
+                        stored.get(reportTask) == TaskStatus.DONE);
         var codes = codes(phase);
         var tasks = new ArrayList<Task>();
         for (int i = 0; i < codes.size(); i++)
@@ -198,13 +205,14 @@ public class TimelineService {
         };
     }
 
-    static TaskDates.Facts facts(Contract c, String roadAddress, boolean foreigner) {
+    static TaskDates.Facts facts(
+            Contract c, String roadAddress, boolean foreigner, boolean reported) {
         if (c == null) return TaskDates.Facts.visitor(foreigner);
         return new TaskDates.Facts(
                 c.getContractDate(),
                 c.getBalanceDate(),
                 c.getMoveInDate(),
-                c.getMoveInReportDate(),
+                reported ? c.getMoveInReportDate() : null,
                 c.getLeaseEndDate(),
                 c.getDeposit(),
                 c.getMonthlyRent(),

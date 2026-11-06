@@ -142,4 +142,54 @@ class TimelineStorageTest {
                 timeline.during(id).events().stream()
                         .anyMatch(e -> e.flag() != null && e.flag().code().equals("PAST_DATE")));
     }
+
+    @Test
+    void revertedReportKeepsDateButIsNotCounted() {
+        long id = user();
+        schedules.put(
+                id,
+                new kr.ansimzip.timeline.dto.ManualScheduleRequest(
+                        0L, "2026-10-01", null, "2026-10-20", null, null, List.of()));
+        var before = timeline.read(id, "AFTER", null).tasks();
+        assertEquals("2026-10-21", task(before, TaskCode.REGISTRY_AFTER_MOVE_IN).dueDate());
+
+        statuses.put(
+                id,
+                TaskCode.MOVE_IN_REPORT,
+                new kr.ansimzip.timeline.dto.TaskStatusRequest(TaskStatus.DONE, "2026-10-25"));
+        var done = timeline.read(id, "AFTER", null).tasks();
+        assertEquals(
+                "2026-10-26T00:00:00+09:00", task(done, TaskCode.MOVE_IN_REPORT).effectiveAt());
+        assertEquals("2026-10-26", task(done, TaskCode.REGISTRY_AFTER_MOVE_IN).dueDate());
+
+        // 실수로 완료했다가 되돌리면 신고 안 한 사람에게 효력 시각을 보여 주지 않는다. 날짜 칸은 남긴다.
+        statuses.put(
+                id,
+                TaskCode.MOVE_IN_REPORT,
+                new kr.ansimzip.timeline.dto.TaskStatusRequest(TaskStatus.TODO, null));
+        var reverted = timeline.read(id, "AFTER", null).tasks();
+        assertNull(task(reverted, TaskCode.MOVE_IN_REPORT).effectiveAt());
+        assertEquals("2026-10-21", task(reverted, TaskCode.REGISTRY_AFTER_MOVE_IN).dueDate());
+        assertEquals(
+                java.time.LocalDate.parse("2026-10-25"),
+                jdbc.queryForObject(
+                        "select move_in_report_date from contract where user_id=?",
+                        java.time.LocalDate.class,
+                        id));
+
+        // 다시 완료하면 날짜를 또 안 보내도 저장된 날로 돌아온다.
+        statuses.put(
+                id,
+                TaskCode.MOVE_IN_REPORT,
+                new kr.ansimzip.timeline.dto.TaskStatusRequest(TaskStatus.DONE, null));
+        assertEquals(
+                "2026-10-26T00:00:00+09:00",
+                task(timeline.read(id, "AFTER", null).tasks(), TaskCode.MOVE_IN_REPORT)
+                        .effectiveAt());
+    }
+
+    private static kr.ansimzip.timeline.dto.TimelineResponse.Task task(
+            List<kr.ansimzip.timeline.dto.TimelineResponse.Task> tasks, TaskCode code) {
+        return tasks.stream().filter(t -> t.taskCode() == code).findFirst().orElseThrow();
+    }
 }

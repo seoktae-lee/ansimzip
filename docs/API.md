@@ -254,12 +254,12 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | `MOVE_IN_REPORT` | `entry` | `entry` + 14일 | `entry` |
 | `LEASE_REPORT` | `balanceDate`와 deadline 중 빠른 날 | `contractDate` + 30일 | `contractDate` 또는 `balanceDate` |
 | `REGISTRY_AFTER_MOVE_IN` | `base` + 1일 | 없음 | `base` |
-| `DEPOSIT_GUARANTEE` | `base` + 1일 | 계약기간 절반 지나기 전 (`contractDate`~`leaseEndDate` 중간) | `base`, `leaseEndDate` |
+| `DEPOSIT_GUARANTEE` | `base` + 1일 | 계약기간 절반 지나기 전 (`balanceDate`~`leaseEndDate` 중간) | `base`, `balanceDate`, `leaseEndDate` |
 | `RESIDENCE_CHANGE_REPORT` | `entry` | `entry` + 15일 | `entry` |
 
-- `entry`(입주일) = `moveInDate ?? balanceDate`, `base`(전입 기준일) = `moveInReportDate ?? entry`. 잔금 뒤에 입주해도 입주 전에 신고·재확인을 안내하지 않는다.
+- `entry`(입주일) = `moveInDate ?? balanceDate`, `base`(전입 기준일) = 신고 할 일이 `DONE`이면 `moveInReportDate ?? entry`, 아니면 `entry`. 잔금 뒤에 입주해도 입주 전에 신고·재확인을 안내하지 않는다.
 - 필요한 날짜가 없으면 `dueDate: null` → 화면 "날짜 미정". 다른 날짜로 대신 채우지 않는다.
-- `MOVE_IN_REPORT`·`RESIDENCE_CHANGE_REPORT`에는 `effectiveAt`(신고한 다음 날 0시, 예 `"2026-11-07T00:00:00+09:00"`)을 보낸다. **실제 신고한 날(`moveInReportDate`)이 있을 때만** 값이 있고, 신고 전에는 null이다. 화면은 신고 전에도 "효력은 신고한 다음 날 0시부터" 고정 문구를 **반드시 표시**한다(이 서비스의 핵심).
+- `MOVE_IN_REPORT`·`RESIDENCE_CHANGE_REPORT`에는 `effectiveAt`(신고한 다음 날 0시, 예 `"2026-11-07T00:00:00+09:00"`)을 보낸다. **그 할 일이 `DONE`이고 실제 신고한 날(`moveInReportDate`)이 있을 때만** 값이 있고, 그 밖에는 null이다. 화면은 신고 전에도 "효력은 신고한 다음 날 0시부터" 고정 문구를 **반드시 표시**한다(이 서비스의 핵심).
 - 외국인의 체류지 변경신고한 날도 `moveInReportDate`에 저장한다(체류지 변경신고가 전입신고를 갈음, 출입국관리법 제88조의2).
 - 적용 대상: 내국인은 `RESIDENCE_CHANGE_REPORT`, 외국인은 `MOVE_IN_REPORT`가 비대상. `LEASE_REPORT`는 보증금 6천만 원 초과 또는 월세 30만 원 초과이면서 대상 지역(광역시·경기도 밖 도의 군 제외)일 때만 대상. 비대상은 `status: SKIPPED`, `isApplicable: false`.
 - 법정 기한 일수(14·15·30일)는 조문 원문 확인 완료. 근거·세부 규칙·필수 테스트는 [법정기한_타임라인_API.md](법정기한_타임라인_API.md).
@@ -580,7 +580,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - `taskCode`는 5장의 코드만, `status`는 `TODO`·`DONE`·`SKIPPED`만 허용한다. 누락·잘못된 값은 `400 VALIDATION_FAILED`다. 임의의 조회 성공이나 화면 이동으로 상태를 바꾸지 않는다.
 - 같은 상태·같은 전입신고일로 재요청하면 저장된 `updatedAt`을 그대로 반환한다. 처음 `TODO`를 명시한 요청도 저장한다. 서로 다른 요청은 사용자별로 직렬화하고 마지막으로 처리한 요청을 반영한다. 요청 시각은 서버 `Clock`의 KST 시각이며 클라이언트 시각은 받지 않는다(`POST /tasks/sync`의 병합 규칙과 별개).
 - `MOVE_IN_REPORT`(외국인은 `RESIDENCE_CHANGE_REPORT`)를 `DONE`으로 하면서 실제 한 날을 같이 보낼 수 있다: `{ "status": "DONE", "doneDate": "2026-11-28" }` → 서버가 `contract.moveInReportDate`에 저장하고 `effectiveAt`·`REGISTRY_AFTER_MOVE_IN`·`DEPOSIT_GUARANTEE` 날짜를 다시 계산. 외국인의 체류지 변경신고가 전입신고를 갈음하므로(출입국관리법 제88조의2) 같은 칸을 쓴다. 그 사용자에게 비대상인 쪽에 `doneDate`가 오면 `400 VALIDATION_FAILED`.
-- `doneDate`는 위 조합에서만 허용하는 선택 필드다. 생략·`null`은 기존 날짜 유지, 값이 있으면 연도 0001~9999의 유효한 `YYYY-MM-DD`여야 한다. 다른 할 일이나 `TODO`·`SKIPPED`와 함께 값이 오면 `400 VALIDATION_FAILED`다. 상태를 되돌려도 기존 신고일은 지우지 않는다.
+- `doneDate`는 위 조합에서만 허용하는 선택 필드다. 생략·`null`은 기존 날짜 유지, 값이 있으면 연도 0001~9999의 유효한 `YYYY-MM-DD`여야 한다. 다른 할 일이나 `TODO`·`SKIPPED`와 함께 값이 오면 `400 VALIDATION_FAILED`다. 오늘(서울)보다 미래 날짜는 `400`(`OUT_OF_RANGE`)이다. 상태를 되돌려도 기존 신고일은 지우지 않지만, `DONE`이 아니면 `effectiveAt`과 `base` 계산에 쓰지 않는다.
 - 상태·신고일은 한 트랜잭션으로 저장한다. 신고일이 실제로 바뀌면 계약 `revision`도 올려 기존 수동 일정 화면의 오래된 저장을 `409 SCHEDULE_CHANGED`로 막는다([수동 일정 API 명세 PR #45](https://github.com/seoktae-lee/ansimzip/pull/45)). 계약이 없으면 신고일을 담는 계약을 만들되 다른 날짜는 채우지 않는다. 상태만 바꾸면 계약을 만들거나 `revision`을 올리지 않는다.
 - 조회 API는 저장된 날짜를 기준으로 다시 계산하고, 이 요청에서 알림 발송·기관 조회·AI 호출은 하지 않는다. `task_status`는 사용자당 코드별 한 행이며 탈퇴 시 함께 삭제한다. 구현 PR #67은 V8로 추가하며 기존 V4는 수정하지 않는다. 머지 전 최신 main과 부모 브랜치의 번호 충돌을 다시 확인한다.
 - 등기부 할 일은 결과가 저장되면 서버가 자동으로 `DONE` 처리(프론트가 따로 부를 필요 없음).

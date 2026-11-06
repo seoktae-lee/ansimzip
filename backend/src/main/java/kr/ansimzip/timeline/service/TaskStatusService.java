@@ -39,6 +39,9 @@ public class TaskStatusService {
         if (input.doneDate() != null && (!reportsMoveIn(code) || input.status() != TaskStatus.DONE))
             throw ApiException.invalid("doneDate", Reason.INVALID_FORMAT);
         LocalDate day = ManualScheduleService.date(input.doneDate(), "doneDate");
+        // 신고는 이미 한 일이다. 미래 날짜를 받으면 신고 전인 사람에게 효력 시각이 보인다.
+        if (day != null && day.isAfter(LocalDate.now(clock.withZone(ClockConfig.SEOUL))))
+            throw ApiException.invalid("doneDate", Reason.OUT_OF_RANGE);
         // 수동 일정 저장과 같은 사용자 행을 잠가 신고일·revision·상태를 함께 반영한다.
         contracts.lockUser(userId).orElseThrow(() -> new ApiException(ErrorCode.AUTH_REQUIRED));
         // 두 신고는 같은 칸에 저장하므로 비대상 쪽 신고일이 대상 쪽 날짜를 덮지 않게 막는다.

@@ -238,16 +238,39 @@ class TaskDatesTest {
         assertEquals("2026-01-11", guarantee("2026-01-01", "2026-01-21"));
         assertEquals("2026-01-11", guarantee("2026-01-01", "2026-01-22"));
         assertNull(guarantee("2026-01-01", null));
-        // 계약일이 종료일 뒤로 간 경우 뒤집힌 기간으로 기한을 만들지 않는다.
+        // 시작일이 종료일 뒤로 간 경우 뒤집힌 기간으로 기한을 만들지 않는다.
         assertNull(guarantee("2026-02-01", "2026-01-21"));
         assertNull(guarantee("2026-01-21", "2026-01-21"));
     }
 
-    static String guarantee(String contract, String leaseEnd) {
+    @Test
+    void guaranteeDeadlineStartsAtBalanceNotContractOrReport() {
+        // 계약일이 달라도, 신고가 늦어도 계약기간의 절반은 그대로다.
+        var early = facts("2026-01-01", "2026-03-01", null, null, "2028-03-01", 1L, null, false);
+        var late =
+                facts(
+                        "2026-02-20",
+                        "2026-03-01",
+                        null,
+                        "2026-04-10",
+                        "2028-03-01",
+                        1L,
+                        null,
+                        false);
+        assertEquals("2027-03-01", TaskDates.deadline(DEPOSIT_GUARANTEE, early).toString());
+        assertEquals("2027-03-01", TaskDates.deadline(DEPOSIT_GUARANTEE, late).toString());
+        // 잔금일이 없으면 다른 날짜로 대신 채우지 않는다.
+        assertNull(
+                TaskDates.deadline(
+                        DEPOSIT_GUARANTEE,
+                        facts("2026-01-01", null, null, null, "2028-03-01", 1L, null, false)));
+    }
+
+    static String guarantee(String balance, String leaseEnd) {
         var day =
                 TaskDates.deadline(
                         DEPOSIT_GUARANTEE,
-                        facts(contract, null, null, null, leaseEnd, 1L, null, false));
+                        facts(null, balance, null, null, leaseEnd, 1L, null, false));
         return day == null ? null : day.toString();
     }
 

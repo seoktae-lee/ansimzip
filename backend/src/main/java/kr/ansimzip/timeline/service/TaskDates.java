@@ -96,7 +96,9 @@ public final class TaskDates {
             case MOVE_IN_REPORT -> plus(entry(f), MOVE_IN_REPORT_DAYS);
             case RESIDENCE_CHANGE_REPORT -> plus(entry(f), RESIDENCE_CHANGE_DAYS);
             case LEASE_REPORT -> plus(f.contractDate(), LEASE_REPORT_DAYS);
-            case DEPOSIT_GUARANTEE -> midpoint(f.contractDate(), f.leaseEndDate());
+            // HUG 안내의 "전세계약기간의 1/2"은 임대차가 시작되는 잔금일부터 잰다. 계약서 쓴 날은 기간의 시작이 아니고,
+            // 신고가 늦어도 계약기간은 늘지 않으므로 신고일은 넣지 않는다.
+            case DEPOSIT_GUARANTEE -> midpoint(f.balanceDate(), f.leaseEndDate());
             default -> null;
         };
     }
@@ -121,7 +123,7 @@ public final class TaskDates {
         return f.moveInReportDate() != null ? f.moveInReportDate() : entry(f);
     }
 
-    // 계약일이 종료일 뒤로 간 뒤집힌 기간은 중간 날짜를 만들지 않는다.
+    // 시작일이 종료일 뒤로 간 뒤집힌 기간은 중간 날짜를 만들지 않는다.
     private static LocalDate midpoint(LocalDate start, LocalDate end) {
         if (start == null || end == null || !end.isAfter(start)) return null;
         return start.plusDays(ChronoUnit.DAYS.between(start, end) / 2);

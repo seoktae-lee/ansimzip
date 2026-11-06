@@ -165,12 +165,32 @@ class TaskStatusStorageTest {
     }
 
     @Test
+    void reportDateCannotBeInTheFuture() {
+        long id = user();
+        // 시계는 서울 기준 2026-11-01 0시다. 오늘은 되고 내일은 안 된다.
+        put(id, TaskCode.MOVE_IN_REPORT, TaskStatus.DONE, "2026-11-01");
+        var error =
+                assertThrows(
+                        ApiException.class,
+                        () -> put(id, TaskCode.MOVE_IN_REPORT, TaskStatus.DONE, "2026-11-02"));
+        assertEquals(
+                List.of(new FieldErrorDto("doneDate", FieldErrorDto.Reason.OUT_OF_RANGE)),
+                error.getErrors());
+        assertEquals(
+                LocalDate.parse("2026-11-01"),
+                jdbc.queryForObject(
+                        "select move_in_report_date from contract where user_id=?",
+                        LocalDate.class,
+                        id));
+    }
+
+    @Test
     void foreignerResidenceReportUsesSameDateAndNonApplicableSideIsRejected() {
         long foreigner = user();
         jdbc.update("update users set is_foreigner=true where id=?", foreigner);
-        put(foreigner, TaskCode.RESIDENCE_CHANGE_REPORT, TaskStatus.DONE, "2026-12-05");
+        put(foreigner, TaskCode.RESIDENCE_CHANGE_REPORT, TaskStatus.DONE, "2026-10-05");
         assertEquals(
-                LocalDate.parse("2026-12-05"),
+                LocalDate.parse("2026-10-05"),
                 jdbc.queryForObject(
                         "select move_in_report_date from contract where user_id=?",
                         LocalDate.class,
@@ -189,9 +209,9 @@ class TaskStatusStorageTest {
         long korean = user();
         assertThrows(
                 ApiException.class,
-                () -> put(korean, TaskCode.RESIDENCE_CHANGE_REPORT, TaskStatus.DONE, "2026-12-05"));
+                () -> put(korean, TaskCode.RESIDENCE_CHANGE_REPORT, TaskStatus.DONE, "2026-10-05"));
         assertEquals(
-                LocalDate.parse("2026-12-05"),
+                LocalDate.parse("2026-10-05"),
                 jdbc.queryForObject(
                         "select move_in_report_date from contract where user_id=?",
                         LocalDate.class,
