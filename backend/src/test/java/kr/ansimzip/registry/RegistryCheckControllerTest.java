@@ -7,14 +7,18 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
 import java.util.List;
 import kr.ansimzip.registry.controller.RegistryCheckController;
+import kr.ansimzip.registry.domain.OwnerNameMatch;
 import kr.ansimzip.registry.domain.RegistryCheckPurpose;
+import kr.ansimzip.registry.dto.OwnerMatchResponse;
 import kr.ansimzip.registry.service.RegistryCheckService;
 import kr.ansimzip.registry.service.RegistryCheckStore;
 import kr.ansimzip.registry.service.RegistryJudge;
@@ -22,6 +26,7 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -106,6 +111,54 @@ class RegistryCheckControllerTest {
                                 .session(session()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
+                .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
+    }
+
+    @Test
+    void 집주인_이름_대조는_로그인이_필요하고_이름을_검사한다() throws Exception {
+        mvc.perform(
+                        post("/api/v1/registry-checks/owner-match")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"name\":\"가나다\"}"))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(
+                        post("/api/v1/registry-checks/owner-match")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"name\":\"  \"}")
+                                .session(session()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("name"))
+                .andExpect(jsonPath("$.errors[0].reason").value("REQUIRED"));
+
+        mvc.perform(
+                        post("/api/v1/registry-checks/owner-match")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"name\":\"" + "가".repeat(101) + "\"}")
+                                .session(session()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].reason").value("TOO_LONG"));
+        verifyNoInteractions(store);
+    }
+
+    @Test
+    void 집주인_이름_대조_결과를_캐시하지_않고_돌려준다() throws Exception {
+        when(store.ownerMatch(7L, "가나다"))
+                .thenReturn(
+                        new OwnerMatchResponse(
+                                OwnerNameMatch.MATCHED,
+                                33L,
+                                OffsetDateTime.parse("2026-10-18T14:00:00+09:00")));
+
+        mvc.perform(
+                        post("/api/v1/registry-checks/owner-match")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"name\":\"가나다\"}")
+                                .session(session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ownerNameMatch").value("MATCHED"))
+                .andExpect(jsonPath("$.registryCheckId").value(33))
+                .andExpect(jsonPath("$.issuedAt").value("2026-10-18T14:00:00+09:00"))
                 .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
     }
 
