@@ -8,7 +8,8 @@ import { ExtraScheduleSheet } from "./ExtraScheduleSheet";
 import { SchedulePaste } from "./SchedulePaste";
 import { cn } from "@/lib/utils";
 import {
-  DATE_FIELDS,
+  MANUAL_DATE_FIELDS,
+  newExtraId,
   emptySchedule,
   validateSchedule,
   type ManualScheduleDraft,
@@ -19,6 +20,8 @@ import {
 export type ScheduleAccess = "guest" | "member" | "loading" | "error";
 export type ScheduleMode = "manual" | "auto";
 type Props = {
+  saveNote?: string;
+  saveErrorText?: string;
   initialMode?: ScheduleMode;
   mode?: ScheduleMode;
   onModeChange?: (mode: ScheduleMode) => void;
@@ -36,6 +39,8 @@ const INPUT =
   "bg-surface-2 text-body text-fg focus-visible:ring-lime mt-2 min-h-14 min-w-0 w-full rounded-md px-3 py-2 focus-visible:ring-2 disabled:opacity-40";
 export function ManualSchedule({
   initialDraft,
+  saveNote,
+  saveErrorText,
   access,
   onBack,
   onLogin,
@@ -50,7 +55,6 @@ export function ManualSchedule({
 }: Props) {
   const { t } = useTranslation();
   const prefix = useId();
-  const sequence = useRef(initialDraft?.extras.length ?? 0);
   const busy = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const [draft, setDraft] = useState(initialDraft ?? emptySchedule);
@@ -191,7 +195,7 @@ export function ManualSchedule({
             }}
             className="mt-6 space-y-5"
           >
-            {DATE_FIELDS.map((field, index) => (
+            {MANUAL_DATE_FIELDS.map((field, index) => (
               <div key={field}>
                 <div className={field === "downPaymentDate" ? "space-y-3" : undefined}>
                   {input(
@@ -215,6 +219,21 @@ export function ManualSchedule({
                 </p>
               </div>
             ))}
+            {/* 수동 입력 항목은 아니지만 추출로 들어온 날짜는 고치거나 지울 수 있어야 한다. 지우는 중에 칸이 사라지지 않게 처음 값도 본다 */}
+            {(initialDraft?.registryCheckDate || draft.registryCheckDate) && (
+              <div>
+                {input(
+                  "registryCheckDate",
+                  "date",
+                  `${MANUAL_DATE_FIELDS.length + 1} · ${t("scheduleManual.fields.registryCheckDate")}`,
+                  draft.registryCheckDate,
+                  (value) => update({ ...draft, registryCheckDate: value }),
+                )}
+                <p className="text-caption text-fg-muted mt-2">
+                  {t("scheduleManual.hints.registryCheckExtracted")}
+                </p>
+              </div>
+            )}
             {draft.extras.map((extra, index) => (
               <div key={extra.id} className="bg-surface rounded-lg p-4">
                 <p className="text-label font-semibold">
@@ -270,7 +289,7 @@ export function ManualSchedule({
           </form>
           {saveError && (
             <p role="alert" className="text-label bg-surface mt-4 rounded-md p-4">
-              {t("scheduleManual.saveError")}
+              {saveErrorText ?? t("scheduleManual.saveError")}
             </p>
           )}
         </div>
@@ -283,7 +302,7 @@ export function ManualSchedule({
           if (!canEdit) return;
           const next = {
             ...extra,
-            id: editingExtra?.id ?? `${prefix}-extra-${sequence.current++}`,
+            id: editingExtra?.id ?? newExtraId(),
           };
           update({
             ...draft,
@@ -311,11 +330,12 @@ export function ManualSchedule({
             disabled: access !== "guest" && (!canEdit || !onSave),
           }}
           note={
-            access === "guest"
+            saveNote ??
+            (access === "guest"
               ? t("scheduleManual.loginNote")
               : !onSave
                 ? t("scheduleManual.pending")
-                : t("scheduleManual.previewNote")
+                : t("scheduleManual.previewNote"))
           }
         />
       )}

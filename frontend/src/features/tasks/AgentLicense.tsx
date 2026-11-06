@@ -1,3 +1,4 @@
+import { TaskCompletionNotice } from "./TaskCompletionNotice";
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
@@ -70,6 +71,7 @@ export function AgentLicense({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("agent.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("agent.intro")}</p>
+        {!onDone && <TaskCompletionNotice />}
         <ol className="mt-6 space-y-6">
           <TaskDetailStep number={1} title={t("agent.businessTitle")} mode={t("identity.inApp")}>
             <form onSubmit={submit} noValidate aria-busy={mutation.isPending}>
@@ -166,14 +168,16 @@ export function AgentLicense({
       </div>
       <BottomCTA
         primary={{
-          label: needsNext ? t("agent.next") : t("taskStatus.DONE"),
+          label: needsNext ? t("taskDetail.nextLedger") : t("taskStatus.DONE"),
           onClick: needsNext ? onNext : onDone,
           disabled: mutation.isPending || (!needsNext && (result?.status !== "ACTIVE" || !onDone)),
         }}
         secondary={
           onSkip
             ? { label: t("taskStatus.SKIPPED"), onClick: onSkip, disabled: mutation.isPending }
-            : undefined
+            : !needsNext
+              ? { label: t("taskDetail.nextLedger"), onClick: onNext, disabled: mutation.isPending }
+              : undefined
         }
         note={t("agent.note")}
       />

@@ -66,6 +66,10 @@ server:
 
 # 우리 서비스 설정. 키 값은 환경변수로만 넣는다 (.env.example 에 이름만)
 ansimzip:
+  kakao:
+    client-id: ${KAKAO_CLIENT_ID:}
+    client-secret: ${KAKAO_CLIENT_SECRET:}
+    redirect-uri: ${KAKAO_REDIRECT_URI:}
   juso:
     api-key: ${JUSO_API_KEY:}           # 비면 가짜 주소 검색
   hug:
@@ -91,4 +95,7 @@ management:
 
 logging:
   level:
+    # OAuth 콜백의 인가 코드와 토큰 교환 본문을 DEBUG/TRACE 로그에 남기지 않는다.
+    org.springframework.web: INFO
+    org.springframework.http.client: INFO
     kr.ansimzip: ${LOG_LEVEL:DEBUG}

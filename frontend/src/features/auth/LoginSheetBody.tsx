@@ -128,6 +128,7 @@ export function LoginSheetBody({
           </ActionButton>
           <ActionButton
             variant="secondary"
+            className="border-fg-muted border"
             disabled={pending !== null}
             onClick={() => setMode("email")}
           >

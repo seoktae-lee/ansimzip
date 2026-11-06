@@ -40,3 +40,19 @@ test("확인한 날짜를 수동 초안으로 넘기며 기존 다른 날짜·�
     assert.deepEqual(draft.extras, base.extras);
     assert.notEqual(draft.extras[0], base.extras[0]);
 });
+
+test("일부 결과가 기존 날짜보다 앞서면 바로 저장하지 않고 수동으로 고칠 초안은 유지한다", async () => {
+    const { extractionEditDraft } = await import("../src/features/schedule/extractionModel.ts");
+    const base = {
+        ...emptySchedule(),
+        downPaymentDate: "2026-11-25",
+        extras: [{ id: "keep", kind: "CUSTOM", title: "내 일정", date: "2026-11-26", time: "" }],
+    };
+    const cards = [{ field: "balanceDate", date: "2026-11-20", time: null }];
+    assert.equal(extractionDraft(cards, base), null);
+    const editable = extractionEditDraft(cards, base);
+    assert.equal(editable.downPaymentDate, "2026-11-25");
+    assert.equal(editable.balanceDate, "2026-11-20");
+    assert.deepEqual(editable.extras, base.extras);
+    assert.equal(base.balanceDate, "");
+});

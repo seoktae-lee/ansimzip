@@ -8,6 +8,7 @@ export default function ProxyCheckPage() {
     <ProxyCheck
       registryName={null}
       identityHref="/tasks/LANDLORD_IDENTITY"
+      onNext={() => navigate("/tasks/AGENT_LICENSE")}
       onBack={() => navigate("/timeline?phase=DURING")}
     />
   );
