@@ -40,7 +40,7 @@
 | 백엔드 | Java 21 · Spring Boot **4.1.1** · Spring Data JPA · Flyway · Lombok | `backend/` |
 | 프론트 | React 19 · TypeScript · Vite · Tailwind 4 · shadcn/ui (radix-nova) · oxlint · Prettier | `frontend/`. `@/` = `src/`. 백엔드 호출은 `src/lib/api.ts` |
 | 데이터 | PostgreSQL 16 · Redis 7 | `infra/docker-compose.yml` |
-| 인프라 | Docker Compose · nginx · GitHub Actions | 클라우드 벤더는 대회 측 무상 제공분 확정 후 결정 |
+| 인프라 | Docker Compose · nginx · GitHub Actions | 대회 제공 **NCP** 서버 1대 + Cloud DB. 배포 순서는 [`docs/배포_NCP.md`](docs/배포_NCP.md) |
 | AI | Claude API (카톡 일정 추출 · 특약 대조 · 쉬운 말) | 클라이언트·마스킹은 `backend/.../common/` |
 
 ## Spring Boot 4 함정 — 3.x 블로그 따라 하면 여기서 막힘
@@ -127,6 +127,6 @@ npm run format     # PR 전 포맷 (Spotless · Prettier). CI가 검사한다
 
 - 담당(2026-10-27): 동규 = 계약 전·후 + 내 정보 · 쉬운 말 탭, 석태 = 로그인 · 계약 중 · 일정관리 · 공통. 자세한 패키지·폴더 담당은 `docs/API.md` 1장·10장
 - 전월세 전환율은 계약 전 3번 할 일로 포함(2026-11-01). 신규 계약엔 법정 전환율이 적용되지 않으므로 "적정 월세"로 표현하지 않는다
-- 클라우드 벤더: 대회 제공분 확정 후
+- 클라우드: NCP로 확정(2026-11-06), 설정 담당 동규. 도메인 `ansimzip.kr`
 - 특약 템플릿 10~15개 조사·검수 담당자 미정 — 이 서비스의 실질 자산
 - 인터뷰 0건, 협력처 0건 (예선 배점 협력성 15점)
