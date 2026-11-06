@@ -61,6 +61,7 @@ export type ErrorCode =
   | "REGISTRY_NOT_PDF"
   | "FILE_TOO_LARGE"
   | "AUTH_REQUIRED"
+  | "SCHEDULE_CHANGED"
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "JOB_NOT_FOUND"
@@ -178,8 +179,22 @@ export type ContractResponse = {
   updatedAt: IsoDateTime | null;
 };
 
-/** 보낸 키만 바뀌고 null 은 지운다. address 는 통째로 바뀐다 */
-export type UpdateContractRequest = Partial<Omit<ContractResponse, "currentPhase" | "updatedAt">>;
+/**
+ * 보낸 키만 바뀌고 null 은 지운다. address 는 통째로 바뀐다.
+ * 일정 날짜는 수동 일정 PUT, 신고일은 할 일 완료가 맡아서 여기 없다 (내계약_API.md 키 소유)
+ */
+export type UpdateContractRequest = Partial<
+  Pick<
+    ContractResponse,
+    | "houseType"
+    | "leaseType"
+    | "deposit"
+    | "monthlyRent"
+    | "moveInDate"
+    | "leaseEndDate"
+    | "address"
+  >
+>;
 
 // ---- 타임라인 (8-4) ----
 
@@ -440,4 +455,28 @@ export type HealthResponse = {
   time: IsoDateTime;
   database: "connected" | "unreachable";
   migration: "applied" | "unknown";
+};
+
+/** 수동일정_API 부록: 전체 편집 스냅샷. 기존 GET /timeline과 구분한다. */
+export type ManualScheduleRequest = {
+  revision: number;
+  downPaymentDate: IsoDate | null;
+  downPaymentTime: IsoTime | null;
+  balanceDate: IsoDate | null;
+  brokerFeeDate: IsoDate | null;
+  registryCheckDate: IsoDate | null;
+  extras: {
+    id: string;
+    kind: "MOVE_IN" | "MOVE_IN_REPORT" | "FIXED_DATE" | "INTERIM_PAYMENT" | "CUSTOM";
+    title: string;
+    date: IsoDate;
+    time: IsoTime | null;
+  }[];
+};
+export type ManualScheduleResponse = ManualScheduleRequest & {
+  today: IsoDate;
+  updatedAt: IsoDateTime | null;
+  contract: { date: IsoDate | null; dDay: number | null };
+  balance: { date: IsoDate | null; dDay: number | null };
+  events: TimelineEvent[];
 };

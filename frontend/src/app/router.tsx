@@ -3,9 +3,82 @@
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import { AppShell, DetailLayout, TabLayout } from "./AppShell";
 import { Placeholder } from "./Placeholder";
+import TimelinePage from "@/features/timeline/TimelinePage";
+import LandlordIdentityPage from "@/features/tasks/LandlordIdentityPage";
+import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [
+      {
+        path: "/dev/schedule-save",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/ExtractionSavePreviewPage")).default,
+        }),
+      },
+      {
+        path: "/dev/login",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/LoginPreviewPage")).default,
+        }),
+      },
+      {
+        path: "/dev/clauses",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/ClausesPreviewPage")).default,
+        }),
+      },
+      {
+        path: "/dev/compare",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/LedgerComparisonPreviewFlow")).default,
+        }),
+        children: [
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import("@/features/dev/LedgerComparisonPreviewPage")).default,
+            }),
+          },
+        ],
+      },
+      {
+        path: "/dev/ledger",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/LedgerInputPreviewFlow")).default,
+        }),
+        children: [
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import("@/features/tasks/ContractLedgerInputPage")).default,
+            }),
+          },
+          {
+            path: "compare",
+            lazy: async () => ({
+              Component: (await import("@/features/dev/LedgerComparisonPreviewPage")).default,
+            }),
+          },
+        ],
+      },
+      {
+        path: "/dev/agent",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/AgentPreviewPage")).default,
+        }),
+      },
+      {
+        path: "/dev/proxy",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/ProxyPreviewPage")).default,
+        }),
+      },
+      {
+        path: "/dev/identity",
+        lazy: async () => ({
+          Component: (await import("@/features/dev/IdentityPreviewPage")).default,
+        }),
+      },
       {
         path: "/dev/health",
         lazy: async () => ({ Component: (await import("@/features/dev/HealthPage")).default }),
@@ -25,12 +98,17 @@ export const router = createBrowserRouter([
       {
         element: <TabLayout />,
         children: [
-          {
-            path: "/timeline",
-            lazy: async () => ({
-              Component: (await import("@/features/before/TimelineEntryPage")).default,
-            }),
-          },
+          { path: "/timeline", element: <TimelinePage /> },
+          ...(import.meta.env.DEV
+            ? [
+                {
+                  path: "/timeline/preview",
+                  lazy: async () => ({
+                    Component: (await import("@/features/dev/TimelinePreviewPage")).default,
+                  }),
+                },
+              ]
+            : []),
           { path: "/easy", element: <Placeholder name="쉬운 말" owner="동규" /> },
           { path: "/me", element: <Placeholder name="내 정보" owner="동규" /> },
         ],
@@ -39,6 +117,40 @@ export const router = createBrowserRouter([
         element: <DetailLayout />,
         children: [
           { path: "/onboarding", element: <Placeholder name="온보딩" owner="동규" /> },
+          { path: "/tasks/LANDLORD_IDENTITY", element: <LandlordIdentityPage /> },
+          { path: "/tasks/PROXY_CHECK", element: <ProxyCheckPage /> },
+          {
+            path: "/tasks/AGENT_LICENSE",
+            lazy: async () => ({
+              Component: (await import("@/features/tasks/AgentLicensePage")).default,
+            }),
+          },
+          {
+            path: "/tasks/CONTRACT_LEDGER_MATCH",
+            lazy: async () => ({
+              Component: (await import("@/features/tasks/ContractLedgerFlow")).default,
+            }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import("@/features/tasks/ContractLedgerInputPage")).default,
+                }),
+              },
+              {
+                path: "compare",
+                lazy: async () => ({
+                  Component: (await import("@/features/tasks/ContractLedgerComparePage")).default,
+                }),
+              },
+            ],
+          },
+          {
+            path: "/tasks/STANDARD_CLAUSE",
+            lazy: async () => ({
+              Component: (await import("@/features/tasks/StandardClausePage")).default,
+            }),
+          },
           {
             path: "/tasks/REGISTRY_BEFORE_CONTRACT",
             lazy: async () => ({
@@ -61,11 +173,55 @@ export const router = createBrowserRouter([
             path: "/tasks/:taskCode",
             element: <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />,
           },
-          { path: "/schedule", element: <Placeholder name="일정관리" owner="석태" /> },
+          {
+            path: "/schedule",
+            lazy: async () => ({
+              Component: (await import("@/features/schedule/SchedulePage")).default,
+            }),
+          },
           { path: "/me/withdraw", element: <Placeholder name="회원 탈퇴" owner="동규" /> },
           ...devRoutes,
         ],
       },
+      ...(import.meta.env.DEV
+        ? [
+            {
+              lazy: async () => ({
+                Component: (await import("@/features/dev/SchedulePreviewFlow")).default,
+              }),
+              children: [
+                {
+                  element: <DetailLayout />,
+                  children: [
+                    {
+                      path: "/dev/schedule",
+                      lazy: async () => ({
+                        Component: (await import("@/features/dev/SchedulePreviewPage")).default,
+                      }),
+                    },
+                    {
+                      path: "/dev/schedule-auto",
+                      lazy: async () => ({
+                        Component: (await import("@/features/dev/ScheduleAutoPreviewPage")).default,
+                      }),
+                    },
+                  ],
+                },
+                {
+                  element: <TabLayout />,
+                  children: [
+                    {
+                      path: "/timeline/manual-preview",
+                      lazy: async () => ({
+                        Component: (await import("@/features/dev/ManualTimelinePreview")).default,
+                      }),
+                    },
+                  ],
+                },
+              ],
+            },
+          ]
+        : []),
       { path: "*", element: <Navigate to="/timeline" replace /> },
     ],
   },
