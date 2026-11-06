@@ -61,8 +61,14 @@ test("누를 수 있는 할 일을 다 하면 준비 중 카드에 먼저 할 �
             .map((row) => [row.taskCode, { status: "DONE" }]),
     );
     const { rows } = getBeforeTimeline(stored);
-    assert.equal(rows.some((row) => row.isCurrent), false);
-    assert.equal(rows.some((row) => row.status === "TODO"), true);
+    assert.equal(
+        rows.some((row) => row.isCurrent),
+        false,
+    );
+    assert.equal(
+        rows.some((row) => row.status === "TODO"),
+        true,
+    );
 });
 
 test("SKIPPED 는 완료 수에 넣지 않는다", () => {
