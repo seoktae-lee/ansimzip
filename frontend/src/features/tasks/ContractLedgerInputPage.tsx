@@ -12,6 +12,7 @@ export default function ContractLedgerInputPage() {
       search={flow.search}
       searchScope={flow.searchScope}
       onBack={() => navigate("/timeline?phase=DURING")}
+      onContinue={() => navigate("/tasks/STANDARD_CLAUSE")}
       onNext={(draft) => {
         flow.setDraft(draft);
         navigate(`${flow.basePath}/compare${location.search}`);

@@ -5,7 +5,8 @@ import {
     isCalendarDate,
     validateSchedule,
     manualPreviewTimeline,
-    scheduleFromContract,
+    newExtraId,
+    parseScheduleMode,
 } from "../src/features/schedule/manualModel.ts";
 test("윤년·세기·월말·형식 검증을 기기 시간대 없이 처리한다", () => {
     for (const date of ["2028-02-29", "2000-02-29", "2026-12-31"])
@@ -66,14 +67,16 @@ test("날짜 수정 예시는 할 일 완료·D-Day·자동 알림을 꾸미지 
     );
     assert.equal(data.balance.date, "2026-11-20");
 });
-test("계약 조회는 미정 값을 빈 칸으로, 계약금 날짜가 없으면 계약일로 채운다", () => {
-    assert.deepEqual(
-        scheduleFromContract({
-            contractDate: "2026-11-10",
-            balanceDate: null,
-            downPaymentDate: null,
-            brokerFeeDate: null,
-        }),
-        { ...emptySchedule(), downPaymentDate: "2026-11-10" },
-    );
+
+test("추가 일정 id는 겹치지 않고 서버 형식에 맞는다", () => {
+    const ids = new Set(Array.from({ length: 200 }, () => newExtraId()));
+    assert.equal(ids.size, 200);
+    for (const id of ids) assert.match(id, /^[A-Za-z0-9:_-]{1,100}$/);
+});
+
+test("주소의 mode는 manual일 때만 수동 탭이다", () => {
+    assert.equal(parseScheduleMode("manual"), "manual");
+    assert.equal(parseScheduleMode("auto"), "auto");
+    assert.equal(parseScheduleMode(null), "auto");
+    assert.equal(parseScheduleMode("x"), "auto");
 });

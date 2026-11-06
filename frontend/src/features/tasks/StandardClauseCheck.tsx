@@ -1,3 +1,4 @@
+import { TaskCompletionNotice } from "./TaskCompletionNotice";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy } from "lucide-react";
@@ -55,6 +56,7 @@ export function StandardClauseCheck({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("clauses.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("clauses.intro")}</p>
+        {!onDone && <TaskCompletionNotice />}
         <ol className="mt-6 space-y-6">
           <TaskDetailStep number={1} title={t("clauses.checkTitle")} mode={t("identity.manual")}>
             {state === "loading" && (
@@ -198,7 +200,13 @@ export function StandardClauseCheck({
           onClick: onDone,
           disabled: !usable || !progress.allIncluded || !onDone,
         }}
-        secondary={onSkip ? { label: t("taskStatus.SKIPPED"), onClick: onSkip } : undefined}
+        secondary={
+          onSkip
+            ? { label: t("taskStatus.SKIPPED"), onClick: onSkip }
+            : !onDone
+              ? { label: t("taskDetail.timeline"), onClick: onBack }
+              : undefined
+        }
         note={t("registryNotice.notLegalAdvice")}
       />
     </>

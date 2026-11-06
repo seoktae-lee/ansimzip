@@ -1,12 +1,9 @@
-import type { ContractResponse, TimelineEvent } from "../../types/api.ts";
+import type { TimelineEvent } from "../../types/api.ts";
 import { createEmptyDuringTimeline } from "../timeline/model.ts";
 
-export const DATE_FIELDS = [
-  "downPaymentDate",
-  "balanceDate",
-  "brokerFeeDate",
-  "registryCheckDate",
-] as const;
+/** 수동 입력은 세 날짜만. 기존 등기부 날짜는 API 호환/보존용으로만 유지한다. */
+export const MANUAL_DATE_FIELDS = ["downPaymentDate", "balanceDate", "brokerFeeDate"] as const;
+export const DATE_FIELDS = [...MANUAL_DATE_FIELDS, "registryCheckDate"] as const;
 export type DateField = (typeof DATE_FIELDS)[number];
 export type ExtraScheduleKind =
   "MOVE_IN" | "MOVE_IN_REPORT" | "FIXED_DATE" | "INTERIM_PAYMENT" | "CUSTOM";
@@ -23,6 +20,20 @@ export type ManualScheduleDraft = Record<DateField, string> & {
   extras: ExtraSchedule[];
 };
 export type ScheduleErrors = Record<string, "date" | "time" | "order" | "required" | "long">;
+/**
+ * 서버에 저장했다가 다시 불러오는 id 라 새로고침해도 겹치면 안 된다.
+ * randomUUID 는 HTTP 접속(공기계 확인)에서 없어서 getRandomValues 로 만든다.
+ */
+export function newExtraId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return `extra-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** 주소의 mode 값. 모르는 값은 기본인 자동 탭으로 본다 */
+export function parseScheduleMode(value: string | null): "auto" | "manual" {
+  return value === "manual" ? "manual" : "auto";
+}
+
 export function emptySchedule(): ManualScheduleDraft {
   return {
     downPaymentDate: "",
@@ -62,14 +73,6 @@ export function validateSchedule(draft: ManualScheduleDraft): ScheduleErrors {
     if (extra.time && !isTime(extra.time)) errors[`${extra.id}.time`] = "time";
   }
   return errors;
-}
-export function scheduleFromContract(contract: ContractResponse): ManualScheduleDraft {
-  return {
-    ...emptySchedule(),
-    downPaymentDate: contract.downPaymentDate ?? contract.contractDate ?? "",
-    balanceDate: contract.balanceDate ?? "",
-    brokerFeeDate: contract.brokerFeeDate ?? "",
-  };
 }
 /** 개발 미리보기 전용. 서버의 D-Day·자동 재확인·알림을 흉내 내지 않는다. */
 export function manualPreviewTimeline(draft: ManualScheduleDraft) {

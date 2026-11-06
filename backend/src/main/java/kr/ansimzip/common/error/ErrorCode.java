@@ -15,6 +15,7 @@ public enum ErrorCode {
     REGISTRY_NOT_PDF(HttpStatus.BAD_REQUEST, "PDF 파일이 아니에요"),
     FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "파일이 너무 커요"),
     AUTH_REQUIRED(HttpStatus.UNAUTHORIZED, "로그인이 필요해요"),
+    SCHEDULE_CHANGED(HttpStatus.CONFLICT, "일정이 다른 화면에서 변경됐어요"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근할 수 없어요"),
     NOT_FOUND(HttpStatus.NOT_FOUND, "찾을 수 없어요"),
     JOB_NOT_FOUND(HttpStatus.NOT_FOUND, "작업을 찾을 수 없어요"),
