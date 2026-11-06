@@ -139,6 +139,30 @@ class RegistryJudgeTest {
     }
 
     @Test
+    void 접수번호를_못_읽은_근저당_둘을_하나로_합치지_않는다() {
+        RegistrySource summary =
+                source(
+                        RegistrySource.Origin.SUMMARY,
+                        List.of(mortgage("1", null, 10_000_000L), mortgage("2", null, 20_000_000L)),
+                        List.of(),
+                        false);
+        RegistrySource body =
+                source(
+                        RegistrySource.Origin.BODY,
+                        List.of(mortgage("1", null, 10_000_000L), mortgage("2", null, 20_000_000L)),
+                        List.of(),
+                        false);
+
+        var result =
+                RegistryJudge.judge(
+                        new RegistryParseResult(summary, body), input("홍길동", "", "302"));
+
+        // 요약 · 본문에 같은 항목이 있으면 하나로, 서로 다른 항목은 따로 센다
+        assertThat(result.mortgage().count()).isEqualTo(2);
+        assertThat(result.mortgage().maxClaimTotal()).isEqualTo(30_000_000L);
+    }
+
+    @Test
     void 지번은_법정동과_번지만_뽑고_도로명은_무시한다() {
         assertThat(RegistryPdfParser.jibunKey("[집합건물] 서울특별시 가나구 다라동 12-3 가나빌라 제3층 제302호"))
                 .isEqualTo("다라동 12-3");
@@ -177,6 +201,7 @@ class RegistryJudgeTest {
                 null,
                 "302",
                 List.of("홍길동"),
+                List.of("1000"),
                 m,
                 r,
                 Map.of(),
