@@ -22,6 +22,8 @@ export const EXTERNAL_LINKS = {
   iros: "https://www.iros.go.kr/",
   /** 브이월드 — 부동산중개업 조회 */
   vworld: "https://www.vworld.kr/",
+  /** 국토교통부 부동산공시가격알리미 — 공동주택가격 직접 찾기 */
+  realtyprice: "https://www.realtyprice.kr/",
 } as const;
 
 export type ExternalLinkKey = keyof typeof EXTERNAL_LINKS;
