@@ -1,3 +1,4 @@
+import { TaskCompletionNotice } from "./TaskCompletionNotice";
 import { useRef, useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +22,7 @@ type Props = {
   onBack: () => void;
   onDone?: () => void;
   onSkip?: () => void;
+  onNext?: () => void;
   onProxy: () => void;
 };
 
@@ -30,6 +32,7 @@ export function LandlordIdentity({
   onBack,
   onDone,
   onSkip,
+  onNext,
   onProxy,
 }: Props) {
   const { t } = useTranslation();
@@ -56,6 +59,7 @@ export function LandlordIdentity({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("identity.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("identity.intro")}</p>
+        {!onDone && <TaskCompletionNotice />}
         <ol className="mt-6 space-y-6">
           <TaskDetailStep number={1} title={t("identity.ownerTitle")} mode={t("identity.inApp")}>
             {registry ? (
@@ -209,7 +213,11 @@ export function LandlordIdentity({
           disabled: !mismatch && (!registry || answer !== "same" || !onDone),
         }}
         secondary={
-          mismatch && onSkip ? { label: t("taskStatus.SKIPPED"), onClick: onSkip } : undefined
+          mismatch && onSkip
+            ? { label: t("taskStatus.SKIPPED"), onClick: onSkip }
+            : !mismatch && onNext
+              ? { label: t("taskDetail.nextProxy"), onClick: onNext }
+              : undefined
         }
         note={t("identity.note")}
       />

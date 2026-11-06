@@ -13,7 +13,8 @@ export type ExtractionCard = {
   evidence: string;
   needsCheck?: boolean;
 };
-export function extractionDraft(
+/** 기존 날짜와 합친 뒤 순서가 어긋나도 수동 화면에서 바로잡을 수 있게 한다. */
+export function extractionEditDraft(
   cards: ExtractionCard[],
   base: ManualScheduleDraft = emptySchedule(),
 ): ManualScheduleDraft | null {
@@ -24,5 +25,12 @@ export function extractionDraft(
     draft[card.field] = card.date;
     if (card.field === "downPaymentDate") draft.downPaymentTime = card.time ?? "";
   }
-  return Object.keys(validateSchedule(draft)).length ? null : draft;
+  return draft;
+}
+export function extractionDraft(
+  cards: ExtractionCard[],
+  base: ManualScheduleDraft = emptySchedule(),
+): ManualScheduleDraft | null {
+  const draft = extractionEditDraft(cards, base);
+  return draft && !Object.keys(validateSchedule(draft)).length ? draft : null;
 }

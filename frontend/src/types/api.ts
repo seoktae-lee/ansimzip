@@ -61,6 +61,7 @@ export type ErrorCode =
   | "REGISTRY_NOT_PDF"
   | "FILE_TOO_LARGE"
   | "AUTH_REQUIRED"
+  | "SCHEDULE_CHANGED"
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "JOB_NOT_FOUND"
@@ -426,7 +427,13 @@ export type HousingPriceResponse = {
   trades: {
     from: string;
     to: string;
-    items: { dealDate: IsoDate; floor: number; dealAmount: number; exclusiveArea: number }[];
+    /** 층 · 면적은 원본에서 못 읽으면 null (API.md 8-9) */
+    items: {
+      dealDate: IsoDate;
+      floor: number | null;
+      dealAmount: number;
+      exclusiveArea: number | null;
+    }[];
   };
 };
 
@@ -448,4 +455,28 @@ export type HealthResponse = {
   time: IsoDateTime;
   database: "connected" | "unreachable";
   migration: "applied" | "unknown";
+};
+
+/** 수동일정_API 부록: 전체 편집 스냅샷. 기존 GET /timeline과 구분한다. */
+export type ManualScheduleRequest = {
+  revision: number;
+  downPaymentDate: IsoDate | null;
+  downPaymentTime: IsoTime | null;
+  balanceDate: IsoDate | null;
+  brokerFeeDate: IsoDate | null;
+  registryCheckDate: IsoDate | null;
+  extras: {
+    id: string;
+    kind: "MOVE_IN" | "MOVE_IN_REPORT" | "FIXED_DATE" | "INTERIM_PAYMENT" | "CUSTOM";
+    title: string;
+    date: IsoDate;
+    time: IsoTime | null;
+  }[];
+};
+export type ManualScheduleResponse = ManualScheduleRequest & {
+  today: IsoDate;
+  updatedAt: IsoDateTime | null;
+  contract: { date: IsoDate | null; dDay: number | null };
+  balance: { date: IsoDate | null; dDay: number | null };
+  events: TimelineEvent[];
 };

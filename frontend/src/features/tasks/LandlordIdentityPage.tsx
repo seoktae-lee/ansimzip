@@ -9,6 +9,7 @@ export default function LandlordIdentityPage() {
       registry={null}
       onBack={() => navigate("/timeline?phase=DURING")}
       onProxy={() => navigate("/tasks/PROXY_CHECK")}
+      onNext={() => navigate("/tasks/PROXY_CHECK")}
     />
   );
 }

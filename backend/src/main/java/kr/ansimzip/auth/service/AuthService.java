@@ -20,6 +20,14 @@ public class AuthService {
         this.clock = clock;
     }
 
+    /** 카카오 회원번호로만 연결한다. 같은 닉네임의 개발 계정과 자동 병합하지 않는다. */
+    @Transactional
+    public User kakaoLogin(long kakaoId) {
+        if (kakaoId <= 0) throw new IllegalArgumentException("Invalid Kakao identity");
+        userRepository.createKakaoIfAbsent(kakaoId, OffsetDateTime.now(clock));
+        return userRepository.findByKakaoId(kakaoId).orElseThrow();
+    }
+
     /** 같은 닉네임으로 다시 들어오면 같은 사용자. 개발 중 데이터가 이어지게 하려는 것 */
     @Transactional
     public User devLogin(String nickname) {
