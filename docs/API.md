@@ -295,10 +295,13 @@ timeline_event   id, user_id, client_key, kind, event_type, title, date, time, s
                  UNIQUE(user_id, client_key)
 task_status      user_id, task_code, status, updated_at        PK(user_id, task_code)
 registry_check   id, user_id, purpose, issued_at, pending_application, has_trust,
-                 owner_name_hash, owner_transfer_receipt_nos(text[]),
-                 mortgage_count, max_claim_total, address_matched, created_at
+                 owner_name_hashes(text[]), owner_name_match, owner_transfer_receipt_nos(text[], 본문 없으면 null),
+                 mortgage_count, max_claim_total, address_matched,
+                 mortgage_source_mismatch, restriction_source_mismatch,
+                 property_key_hash(부동산 고유번호 HMAC, 못 읽으면 null), created_at
+                 INDEX(user_id, purpose, id desc), INDEX(user_id, purpose, property_key_hash, id desc)
 registry_entry   id, registry_check_id, kind(MORTGAGE|SEIZURE|PROVISIONAL_SEIZURE|AUCTION|LEASEHOLD_REGISTRATION),
-                 section(GAP|EUL), rank_no, receipt_date, receipt_no, max_claim_amount(근저당만)
+                 section(GAP|EUL), rank_no, receipt_date, receipt_no, max_claim_amount(근저당만), sort_order
 push_subscription id, user_id, endpoint(unique), p256dh, auth, created_at, updated_at
 notification_delivery id, subscription_id(FK), user_id, slot_at, task_code, status(PENDING|SENT|FAILED),
                  attempts, next_attempt_at, lease_until, last_http_status, created_at, sent_at
@@ -717,12 +720,13 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- | --- |
 | `file` | 필수 | PDF, 10MB 이하 |
 | `purpose` | 필수 | `BEFORE_CONTRACT` · `BEFORE_BALANCE` · `AFTER_MOVE_IN` |
-| `landlordName` | `BEFORE_CONTRACT` 필수 | 계약서상 집주인 이름. 대조 후 버림 |
+| `landlordName` | `BEFORE_CONTRACT` 필수 | 계약서상 집주인 이름. 대조 후 버림. 잔금 전 · 전입 다음 날은 선택(안 넣으면 `NOT_PROVIDED`, 그것만으로 확인 필요가 되지 않음) |
 | `jibunAddress`, `dong`, `ho` | 선택 | 비면 `contract`의 주소 사용. 둘 다 없으면 주소 대조 `NEEDS_CHECK` |
 
 - **주소 저장 (계약 전 1번 화면)**: 로그인 상태면 화면이 저장된 `contract.address`로 주소 · 동 · 호 칸을 미리 채우고, 분석을 누를 때 사용자가 입력 · 수정한 주소(검색 결과 + 동 · 호)를 `PATCH /contracts/current`로 저장한다(8-3). 저장이 실패해도 분석은 진행한다(8-3). 집주인 이름은 저장하지 않는다(대조 후 버림). 비로그인은 저장하지 않는다.
 
-- 로그인: `BEFORE_CONTRACT`는 선택(비로그인은 결과를 job `result`로만 주고 저장 안 함). `BEFORE_BALANCE`·`AFTER_MOVE_IN`은 필수(계약 전 결과와 비교).
+- 로그인: `BEFORE_CONTRACT`는 선택(비로그인은 결과를 job `result`로만 주고 저장 안 함). `BEFORE_BALANCE`·`AFTER_MOVE_IN`은 필수(계약 전 결과와 비교) → 비로그인이면 `401 AUTH_REQUIRED`.
+- 로그인하면 목적과 상관없이 저장(V5)하고 job `resultId`를 준다. 화면은 `GET /registry-checks/{resultId}`로 읽는다.
 - **확인 3회 [확정]** (11/2 상세기획서와 같음):
 
 | 목적 | 할 일 | 위치 · 날짜 | 왜 |
@@ -778,12 +782,12 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 필드 | 뜻 |
 | --- | --- |
 | `issuedAt` | 등기부를 **뗀** 시각(PDF에서 읽음) |
-| `isStale` | 잔금 전·전입 다음 날 확인인데 `issuedAt`이 오늘(서버 `Clock`)이 아니면 `true` → "오늘 뗀 등기부를 올려 주세요" |
+| `isStale` | 잔금 전·전입 다음 날 확인인데 `issuedAt` 날짜가 올린 날(`createdAt`, 서울 기준)과 다르면 `true` → "오늘 뗀 등기부를 올려 주세요". 다음 날 다시 열어도 바뀌지 않는다. `issuedAt`을 못 읽었으면 `true` |
 | `pendingApplication` | "등기신청사건 처리 중" 표시가 있으면 `true` → 화면 맨 위 노란 안내 |
-| `base` | 비교 기준(같은 사용자의 계약 전 결과). 잔금 전·전입 다음 날 모두 계약 전 결과와 비교한다. 계약 전은 `null` |
-| `isNew` | `base`에 없던 `receiptNo`. 계약 전은 항상 `false` |
+| `base` | 비교 기준(같은 사용자가 이 결과보다 먼저 올린 **같은 집**의 가장 최근 계약 전 결과). 같은 집은 등기부 머리글의 부동산 고유번호(HMAC 해시로만 저장)가 같은 것. 잔금 전·전입 다음 날 모두 계약 전 결과와 비교한다. 계약 전은 `null`. 같은 집의 계약 전 결과가 없거나 고유번호를 못 읽었어도 `null`이고, 이때는 비교하지 않고 계약 전 규칙(근저당 1건 이상이면 확인 필요)을 쓴다 |
+| `isNew` | `base`에 없던 `receiptNo`(근저당은 근저당끼리, 압류 등은 그것끼리 비교). 계약 전 · `base` 없음 · 접수번호를 못 읽은 항목은 `false` |
 | `ownerNameMatch` | 이름 안 넣으면 `NOT_PROVIDED` |
-| `isOwnerChanged` | 소유권 이전 접수번호가 `base`보다 늘었으면 `true`. 계약 전은 `null` |
+| `isOwnerChanged` | 소유권 등기(보존·이전) 접수번호 중 `base`에 없던 것이 있으면 `true`. 둘 중 하나라도 접수번호를 모르면(본문이 없거나, 본문은 있는데 번호를 하나도 못 읽음) 소유자 이름 해시가 하나도 겹치지 않을 때 `true`(하나라도 겹치면 `false`라 공동 소유자 일부만 바뀌면 놓친다. 요약만 있는 PDF에서만 쓰는 길). 그것도 모르면 `null`. 계약 전 · `base` 없음은 `null` |
 | `mortgage.items` | 근저당권자 이름은 보내지 않는다(필요 없음) |
 | `mortgage.items[].maxClaimAmount` | 못 읽으면 `null`(합계에서 빠짐). 1건 이상이라 카드는 이미 `NEEDS_CHECK` |
 | `isSourceMismatch` (`mortgage` · `restriction`) | 요약 페이지와 본문 목록이 달라 접수번호 합집합을 보여 줄 때 `true` → 그 카드에 "요약과 본문 내용이 달라요. 등기부 원본을 직접 확인하세요" |
@@ -796,7 +800,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- | --- |
 | `address` | 지번이 다름, 또는 동·호를 확인 못 함(다가구 포함) | — |
 | `ownership` | 신탁 있음 · 이름 불일치 · 소유자 바뀜 | — |
-| `mortgage` | 계약 전: 1건 이상 | 잔금 전·전입 다음 날: **`receiptDate ≥ contractDate`인 새 근저당** (표준 특약 위반 소지 → 코랄) |
+| `mortgage` | 계약 전 · `base` 없음: 1건 이상. 잔금 전·전입 다음 날: 새 근저당이 있거나, 접수번호를 못 읽은 근저당이 1건이라도 있음 | 잔금 전·전입 다음 날: **`receiptDate ≥ contractDate`인 새 근저당** (표준 특약 위반 소지 → 코랄) |
 | `restriction` | 1건 이상 | — |
 | (공통) | 요약 페이지와 본문의 목록이 다름 → 그 카드에 "요약과 본문 내용이 달라요. 등기부 원본을 직접 확인하세요" | — |
 
@@ -825,15 +829,17 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - PDF 원본: Object Storage·DB·Redis에 올리지 않는다. 분석 중에만 서버 메모리나 임시 파일에 두고, 성공·실패와 상관없이 작업이 끝나면 바로 지운다. 별도 파기 배치는 없다. 서버 재시작으로 분석이 중단되면 복구하지 않고 사용자가 다시 올린다.
 - 결과 화면에는 항상 "등기부 원본을 직접 확인하세요" (`RegistryNotice` 컴포넌트).
 
+- `GET /registry-checks/{id}`: 로그인 필요. 남의 결과 · 없는 id는 `404 NOT_FOUND`(있는지 알리지 않음). `Cache-Control: no-store, private`. `base`와 코랄 판정의 계약일(`contract.contract_date`)은 읽을 때마다 다시 찾는다(계약일을 고치면 결과도 따라 바뀜).
+
 #### `GET /registry-checks?purpose=BEFORE_CONTRACT` → `200`
-그 목적의 결과 목록(최신순, 위 본문과 같은 모양 배열).
+그 목적의 결과 목록(최신순, 위 본문과 같은 모양 배열). 로그인 필요, `Cache-Control: no-store, private`.
 
 #### `POST /registry-checks/owner-match` → `200` (계약 중 1번: 신분증 이름 대조)
 ```json
 { "name": "홍길동" }
 ```
 → `{ "ownerNameMatch": "MATCHED", "registryCheckId": 33, "issuedAt": "2026-10-18T14:00:00+09:00" }`
-- 최근 등기부의 `owner_name_hash`와 비교. 등기부가 없으면 `NO_REGISTRY` → 화면 S4.
+- 최근 등기부의 `owner_name_hashes`와 비교. 등기부가 없으면 `NO_REGISTRY` → 화면 S4.
 - 공동 소유면 소유자 중 한 명이라도 같으면 `MATCHED`. 공백 제거·유니코드 NFC 정규화 후 비교.
 
 ---
@@ -1032,7 +1038,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 로그인 | 구글 | 석태 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | |
-| 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
+| 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열. 소유자 이름 · 부동산 고유번호 해시에 쓴다. 비우면 `local` 프로필에서만 로컬용 키로 돌고, 그 밖(`prod` · `demo`)은 서버가 안 뜬다 |
 | 시연 | — | 석태 | `DEMO_ADMIN_TOKEN` | 시연 서버만. 아무 긴 랜덤 문자열, 비우면 시연 경로 닫힘 |
 | 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT` | |
 
@@ -1126,6 +1132,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-04 | v1.0.14 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 저장이 실패해도 확인은 진행, 주소를 바꾸면 다시 확인 안내, 등기부 화면 주소 저장 명시(8-7) |
 | 2026-11-04 | v1.0.15 | 6장 `timeline_event` 줄을 V4와 맞춤(`client_key` · `kind` · `sort_order` · `UNIQUE(user_id, client_key)`, 없는 `created_at` 삭제) |
 | 2026-11-05 | v1.0.16 | 구글 로그인 추가(`/auth/google/*`, `loginError=GOOGLE_FAILED`, V11 `users.google_sub`, 9장 `GOOGLE_*`). 메일 링크 방식은 쓰지 않는다. 세부는 구글로그인 부록 |
+| 2026-11-05 | v1.0.17 | 등기부 저장(V5): 6장 `registry_check`에 `owner_name_hashes`(공동 소유) · `owner_name_match` · 요약/본문 불일치 2개 컬럼 추가, `registry_entry.sort_order`. 8-7 잔금 전 · 전입 다음 날 비로그인 `401`, 로그인 시 저장 후 `resultId`, `base`는 같은 집(고유번호 해시 `property_key_hash`)의 계약 전 결과만 · 없을 때 규칙, 접수번호 못 읽은 근저당은 확인 필요, `isStale`은 올린 날 기준, `isOwnerChanged` 판단 순서(접수번호 빈 목록 = 모름), 결과 조회 `404` · `no-store` |
 
 
 ## 수동 일정 편집 부록
