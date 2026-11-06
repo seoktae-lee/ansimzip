@@ -3,6 +3,7 @@ package kr.ansimzip.registry;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -18,6 +19,7 @@ import kr.ansimzip.registry.domain.CheckResult;
 import kr.ansimzip.registry.domain.OwnerNameMatch;
 import kr.ansimzip.registry.domain.RegistryCheckPurpose;
 import kr.ansimzip.registry.domain.RegistrySnapshot;
+import kr.ansimzip.registry.dto.OwnerMatchResponse;
 import kr.ansimzip.registry.parser.MortgageItem;
 import kr.ansimzip.registry.parser.RegistrySection;
 import kr.ansimzip.registry.parser.RestrictionItem;
@@ -137,6 +139,72 @@ class RegistryCheckStorageTest {
         assertThat(store.list(userId, RegistryCheckPurpose.BEFORE_CONTRACT))
                 .extracting(r -> r.id())
                 .containsExactly(baseId);
+    }
+
+    @Test
+    void 집주인_이름은_가장_최근_결과의_소유자와_비교한다() {
+        long userId = user();
+        store.save(
+                userId,
+                snapshot(
+                        RegistryCheckPurpose.BEFORE_CONTRACT,
+                        null,
+                        OwnerNameMatch.MATCHED,
+                        List.of(),
+                        List.of()));
+        OffsetDateTime issued = OffsetDateTime.parse("2026-11-20T10:00:00+09:00");
+        long latest =
+                store.save(
+                        userId,
+                        snapshot(
+                                RegistryCheckPurpose.BEFORE_CONTRACT,
+                                issued,
+                                OwnerNameMatch.MATCHED,
+                                List.of(hasher.hash("가나다"), hasher.hash("라마바"))));
+
+        // 공동 소유면 한 명만 같아도 맞다. 공백 · 유니코드 조합 형태는 상관없다
+        var matched = store.ownerMatch(userId, " 라 마바 ");
+        assertThat(matched.ownerNameMatch()).isEqualTo(OwnerNameMatch.MATCHED);
+        assertThat(matched.registryCheckId()).isEqualTo(latest);
+        assertThat(matched.issuedAt()).isEqualTo(issued);
+        assertThat(
+                        store.ownerMatch(userId, Normalizer.normalize("가나다", Normalizer.Form.NFD))
+                                .ownerNameMatch())
+                .isEqualTo(OwnerNameMatch.MATCHED);
+
+        assertThat(store.ownerMatch(userId, "사아자").ownerNameMatch())
+                .isEqualTo(OwnerNameMatch.NOT_MATCHED);
+    }
+
+    @Test
+    void 소유자_이름을_못_읽은_결과는_건너뛰고_없으면_NO_REGISTRY() {
+        long userId = user();
+        assertThat(store.ownerMatch(userId, "가나다"))
+                .isEqualTo(new OwnerMatchResponse(OwnerNameMatch.NO_REGISTRY, null, null));
+
+        long withNames =
+                store.save(
+                        userId,
+                        snapshot(
+                                RegistryCheckPurpose.BEFORE_CONTRACT,
+                                null,
+                                OwnerNameMatch.MATCHED,
+                                List.of(hasher.hash("가나다"))));
+        store.save(
+                userId,
+                snapshot(
+                        RegistryCheckPurpose.BEFORE_BALANCE,
+                        null,
+                        OwnerNameMatch.NOT_PROVIDED,
+                        List.of()));
+
+        var result = store.ownerMatch(userId, "가나다");
+        assertThat(result.ownerNameMatch()).isEqualTo(OwnerNameMatch.MATCHED);
+        assertThat(result.registryCheckId()).isEqualTo(withNames);
+
+        // 남의 결과와는 비교하지 않는다
+        assertThat(store.ownerMatch(user(), "가나다").ownerNameMatch())
+                .isEqualTo(OwnerNameMatch.NO_REGISTRY);
     }
 
     @Test
@@ -276,15 +344,48 @@ class RegistryCheckStorageTest {
             RegistryCheckPurpose purpose,
             OffsetDateTime issuedAt,
             OwnerNameMatch nameMatch,
+            List<String> ownerNameHashes) {
+        return snapshot(
+                purpose,
+                issuedAt,
+                nameMatch,
+                List.of(),
+                List.of(),
+                house("11012006000001"),
+                ownerNameHashes);
+    }
+
+    private RegistrySnapshot snapshot(
+            RegistryCheckPurpose purpose,
+            OffsetDateTime issuedAt,
+            OwnerNameMatch nameMatch,
             List<MortgageItem> mortgages,
             List<RestrictionItem> restrictions,
             String propertyKeyHash) {
+        return snapshot(
+                purpose,
+                issuedAt,
+                nameMatch,
+                mortgages,
+                restrictions,
+                propertyKeyHash,
+                List.of(hasher.hash("가나다")));
+    }
+
+    private RegistrySnapshot snapshot(
+            RegistryCheckPurpose purpose,
+            OffsetDateTime issuedAt,
+            OwnerNameMatch nameMatch,
+            List<MortgageItem> mortgages,
+            List<RestrictionItem> restrictions,
+            String propertyKeyHash,
+            List<String> ownerNameHashes) {
         return new RegistrySnapshot(
                 purpose,
                 issuedAt,
                 false,
                 false,
-                List.of(hasher.hash("가나다")),
+                ownerNameHashes,
                 nameMatch,
                 List.of("1000"),
                 true,

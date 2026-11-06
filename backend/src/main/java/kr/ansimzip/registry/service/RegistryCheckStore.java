@@ -8,9 +8,11 @@ import kr.ansimzip.common.error.ApiException;
 import kr.ansimzip.common.error.ErrorCode;
 import kr.ansimzip.contract.domain.Contract;
 import kr.ansimzip.contract.repository.ContractRepository;
+import kr.ansimzip.registry.domain.OwnerNameMatch;
 import kr.ansimzip.registry.domain.RegistryCheck;
 import kr.ansimzip.registry.domain.RegistryCheckPurpose;
 import kr.ansimzip.registry.domain.RegistrySnapshot;
+import kr.ansimzip.registry.dto.OwnerMatchResponse;
 import kr.ansimzip.registry.dto.RegistryCheckResponse;
 import kr.ansimzip.registry.repository.RegistryCheckRepository;
 import org.springframework.stereotype.Service;
@@ -27,12 +29,17 @@ public class RegistryCheckStore {
     private final RegistryCheckRepository checks;
     private final ContractRepository contracts;
     private final Clock clock;
+    private final OwnerNameHasher hasher;
 
     public RegistryCheckStore(
-            RegistryCheckRepository checks, ContractRepository contracts, Clock clock) {
+            RegistryCheckRepository checks,
+            ContractRepository contracts,
+            Clock clock,
+            OwnerNameHasher hasher) {
         this.checks = checks;
         this.contracts = contracts;
         this.clock = clock;
+        this.hasher = hasher;
     }
 
     @Transactional
@@ -55,6 +62,26 @@ public class RegistryCheckStore {
         return checks.findByUserIdAndPurposeOrderByIdDesc(userId, purpose).stream()
                 .map(check -> respond(check, contractDate))
                 .toList();
+    }
+
+    /**
+     * 계약 중 1번 집주인 본인 확인 (8-7 owner-match). 등기부를 다시 올리지 않고, 저장해 둔 가장 최근 결과의 소유자 이름 해시와 비교한다. 공동 소유면
+     * 한 명이라도 같으면 {@code MATCHED}. 이름은 해시로만 비교하고 남기지 않는다.
+     *
+     * <p>소유자 이름을 못 읽은 결과는 비교할 수 없어 건너뛴다. 그런 결과만 있으면 {@code NO_REGISTRY} 로 보고 등기부를 다시 올리게 한다.
+     */
+    @Transactional(readOnly = true)
+    public OwnerMatchResponse ownerMatch(long userId, String name) {
+        return checks.findLatestWithOwnerNames(userId)
+                .map(
+                        check ->
+                                new OwnerMatchResponse(
+                                        check.getOwnerNameHashes().contains(hasher.hash(name))
+                                                ? OwnerNameMatch.MATCHED
+                                                : OwnerNameMatch.NOT_MATCHED,
+                                        check.getId(),
+                                        check.getIssuedAt()))
+                .orElseGet(() -> new OwnerMatchResponse(OwnerNameMatch.NO_REGISTRY, null, null));
     }
 
     /** 잔금 전 · 전입 다음 날 주소 칸이 비면 저장된 내 계약 주소로 대조한다(8-7). 계약이 없으면 null. */
