@@ -1,3 +1,4 @@
+import { TaskCompletionBoundary } from "./TaskCompletionBoundary";
 import { useNavigate } from "react-router";
 import { ProxyCheck } from "./ProxyCheck";
 
@@ -5,11 +6,16 @@ import { ProxyCheck } from "./ProxyCheck";
 export default function ProxyCheckPage() {
   const navigate = useNavigate();
   return (
-    <ProxyCheck
-      registryName={null}
-      identityHref="/tasks/LANDLORD_IDENTITY"
-      onNext={() => navigate("/tasks/AGENT_LICENSE")}
-      onBack={() => navigate("/timeline?phase=DURING")}
-    />
+    <TaskCompletionBoundary taskCode="PROXY_CHECK">
+      {(completion) => (
+        <ProxyCheck
+          {...completion}
+          registryName={null}
+          identityHref="/tasks/LANDLORD_IDENTITY"
+          onNext={() => navigate("/tasks/AGENT_LICENSE")}
+          onBack={() => navigate("/timeline?phase=DURING")}
+        />
+      )}
+    </TaskCompletionBoundary>
   );
 }

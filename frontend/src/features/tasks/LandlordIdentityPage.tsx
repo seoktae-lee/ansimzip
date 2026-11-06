@@ -1,3 +1,4 @@
+import { TaskCompletionBoundary } from "./TaskCompletionBoundary";
 import { useNavigate } from "react-router";
 import { LandlordIdentity } from "./LandlordIdentity";
 
@@ -5,11 +6,16 @@ import { LandlordIdentity } from "./LandlordIdentity";
 export default function LandlordIdentityPage() {
   const navigate = useNavigate();
   return (
-    <LandlordIdentity
-      registry={null}
-      onBack={() => navigate("/timeline?phase=DURING")}
-      onProxy={() => navigate("/tasks/PROXY_CHECK")}
-      onNext={() => navigate("/tasks/PROXY_CHECK")}
-    />
+    <TaskCompletionBoundary taskCode="LANDLORD_IDENTITY">
+      {(completion) => (
+        <LandlordIdentity
+          {...completion}
+          registry={null}
+          onBack={() => navigate("/timeline?phase=DURING")}
+          onProxy={() => navigate("/tasks/PROXY_CHECK")}
+          onNext={() => navigate("/tasks/PROXY_CHECK")}
+        />
+      )}
+    </TaskCompletionBoundary>
   );
 }

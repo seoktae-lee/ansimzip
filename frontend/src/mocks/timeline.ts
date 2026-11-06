@@ -2,6 +2,8 @@ import type { TimelineResponse } from "@/types/api";
 
 /** API.md 8-4 GET /timeline?phase=AFTER */
 export const timelineAfterMock: TimelineResponse = {
+  contract: { date: "2026-11-03", dDay: -24 },
+  balance: { date: "2026-11-28", dDay: 1 },
   today: "2026-11-27",
   currentPhase: "DURING",
   phase: "AFTER",

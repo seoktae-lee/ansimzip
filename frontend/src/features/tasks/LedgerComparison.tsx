@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { TaskCompletionNotice } from "./TaskCompletionNotice";
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
@@ -12,6 +13,8 @@ import { compareLedger, type LedgerEvidence } from "./comparisonModel";
 import type { ContractLedgerDraft } from "./ledgerModel";
 
 type Props = {
+  saveFeedback?: ReactNode;
+  saving?: boolean;
   draft: ContractLedgerDraft;
   evidence: LedgerEvidence;
   state?: "ready" | "loading" | "error";
@@ -22,6 +25,8 @@ type Props = {
   onRetry?: () => void;
 };
 export function LedgerComparison({
+  saveFeedback,
+  saving = false,
   draft,
   evidence,
   state = "ready",
@@ -42,7 +47,7 @@ export function LedgerComparison({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("ledgerCompare.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("ledgerCompare.intro")}</p>
-        {!onDone && <TaskCompletionNotice />}
+        {saveFeedback ?? (!onDone && <TaskCompletionNotice />)}
         <ol className="mt-6 space-y-6">
           <TaskDetailStep
             number={1}
@@ -201,7 +206,8 @@ export function LedgerComparison({
       </div>
       <BottomCTA
         primary={{
-          label: t("taskStatus.DONE"),
+          loading: saving,
+          label: saving ? t("taskSave.saving") : t("taskStatus.DONE"),
           onClick: onDone,
           disabled: !ready || !allMatch || !datesConfirmed || !onDone,
         }}

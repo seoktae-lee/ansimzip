@@ -227,6 +227,8 @@ export type TimelineEvent = {
 };
 
 export type TimelineResponse = {
+  contract: { date: IsoDate | null; dDay: number | null };
+  balance: { date: IsoDate | null; dDay: number | null };
   today: IsoDate;
   currentPhase: Phase;
   phase: Phase;
