@@ -221,6 +221,7 @@ const ko = {
     duringTitle: "계약 중 타임라인",
     myEvents: "내 일정",
     myTasks: "해야 할 일",
+    duringHeading: "계약할 때 볼 것",
     contractDay: "계약서 쓰는 날",
     balanceDay: "잔금 치르는 날",
     dateUnknown: "날짜 미정",
@@ -228,7 +229,6 @@ const ko = {
     finished: "끝",
     emptyEvents: "날짜를 넣으면 내 일정이 여기에 떠요",
     balanceNote: "잔금일에 할 일은 계약 후 탭에서 이어져요",
-    progress: "계약서 쓰는 날 · {{done}} / {{total}} 끝",
     complete: "계약하는 날 할 일 {{count}}개 끝",
     nextTask: "다음은 {{order}} · {{title}}이에요",
     nextBalance: "다음은 {{date}} 잔금일이에요",
@@ -585,14 +585,12 @@ const ko = {
       searchAnother: "다른 집 조회하기",
     },
     timeline: {
-      title: "계약 전에 볼 것 {{total}}가지",
-      progress: "순서대로 하면 놓치는 게 없어요 · {{done}} / {{total}}",
+      heading: "계약 전에 볼 것",
       first: "먼저 할 일",
       preparing: "준비 중",
       laterTitle: "계약일·잔금일을 넣으면 생겨요",
       laterDesc:
         "잔금일 D-Day · 전입신고 효력(다음 날 0시) · 등기부 다시 보기 · 외국인 체류지 변경신고",
-      start: "{{title}} 시작하기",
     },
     registry: {
       title: "등기부 올려서 빚 보기",
