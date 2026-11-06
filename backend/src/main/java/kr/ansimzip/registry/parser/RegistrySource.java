@@ -15,6 +15,7 @@ import java.util.Map;
  * @param issuedAtHasTime 발급본처럼 "발행일"만 있으면 false (issuedAt 은 그날 0시)
  * @param jibun 머리글의 법정동 + 본번지(예: "구산동 26-21"). 상세주소 대조용
  * @param ownerNames 갑구 마지막 유효한 소유권 등기의 소유자·공유자·수탁자 이름
+ * @param ownerTransferReceiptNos 갑구의 말소되지 않은 소유권 등기(보존·이전) 접수번호. 늘었으면 소유자가 바뀐 것이다. 요약 페이지는 null
  * @param canceledRanks 실선 말소되었거나 "N번…말소" 등기로 지워진 순위번호
  * @param trustCanceledRanks "N번신탁등기말소"로 신탁만 지워진 순위번호(소유권 이전 자체는 유효)
  * @param subRanks 부기·변경 순위번호(예: 2-1, 16-1)
@@ -30,6 +31,7 @@ public record RegistrySource(
         String dong,
         String ho,
         List<String> ownerNames,
+        List<String> ownerTransferReceiptNos,
         List<MortgageItem> mortgages,
         List<RestrictionItem> restrictions,
         Map<RegistrySection, List<String>> canceledRanks,

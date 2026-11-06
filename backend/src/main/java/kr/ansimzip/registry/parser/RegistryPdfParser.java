@@ -64,6 +64,9 @@ public final class RegistryPdfParser {
             Pattern.compile("제\\s*([0-9A-Za-z가-힣]{1,6}?)\\s*동(?=\\s|$)");
     private static final Pattern HO = Pattern.compile("제\\s*([0-9A-Za-z가-힣-]{1,8}?)\\s*호(?=\\s|$)");
 
+    /** 머리글 "고유번호 1101-2006-012345"(공백 뺀 글자). 등기소 4 · 연도 4 · 일련번호 6 자리. */
+    private static final Pattern UNIQUE_NO = Pattern.compile("고유번호(\\d{4})-(\\d{4})-(\\d{6})");
+
     static final int MAX_PAGES = 100;
 
     private RegistryPdfParser() {}
@@ -108,7 +111,26 @@ public final class RegistryPdfParser {
         }
         return new RegistryParseResult(
                 summaryLines.isEmpty() ? null : parseSummary(summaryLines),
-                hasBody ? parseBody(bodyLines) : null);
+                hasBody ? parseBody(bodyLines) : null,
+                uniqueNo(pages));
+    }
+
+    /** 부동산 고유번호. 쪽마다 머리글에 찍히는데, 다른 번호가 섞여 있으면 어느 집 것인지 알 수 없어 null 로 둔다(같은 집 비교를 하지 않는 쪽이 안전). */
+    static String uniqueNo(List<List<PdfLine>> pages) {
+        String found = null;
+        for (List<PdfLine> page : pages) {
+            for (PdfLine line : page) {
+                Matcher m = UNIQUE_NO.matcher(compact(line.raw()));
+                while (m.find()) {
+                    String no = m.group(1) + m.group(2) + m.group(3);
+                    if (found != null && !found.equals(no)) {
+                        return null;
+                    }
+                    found = no;
+                }
+            }
+        }
+        return found;
     }
 
     /**
@@ -209,6 +231,7 @@ public final class RegistryPdfParser {
 
         Integer ownerCount = null;
         List<String> ownerNames = List.of();
+        List<String> transferNos = new ArrayList<>();
         for (Entry e : gap) {
             String p = e.purposeFull();
             boolean ownership =
@@ -220,6 +243,10 @@ public final class RegistryPdfParser {
                 int n = count(OWNER_WORD, e.cleanCompact());
                 ownerCount = n == 0 ? null : n;
                 ownerNames = names(BODY_OWNER_NAME, e.cleanCompact());
+                String receiptNo = firstReceiptNo(e.cleanCompact());
+                if (receiptNo != null) {
+                    transferNos.add(receiptNo);
+                }
             }
         }
 
@@ -258,6 +285,7 @@ public final class RegistryPdfParser {
                 dongHo[0],
                 dongHo[1],
                 ownerNames,
+                List.copyOf(transferNos),
                 mortgages(entries.get(RegistrySection.EUL), canceled.get(RegistrySection.EUL)),
                 restrictions(entries, canceled),
                 sorted(canceled),
@@ -356,6 +384,7 @@ public final class RegistryPdfParser {
                 dongHo[0],
                 dongHo[1],
                 List.copyOf(summaryNames),
+                null, // 요약 페이지에는 소유권 등기 접수번호가 없다
                 mortgages(entries.get(RegistrySection.EUL), Set.of()),
                 restrictions(entries, none),
                 null, // 요약 페이지는 말소 항목을 이미 빼고 보여 주므로 말소 순위를 알 수 없다
