@@ -75,7 +75,10 @@ public final class RegistryJudge {
                 differs(summary, body, RegistrySource::mortgages, MortgageItem::receiptNo),
                 differs(summary, body, RegistrySource::restrictions, RestrictionItem::receiptNo),
                 union(summary, body, RegistrySource::mortgages, MortgageItem::receiptNo),
-                union(summary, body, RegistrySource::restrictions, RestrictionItem::receiptNo));
+                union(summary, body, RegistrySource::restrictions, RestrictionItem::receiptNo),
+                hasher == null || parsed.uniqueNo() == null
+                        ? null
+                        : hasher.hashUniqueNo(parsed.uniqueNo()));
     }
 
     /**
@@ -216,20 +219,31 @@ public final class RegistryJudge {
         if (violation) {
             return CheckResult.VIOLATION;
         }
-        return newMortgages.isEmpty() && !s.mortgageSourceMismatch()
+        // 접수번호를 못 읽은 근저당은 새 것인지 알 수 없다. 새 것으로 세지는 않지만 "특이사항 없음"으로 두지도 않는다
+        boolean unknown = s.mortgages().stream().anyMatch(m -> m.receiptNo() == null);
+        return newMortgages.isEmpty() && !unknown && !s.mortgageSourceMismatch()
                 ? CheckResult.NO_ISSUE
                 : CheckResult.NEEDS_CHECK;
     }
 
-    /** 소유권 등기 접수번호 중 기준에 없던 것이 생겼으면 바뀐 것. 본문이 없어 접수번호를 모르면 이름 해시로 보고, 그것도 없으면 null(모름). */
+    /**
+     * 소유권 등기 접수번호 중 기준에 없던 것이 생겼으면 바뀐 것. 본문이 없거나(null) 본문은 있는데 번호를 하나도 못 읽었으면(빈 목록) 모르는 것으로 보고 이름
+     * 해시로 본다. 그것도 없으면 null(모름).
+     *
+     * <p>이름 해시는 하나라도 겹치면 안 바뀐 것으로 본다. 그래서 공동 소유자 중 일부만 바뀌면 놓친다. 요약만 있는 PDF 에서만 쓰는 길이라 받아들인다.
+     */
     static Boolean ownerChanged(RegistrySnapshot s, RegistrySnapshot base) {
-        if (s.ownerTransferReceiptNos() != null && base.ownerTransferReceiptNos() != null) {
+        if (known(s.ownerTransferReceiptNos()) && known(base.ownerTransferReceiptNos())) {
             return !base.ownerTransferReceiptNos().containsAll(s.ownerTransferReceiptNos());
         }
         if (!s.ownerNameHashes().isEmpty() && !base.ownerNameHashes().isEmpty()) {
             return s.ownerNameHashes().stream().noneMatch(base.ownerNameHashes()::contains);
         }
         return null;
+    }
+
+    private static boolean known(List<String> receiptNos) {
+        return receiptNos != null && !receiptNos.isEmpty();
     }
 
     /** 잔금 전 · 전입 다음 날은 그날 뗀 등기부여야 한다. 시각이 없는 발급본도 있어서 날짜로만 본다 (8-7 isStale). */
@@ -246,7 +260,7 @@ public final class RegistryJudge {
                 .equals(saved.createdAt().atZoneSameInstant(SEOUL).toLocalDate());
     }
 
-    /** 접수번호를 못 읽은 항목은 새 것인지 알 수 없어 새 것으로 세지 않는다. 카드는 1건 이상이면 원본 확인을 안내한다. */
+    /** 접수번호를 못 읽은 항목은 새 것인지 알 수 없어 새 것으로 세지 않는다. 대신 카드를 확인 필요로 둔다({@link #mortgageResult}). */
     private static boolean isNew(RegistrySnapshot base, Set<String> baseNos, String receiptNo) {
         return base != null && receiptNo != null && !baseNos.contains(receiptNo);
     }
@@ -319,7 +333,9 @@ public final class RegistryJudge {
         for (RegistrySource s : new RegistrySource[] {summary, body}) {
             if (s != null) {
                 for (T item : list.apply(s)) {
-                    out.putIfAbsent(String.valueOf(key.apply(item)), item);
+                    // 접수번호를 못 읽은 항목끼리 "null" 하나로 합쳐지지 않게, 그때는 값 전체로 같은지 본다
+                    String k = key.apply(item);
+                    out.putIfAbsent(k != null ? "no:" + k : "item:" + item, item);
                 }
             }
         }

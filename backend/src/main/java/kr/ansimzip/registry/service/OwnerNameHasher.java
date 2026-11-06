@@ -27,8 +27,14 @@ public class OwnerNameHasher {
     private static final String ALGORITHM = "HmacSHA256";
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
-    /** 로컬 · 테스트 전용. 서버(prod)에서는 키가 없으면 켜지지 않는다 */
+    /**
+     * 로컬 · 테스트 전용. {@code local} 프로필(아무 프로필도 안 주면 기본값)에서만 쓴다. {@code demo} 만 켠 시연 서버처럼 그 밖의 프로필에서
+     * 키가 없으면 켜지지 않는다.
+     */
     private static final String LOCAL_KEY = "local-only-name-hash-key";
+
+    /** 고유번호 해시가 이름 해시와 우연히라도 겹치지 않게 앞에 붙인다 */
+    private static final String UNIQUE_NO_PREFIX = "registry-unique-no:";
 
     private final SecretKeySpec key;
 
@@ -37,7 +43,8 @@ public class OwnerNameHasher {
             Environment environment) {
         String value = secret;
         if (value == null || value.isBlank()) {
-            if (environment.acceptsProfiles(Profiles.of("prod"))) {
+            if (!environment.acceptsProfiles(Profiles.of("local"))
+                    || environment.acceptsProfiles(Profiles.of("prod"))) {
                 throw new IllegalStateException("NAME_HASH_SECRET 이 없어요");
             }
             log.warn("NAME_HASH_SECRET 이 없어 로컬용 키로 이름을 해시해요");
@@ -47,8 +54,16 @@ public class OwnerNameHasher {
     }
 
     public String hash(String name) {
-        String normalized =
-                WHITESPACE.matcher(Normalizer.normalize(name, Normalizer.Form.NFC)).replaceAll("");
+        return hmac(
+                WHITESPACE.matcher(Normalizer.normalize(name, Normalizer.Form.NFC)).replaceAll(""));
+    }
+
+    /** 부동산 고유번호(숫자 14자리) → HMAC. 같은 집인지만 보려고 남긴다 (API.md 6장 {@code property_key_hash}). */
+    public String hashUniqueNo(String uniqueNo) {
+        return hmac(UNIQUE_NO_PREFIX + uniqueNo);
+    }
+
+    private String hmac(String normalized) {
         try {
             Mac mac = Mac.getInstance(ALGORITHM);
             mac.init(key);

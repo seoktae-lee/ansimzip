@@ -19,9 +19,12 @@ create table registry_check (
     address_matched boolean not null,
     mortgage_source_mismatch boolean not null,
     restriction_source_mismatch boolean not null,
+    -- 부동산 고유번호 HMAC. 잔금 전 · 전입 다음 날은 같은 집의 계약 전 결과와만 비교한다. 못 읽으면 null
+    property_key_hash varchar(64),
     created_at timestamptz not null
 );
 create index registry_check_user_purpose on registry_check(user_id, purpose, id desc);
+create index registry_check_user_property on registry_check(user_id, purpose, property_key_hash, id desc);
 
 create table registry_entry (
     id bigserial primary key,

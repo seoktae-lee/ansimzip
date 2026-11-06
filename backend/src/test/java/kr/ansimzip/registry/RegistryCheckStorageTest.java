@@ -182,12 +182,103 @@ class RegistryCheckStorageTest {
                 .isZero();
     }
 
+    @Test
+    void 같은_집의_계약_전_결과만_비교_기준으로_쓴다() {
+        long userId = user();
+        var aMortgage = new MortgageItem("1", LocalDate.of(2021, 10, 1), "161941", 36_000_000L);
+        long aId =
+                store.save(
+                        userId,
+                        snapshot(
+                                RegistryCheckPurpose.BEFORE_CONTRACT,
+                                null,
+                                OwnerNameMatch.MATCHED,
+                                List.of(aMortgage),
+                                List.of(),
+                                house("11012006000001")));
+        // A집 다음에 B집을 조회했다. 가장 최근 계약 전 결과는 B집이다
+        store.save(
+                userId,
+                snapshot(
+                        RegistryCheckPurpose.BEFORE_CONTRACT,
+                        null,
+                        OwnerNameMatch.MATCHED,
+                        List.of(),
+                        List.of(),
+                        house("11012006000002")));
+
+        long balanceA =
+                store.save(
+                        userId,
+                        snapshot(
+                                RegistryCheckPurpose.BEFORE_BALANCE,
+                                null,
+                                OwnerNameMatch.NOT_PROVIDED,
+                                List.of(aMortgage),
+                                List.of(),
+                                house("11012006000001")));
+        var result = store.get(userId, balanceA);
+
+        // B집과 비교했다면 A집의 기존 근저당이 새 근저당으로 떴을 것
+        assertThat(result.base().id()).isEqualTo(aId);
+        assertThat(result.mortgage().newCount()).isZero();
+        assertThat(result.mortgage().result()).isEqualTo(CheckResult.NO_ISSUE);
+
+        // 계약 전 결과가 없는 집이면 기준 없이 계약 전 규칙(근저당 1건 이상이면 확인 필요)
+        long balanceC =
+                store.save(
+                        userId,
+                        snapshot(
+                                RegistryCheckPurpose.BEFORE_BALANCE,
+                                null,
+                                OwnerNameMatch.NOT_PROVIDED,
+                                List.of(aMortgage),
+                                List.of(),
+                                hasher.hashUniqueNo("11012006000003")));
+        assertThat(store.get(userId, balanceC).base()).isNull();
+        assertThat(store.get(userId, balanceC).mortgage().result())
+                .isEqualTo(CheckResult.NEEDS_CHECK);
+
+        // 고유번호를 못 읽었으면 같은 집인지 알 수 없어 비교하지 않는다
+        long unknown =
+                store.save(
+                        userId,
+                        snapshot(
+                                RegistryCheckPurpose.BEFORE_BALANCE,
+                                null,
+                                OwnerNameMatch.NOT_PROVIDED,
+                                List.of(aMortgage),
+                                List.of(),
+                                null));
+        assertThat(store.get(userId, unknown).base()).isNull();
+
+        // 고유번호는 해시만 남는다
+        assertThat(
+                        jdbc.queryForObject(
+                                "select property_key_hash from registry_check where id = ?",
+                                String.class,
+                                aId))
+                .isEqualTo(house("11012006000001"))
+                .doesNotContain("11012006000001");
+    }
+
     private RegistrySnapshot snapshot(
             RegistryCheckPurpose purpose,
             OffsetDateTime issuedAt,
             OwnerNameMatch nameMatch,
             List<MortgageItem> mortgages,
             List<RestrictionItem> restrictions) {
+        return snapshot(
+                purpose, issuedAt, nameMatch, mortgages, restrictions, house("11012006000001"));
+    }
+
+    private RegistrySnapshot snapshot(
+            RegistryCheckPurpose purpose,
+            OffsetDateTime issuedAt,
+            OwnerNameMatch nameMatch,
+            List<MortgageItem> mortgages,
+            List<RestrictionItem> restrictions,
+            String propertyKeyHash) {
         return new RegistrySnapshot(
                 purpose,
                 issuedAt,
@@ -200,6 +291,11 @@ class RegistryCheckStorageTest {
                 false,
                 false,
                 mortgages,
-                restrictions);
+                restrictions,
+                propertyKeyHash);
+    }
+
+    private String house(String uniqueNo) {
+        return hasher.hashUniqueNo(uniqueNo);
     }
 }

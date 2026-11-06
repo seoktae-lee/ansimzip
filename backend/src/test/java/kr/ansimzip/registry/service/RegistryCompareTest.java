@@ -103,6 +103,42 @@ class RegistryCompareTest {
     }
 
     @Test
+    void 비교_기준이_있어도_접수번호를_못_읽은_근저당이_있으면_확인_필요() {
+        var unreadable = new MortgageItem("2", null, null, 50_000_000L);
+
+        var result = afterMoveIn(List.of(OLD_MORTGAGE, unreadable), List.of());
+
+        // 새 것인지 모르니 새 것으로 세지는 않지만, 특이사항 없음으로 두지도 않는다
+        assertThat(result.mortgage().newCount()).isZero();
+        assertThat(result.mortgage().items().get(1).isNew()).isFalse();
+        assertThat(result.mortgage().result()).isEqualTo(CheckResult.NEEDS_CHECK);
+    }
+
+    @Test
+    void 소유권_접수번호를_못_읽으면_모름으로_보고_이름_해시로_넘어간다() {
+        // 본문은 있는데 번호를 하나도 못 읽음(빈 목록) + 이름이 바뀜 → 바뀜
+        var current =
+                withNames(
+                        withTransfer(
+                                snapshot(RegistryCheckPurpose.BEFORE_BALANCE, List.of(), List.of()),
+                                List.of()),
+                        List.of("new-owner-hash"));
+        assertThat(RegistryJudge.ownerChanged(current, base().snapshot())).isTrue();
+
+        // 기준 쪽만 번호를 못 읽음 + 이름 그대로 → 안 바뀜
+        var emptyBase = withTransfer(base().snapshot(), List.of());
+        var same =
+                withTransfer(
+                        snapshot(RegistryCheckPurpose.BEFORE_BALANCE, List.of(), List.of()),
+                        List.of("1000", "3000"));
+        assertThat(RegistryJudge.ownerChanged(same, emptyBase)).isFalse();
+
+        // 번호도 이름도 모르면 null(모름)
+        var nothing = withNames(withTransfer(same, List.of()), List.of());
+        assertThat(RegistryJudge.ownerChanged(nothing, emptyBase)).isNull();
+    }
+
+    @Test
     void 소유권_등기_접수번호가_늘면_소유자_바뀜() {
         var changed =
                 withTransfer(
@@ -265,6 +301,22 @@ class RegistryCompareTest {
                 s.ownerNameHashes(),
                 s.ownerNameMatch(),
                 transferNos,
+                s.addressMatched(),
+                s.mortgageSourceMismatch(),
+                s.restrictionSourceMismatch(),
+                s.mortgages(),
+                s.restrictions());
+    }
+
+    private static RegistrySnapshot withNames(RegistrySnapshot s, List<String> nameHashes) {
+        return new RegistrySnapshot(
+                s.purpose(),
+                s.issuedAt(),
+                s.pendingApplication(),
+                s.hasTrust(),
+                nameHashes,
+                s.ownerNameMatch(),
+                s.ownerTransferReceiptNos(),
                 s.addressMatched(),
                 s.mortgageSourceMismatch(),
                 s.restrictionSourceMismatch(),

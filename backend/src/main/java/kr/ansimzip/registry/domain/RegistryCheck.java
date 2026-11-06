@@ -79,6 +79,10 @@ public class RegistryCheck {
     @Column(nullable = false)
     private boolean restrictionSourceMismatch;
 
+    /** 부동산 고유번호 HMAC. 같은 집의 계약 전 결과만 비교 기준으로 쓴다. 못 읽었으면 null */
+    @Column(length = 64)
+    private String propertyKeyHash;
+
     @Column(nullable = false)
     private OffsetDateTime createdAt;
 
@@ -111,6 +115,7 @@ public class RegistryCheck {
         c.addressMatched = s.addressMatched();
         c.mortgageSourceMismatch = s.mortgageSourceMismatch();
         c.restrictionSourceMismatch = s.restrictionSourceMismatch();
+        c.propertyKeyHash = s.propertyKeyHash();
         c.createdAt = now;
         int order = 0;
         for (MortgageItem m : s.mortgages()) {
@@ -172,6 +177,7 @@ public class RegistryCheck {
                 mortgageSourceMismatch,
                 restrictionSourceMismatch,
                 List.copyOf(mortgages),
-                List.copyOf(restrictions));
+                List.copyOf(restrictions),
+                propertyKeyHash);
     }
 }

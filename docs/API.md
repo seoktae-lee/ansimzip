@@ -296,8 +296,9 @@ task_status      user_id, task_code, status, updated_at        PK(user_id, task_
 registry_check   id, user_id, purpose, issued_at, pending_application, has_trust,
                  owner_name_hashes(text[]), owner_name_match, owner_transfer_receipt_nos(text[], 본문 없으면 null),
                  mortgage_count, max_claim_total, address_matched,
-                 mortgage_source_mismatch, restriction_source_mismatch, created_at
-                 INDEX(user_id, purpose, id desc)
+                 mortgage_source_mismatch, restriction_source_mismatch,
+                 property_key_hash(부동산 고유번호 HMAC, 못 읽으면 null), created_at
+                 INDEX(user_id, purpose, id desc), INDEX(user_id, purpose, property_key_hash, id desc)
 registry_entry   id, registry_check_id, kind(MORTGAGE|SEIZURE|PROVISIONAL_SEIZURE|AUCTION|LEASEHOLD_REGISTRATION),
                  section(GAP|EUL), rank_no, receipt_date, receipt_no, max_claim_amount(근저당만), sort_order
 push_subscription id, user_id, endpoint(unique), p256dh, auth, created_at, updated_at
@@ -777,10 +778,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `issuedAt` | 등기부를 **뗀** 시각(PDF에서 읽음) |
 | `isStale` | 잔금 전·전입 다음 날 확인인데 `issuedAt` 날짜가 올린 날(`createdAt`, 서울 기준)과 다르면 `true` → "오늘 뗀 등기부를 올려 주세요". 다음 날 다시 열어도 바뀌지 않는다. `issuedAt`을 못 읽었으면 `true` |
 | `pendingApplication` | "등기신청사건 처리 중" 표시가 있으면 `true` → 화면 맨 위 노란 안내 |
-| `base` | 비교 기준(같은 사용자가 이 결과보다 먼저 올린 가장 최근 계약 전 결과). 잔금 전·전입 다음 날 모두 계약 전 결과와 비교한다. 계약 전은 `null`. 계약 전 결과가 없어도 `null`이고, 이때는 비교하지 않고 계약 전 규칙(근저당 1건 이상이면 확인 필요)을 쓴다 |
+| `base` | 비교 기준(같은 사용자가 이 결과보다 먼저 올린 **같은 집**의 가장 최근 계약 전 결과). 같은 집은 등기부 머리글의 부동산 고유번호(HMAC 해시로만 저장)가 같은 것. 잔금 전·전입 다음 날 모두 계약 전 결과와 비교한다. 계약 전은 `null`. 같은 집의 계약 전 결과가 없거나 고유번호를 못 읽었어도 `null`이고, 이때는 비교하지 않고 계약 전 규칙(근저당 1건 이상이면 확인 필요)을 쓴다 |
 | `isNew` | `base`에 없던 `receiptNo`(근저당은 근저당끼리, 압류 등은 그것끼리 비교). 계약 전 · `base` 없음 · 접수번호를 못 읽은 항목은 `false` |
 | `ownerNameMatch` | 이름 안 넣으면 `NOT_PROVIDED` |
-| `isOwnerChanged` | 소유권 등기(보존·이전) 접수번호 중 `base`에 없던 것이 있으면 `true`. 둘 중 하나라도 본문이 없어 접수번호를 모르면 소유자 이름 해시가 하나도 겹치지 않을 때 `true`. 그것도 모르면 `null`. 계약 전 · `base` 없음은 `null` |
+| `isOwnerChanged` | 소유권 등기(보존·이전) 접수번호 중 `base`에 없던 것이 있으면 `true`. 둘 중 하나라도 접수번호를 모르면(본문이 없거나, 본문은 있는데 번호를 하나도 못 읽음) 소유자 이름 해시가 하나도 겹치지 않을 때 `true`(하나라도 겹치면 `false`라 공동 소유자 일부만 바뀌면 놓친다. 요약만 있는 PDF에서만 쓰는 길). 그것도 모르면 `null`. 계약 전 · `base` 없음은 `null` |
 | `mortgage.items` | 근저당권자 이름은 보내지 않는다(필요 없음) |
 | `mortgage.items[].maxClaimAmount` | 못 읽으면 `null`(합계에서 빠짐). 1건 이상이라 카드는 이미 `NEEDS_CHECK` |
 | `isSourceMismatch` (`mortgage` · `restriction`) | 요약 페이지와 본문 목록이 달라 접수번호 합집합을 보여 줄 때 `true` → 그 카드에 "요약과 본문 내용이 달라요. 등기부 원본을 직접 확인하세요" |
@@ -793,7 +794,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- | --- |
 | `address` | 지번이 다름, 또는 동·호를 확인 못 함(다가구 포함) | — |
 | `ownership` | 신탁 있음 · 이름 불일치 · 소유자 바뀜 | — |
-| `mortgage` | 계약 전: 1건 이상 | 잔금 전·전입 다음 날: **`receiptDate ≥ contractDate`인 새 근저당** (표준 특약 위반 소지 → 코랄) |
+| `mortgage` | 계약 전 · `base` 없음: 1건 이상. 잔금 전·전입 다음 날: 새 근저당이 있거나, 접수번호를 못 읽은 근저당이 1건이라도 있음 | 잔금 전·전입 다음 날: **`receiptDate ≥ contractDate`인 새 근저당** (표준 특약 위반 소지 → 코랄) |
 | `restriction` | 1건 이상 | — |
 | (공통) | 요약 페이지와 본문의 목록이 다름 → 그 카드에 "요약과 본문 내용이 달라요. 등기부 원본을 직접 확인하세요" | — |
 
@@ -1030,7 +1031,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
-| 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
+| 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열. 소유자 이름 · 부동산 고유번호 해시에 쓴다. 비우면 `local` 프로필에서만 로컬용 키로 돌고, 그 밖(`prod` · `demo`)은 서버가 안 뜬다 |
 | 시연 | — | 석태 | `DEMO_ADMIN_TOKEN` | 시연 서버만. 아무 긴 랜덤 문자열, 비우면 시연 경로 닫힘 |
 | 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT` | |
 
@@ -1122,7 +1123,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-04 | v1.0.12 | 웹 푸시: V4·V7~V11 마이그레이션 번호 정리, V10 `push_subscription`·`notification_delivery`(중복 방지), `GET /push/public-key`, 시연 `PUT /demo/clock`·`POST /demo/notify-now`(`X-Demo-Token`), 9장 `DEMO_ADMIN_TOKEN`·`WEBPUSH_*`. 세부는 알림 부록 |
 | 2026-11-04 | v1.0.13 | 8-9 브이월드 결과 판정: HTTP 상태가 아니라 `resultCode` 값으로 본다(정상도 빈 문자열 `""`), 값이 있으면 `UNAVAILABLE`, 그 밖의 모양도 `UNAVAILABLE` |
 | 2026-11-04 | v1.0.14 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 저장이 실패해도 확인은 진행, 주소를 바꾸면 다시 확인 안내, 등기부 화면 주소 저장 명시(8-7) |
-| 2026-11-05 | v1.0.17 | 등기부 저장(V5): 6장 `registry_check`에 `owner_name_hashes`(공동 소유) · `owner_name_match` · 요약/본문 불일치 2개 컬럼 추가, `registry_entry.sort_order`. 8-7 잔금 전 · 전입 다음 날 비로그인 `401`, 로그인 시 저장 후 `resultId`, `base` 없을 때 규칙, `isStale`은 올린 날 기준, `isOwnerChanged` 판단 순서, 결과 조회 `404` · `no-store` |
+| 2026-11-05 | v1.0.17 | 등기부 저장(V5): 6장 `registry_check`에 `owner_name_hashes`(공동 소유) · `owner_name_match` · 요약/본문 불일치 2개 컬럼 추가, `registry_entry.sort_order`. 8-7 잔금 전 · 전입 다음 날 비로그인 `401`, 로그인 시 저장 후 `resultId`, `base`는 같은 집(고유번호 해시 `property_key_hash`)의 계약 전 결과만 · 없을 때 규칙, 접수번호 못 읽은 근저당은 확인 필요, `isStale`은 올린 날 기준, `isOwnerChanged` 판단 순서(접수번호 빈 목록 = 모름), 결과 조회 `404` · `no-store` |
 
 
 ## 수동 일정 편집 부록

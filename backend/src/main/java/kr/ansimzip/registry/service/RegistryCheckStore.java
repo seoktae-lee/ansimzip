@@ -63,13 +63,19 @@ public class RegistryCheckStore {
         return contracts.findByUserId(userId).map(Contract::getAddress).orElse(null);
     }
 
+    /**
+     * 비교 기준은 같은 집(고유번호 해시가 같은) 계약 전 결과만 쓴다. 여러 집을 조회했거나 다른 집 등기부를 올렸을 때 엉뚱한 집과 비교해 기존 근저당을 "새
+     * 근저당"으로 띄우지 않으려고. 고유번호를 못 읽었으면 같은 집인지 알 수 없어 기준 없이 계약 전 규칙을 쓴다.
+     */
     private RegistryCheckResponse respond(RegistryCheck check, LocalDate contractDate) {
         RegistryJudge.Saved base =
                 check.getPurpose() == RegistryCheckPurpose.BEFORE_CONTRACT
+                                || check.getPropertyKeyHash() == null
                         ? null
-                        : checks.findFirstByUserIdAndPurposeAndIdLessThanOrderByIdDesc(
+                        : checks.findFirstByUserIdAndPurposeAndPropertyKeyHashAndIdLessThanOrderByIdDesc(
                                         check.getUserId(),
                                         RegistryCheckPurpose.BEFORE_CONTRACT,
+                                        check.getPropertyKeyHash(),
                                         check.getId())
                                 .map(RegistryCheckStore::saved)
                                 .orElse(null);
