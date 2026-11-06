@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useMe } from "@/lib/api/auth";
 import { isApiError } from "@/lib/api";
 import { getManualSchedule, manualScheduleKey, putManualSchedule } from "@/lib/api/manualSchedule";
@@ -11,7 +11,7 @@ import { ManualSchedule, type ScheduleMode } from "./ManualSchedule";
 import { scheduleDraft, scheduleWrite } from "./storageModel";
 import { ExtractionResult } from "./ExtractionResult";
 import type { ExtractionCard } from "./extractionModel";
-import type { ManualScheduleDraft } from "./manualModel";
+import { parseScheduleMode, type ManualScheduleDraft } from "./manualModel";
 type Props = { exampleCards?: ExtractionCard[] };
 export default function SchedulePage({ exampleCards }: Props) {
   const me = useMe();
@@ -21,7 +21,20 @@ export default function SchedulePage({ exampleCards }: Props) {
 function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof useMe> }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<ScheduleMode>("auto");
+  // 주소에 남겨서 로그인 복귀 · 새로고침 뒤에도 보던 탭을 유지한다.
+  const [params, setParams] = useSearchParams();
+  const mode = parseScheduleMode(params.get("mode"));
+  function setMode(next: ScheduleMode) {
+    setParams(
+      (previous) => {
+        const search = new URLSearchParams(previous);
+        if (next === "manual") search.set("mode", "manual");
+        else search.delete("mode");
+        return search;
+      },
+      { replace: true },
+    );
+  }
   const [failure, setFailure] = useState<"conflict" | "invalid" | null>(null);
   const login = useLoginSheet();
   const [result, setResult] = useState(false);

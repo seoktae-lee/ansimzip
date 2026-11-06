@@ -66,6 +66,54 @@ class ManualScheduleStorageTest {
     }
 
     @Test
+    void rejectsContractDateNotBeforeLeaseEndWithoutMutation() {
+        long id = user();
+        service.put(id, request(0, "2026-11-10", null, List.of()));
+        jdbc.update("update contract set lease_end_date='2027-12-01' where user_id=?", id);
+        for (String down : List.of("2028-01-01", "2027-12-01")) {
+            var error =
+                    assertThrows(
+                            ApiException.class,
+                            () -> service.put(id, request(1, down, null, List.of())));
+            assertEquals(
+                    List.of(
+                            new FieldErrorDto(
+                                    "downPaymentDate", FieldErrorDto.Reason.OUT_OF_RANGE)),
+                    error.getErrors());
+        }
+        assertEquals("2026-11-10", service.get(id).downPaymentDate());
+        assertEquals(
+                "2027-11-30",
+                service.put(id, request(1, "2027-11-30", null, List.of())).downPaymentDate());
+    }
+
+    @Test
+    void clientKeyUsedByAnotherSourceIsValidationErrorNotServerError() {
+        long id = user();
+        jdbc.update(
+                "insert into timeline_event (user_id, client_key, event_type, source, title, date)"
+                        + " values (?, 'shared', 'OTHER', 'EXTRACTED', '추출', current_date)",
+                id);
+        var error =
+                assertThrows(
+                        ApiException.class,
+                        () ->
+                                service.put(
+                                        id,
+                                        request(
+                                                0,
+                                                "2026-11-10",
+                                                null,
+                                                List.of(
+                                                        extra("ok", "이사"),
+                                                        extra("shared", "겹침")))));
+        assertEquals(
+                List.of(new FieldErrorDto("extras[1]", FieldErrorDto.Reason.INVALID_FORMAT)),
+                error.getErrors());
+        assertEquals(0, service.get(id).revision());
+    }
+
+    @Test
     void persistsAllFieldsAndSeparatesOwners() {
         long a = user(), b = user();
         assertEquals(0, service.get(a).revision());

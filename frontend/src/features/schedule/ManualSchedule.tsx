@@ -9,6 +9,7 @@ import { SchedulePaste } from "./SchedulePaste";
 import { cn } from "@/lib/utils";
 import {
   MANUAL_DATE_FIELDS,
+  newExtraId,
   emptySchedule,
   validateSchedule,
   type ManualScheduleDraft,
@@ -54,7 +55,6 @@ export function ManualSchedule({
 }: Props) {
   const { t } = useTranslation();
   const prefix = useId();
-  const sequence = useRef(initialDraft?.extras.length ?? 0);
   const busy = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const [draft, setDraft] = useState(initialDraft ?? emptySchedule);
@@ -219,6 +219,21 @@ export function ManualSchedule({
                 </p>
               </div>
             ))}
+            {/* 수동 입력 항목은 아니지만 추출로 들어온 날짜는 고치거나 지울 수 있어야 한다. 지우는 중에 칸이 사라지지 않게 처음 값도 본다 */}
+            {(initialDraft?.registryCheckDate || draft.registryCheckDate) && (
+              <div>
+                {input(
+                  "registryCheckDate",
+                  "date",
+                  `${MANUAL_DATE_FIELDS.length + 1} · ${t("scheduleManual.fields.registryCheckDate")}`,
+                  draft.registryCheckDate,
+                  (value) => update({ ...draft, registryCheckDate: value }),
+                )}
+                <p className="text-caption text-fg-muted mt-2">
+                  {t("scheduleManual.hints.registryCheckExtracted")}
+                </p>
+              </div>
+            )}
             {draft.extras.map((extra, index) => (
               <div key={extra.id} className="bg-surface rounded-lg p-4">
                 <p className="text-label font-semibold">
@@ -287,7 +302,7 @@ export function ManualSchedule({
           if (!canEdit) return;
           const next = {
             ...extra,
-            id: editingExtra?.id ?? `${prefix}-extra-${sequence.current++}`,
+            id: editingExtra?.id ?? newExtraId(),
           };
           update({
             ...draft,
