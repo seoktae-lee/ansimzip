@@ -71,7 +71,7 @@ export function BeforeTimeline() {
               "bg-surface-2 text-fg",
             )}
           >
-            {t("timeline.contractDay")} · {t("timeline.dateUnknown")}
+            {t("timeline.contractDay")}
           </span>
         </h2>
       </div>

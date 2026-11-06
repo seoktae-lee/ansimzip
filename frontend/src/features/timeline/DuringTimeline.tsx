@@ -74,10 +74,7 @@ export function DuringTimeline({
             <p className="text-label font-semibold">
               {progress.isComplete
                 ? t("timeline.complete", { count: progress.totalCount })
-                : t("timeline.progress", {
-                    done: String(progress.doneCount),
-                    total: String(progress.totalCount),
-                  })}
+                : t("timeline.contractDay")}
             </p>
             <p className="text-caption text-fg-muted mt-1">
               {progress.isComplete

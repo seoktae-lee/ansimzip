@@ -229,7 +229,6 @@ const ko = {
     finished: "끝",
     emptyEvents: "날짜를 넣으면 내 일정이 여기에 떠요",
     balanceNote: "잔금일에 할 일은 계약 후 탭에서 이어져요",
-    progress: "계약서 쓰는 날",
     complete: "계약하는 날 할 일 {{count}}개 끝",
     nextTask: "다음은 {{order}} · {{title}}이에요",
     nextBalance: "다음은 {{date}} 잔금일이에요",
