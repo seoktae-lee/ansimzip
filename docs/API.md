@@ -596,7 +596,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - `doneDate`는 위 조합에서만 허용하는 선택 필드다. 생략·`null`은 기존 날짜 유지, 값이 있으면 연도 0001~9999의 유효한 `YYYY-MM-DD`여야 한다. 다른 할 일이나 `TODO`·`SKIPPED`와 함께 값이 오면 `400 VALIDATION_FAILED`다. 상태를 되돌려도 기존 신고일은 지우지 않는다.
 - 상태·신고일은 한 트랜잭션으로 저장한다. 신고일이 실제로 바뀌면 계약 `revision`도 올려 기존 수동 일정 화면의 오래된 저장을 `409 SCHEDULE_CHANGED`로 막는다([수동 일정 API 명세 PR #45](https://github.com/seoktae-lee/ansimzip/pull/45)). 계약이 없으면 신고일을 담는 계약을 만들되 다른 날짜는 채우지 않는다. 상태만 바꾸면 계약을 만들거나 `revision`을 올리지 않는다.
 - 조회 API는 저장된 날짜를 기준으로 다시 계산하고, 이 요청에서 알림 발송·기관 조회·AI 호출은 하지 않는다. `task_status`는 사용자당 코드별 한 행이며 탈퇴 시 함께 삭제한다. 구현 PR #67은 V8로 추가하며 기존 V4는 수정하지 않는다. 머지 전 최신 main과 부모 브랜치의 번호 충돌을 다시 확인한다.
-- 등기부 할 일은 결과가 저장되면 서버가 자동으로 `DONE` 처리(프론트가 따로 부를 필요 없음).
+- 등기부 할 일도 다른 할 일과 같다. 결과 저장만으로 `DONE`이 되지 않고, 결과 화면에서 사용자가 "다 했어요"를 눌러야 `PUT /tasks/{taskCode}/status`로 `DONE`이 된다. 올리기만 하고 결과를 안 본 사람이 완료로 보이지 않게 한다.
 
 #### `POST /tasks/sync` → `200` (`GET /timeline`과 같은 본문, `phase` = 현재 단계)
 로그인 직후 한 번. 브라우저에 쌓인 완료 상태를 서버로 합친다(같은 항목은 `updatedAt`이 늦은 쪽).
