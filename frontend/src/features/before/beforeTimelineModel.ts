@@ -21,7 +21,8 @@ export type BeforeRow = {
 };
 
 /**
- * GET /timeline 의 BEFORE 가 연결되기 전까지 템플릿과 브라우저 완료 상태로 그린다 (API.md 8-4).
+ * 순서·상세 화면 여부는 이 템플릿이 정하고, 상태만 바깥에서 받는다 (API.md 8-4).
+ * 비로그인은 브라우저 완료 상태, 로그인은 GET /timeline?phase=BEFORE 의 tasks 를 statusesFromServer 로 바꿔 넣는다.
  * 알 수 없는 저장값은 완료로 보이지 않게 TODO 로 둔다.
  */
 export function getBeforeTimeline(stored: StoredStatuses) {
@@ -47,6 +48,23 @@ export function getBeforePosition(taskCode: BeforeTaskCode) {
     order: BEFORE_TASKS.findIndex((task) => task.taskCode === taskCode) + 1,
     total: BEFORE_TASKS.length,
   };
+}
+
+/** 서버 tasks 를 브라우저 저장값과 같은 모양으로. 템플릿에 없는 코드는 getBeforeTimeline 이 무시한다 */
+export function statusesFromServer(
+  tasks: readonly { taskCode: TaskCode; status: TaskStatus }[],
+): StoredStatuses {
+  return Object.fromEntries(tasks.map(({ taskCode, status }) => [taskCode, { status }]));
+}
+
+/** 비로그인 완료 저장(localStorage["ansimzip.tasks"]). 로그인 직후 POST /tasks/sync 가 이 값을 옮긴다 */
+export function withStoredStatus<T extends object>(
+  stored: T | null,
+  taskCode: BeforeTaskCode,
+  status: TaskStatus,
+  now: Date,
+) {
+  return { ...stored, [taskCode]: { status, updatedAt: now.toISOString() } };
 }
 
 function readStatus(status: unknown): TaskStatus {

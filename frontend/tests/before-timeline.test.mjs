@@ -4,6 +4,8 @@ import { test } from "node:test";
 import {
     getBeforePosition,
     getBeforeTimeline,
+    statusesFromServer,
+    withStoredStatus,
 } from "../src/features/before/beforeTimelineModel.ts";
 
 test("저장값이 없으면 정해진 순서의 5개이고 첫 항목이 현재 할 일이다", () => {
@@ -92,4 +94,32 @@ test("상세 화면 상단 번호는 목록 순서로 계산한다", () => {
         total: 5,
     });
     assert.deepEqual(getBeforePosition("DEFAULTER_LIST"), { phase: "BEFORE", order: 4, total: 5 });
+});
+
+test("로그인하면 서버 tasks 상태로 그린다", () => {
+    const stored = statusesFromServer([
+        { taskCode: "REGISTRY_BEFORE_CONTRACT", status: "DONE" },
+        { taskCode: "DEPOSIT_RATIO", status: "SKIPPED" },
+        { taskCode: "MOVE_IN_REPORT", status: "DONE" },
+    ]);
+    const { doneCount, rows } = getBeforeTimeline(stored);
+    assert.equal(doneCount, 1);
+    assert.equal(rows.find((row) => row.taskCode === "DEPOSIT_RATIO")?.status, "SKIPPED");
+});
+
+test("비로그인 완료는 다른 할 일 값을 지우지 않고 더한다", () => {
+    const now = new Date("2026-11-06T12:00:00Z");
+    const next = withStoredStatus(
+        { DEPOSIT_RATIO: { status: "DONE", updatedAt: "2026-11-05T00:00:00.000Z" } },
+        "DEFAULTER_LIST",
+        "DONE",
+        now,
+    );
+    assert.deepEqual(next, {
+        DEPOSIT_RATIO: { status: "DONE", updatedAt: "2026-11-05T00:00:00.000Z" },
+        DEFAULTER_LIST: { status: "DONE", updatedAt: "2026-11-06T12:00:00.000Z" },
+    });
+    assert.deepEqual(withStoredStatus(null, "DEPOSIT_RATIO", "DONE", now), {
+        DEPOSIT_RATIO: { status: "DONE", updatedAt: "2026-11-06T12:00:00.000Z" },
+    });
 });
