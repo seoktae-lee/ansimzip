@@ -17,7 +17,8 @@
     "format": "npm run format --prefix frontend && node scripts/gradlew.js spotlessApply",
     "setup": "npm install && npm install --prefix frontend",
     "prod:up": "docker compose -f infra/docker-compose.prod.yml up -d --build",
-    "prod:down": "docker compose -f infra/docker-compose.prod.yml down"
+    "prod:down": "docker compose -f infra/docker-compose.prod.yml down",
+    "test:demo": "node --test scripts/tests/*.test.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

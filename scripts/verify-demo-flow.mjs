@@ -1,194 +1,258 @@
 #!/usr/bin/env node
 
-/**
- * 2026 챌린지 시연 시나리오 핵심 API 자동 E2E 검증 스크립트.
- *
- * 백엔드 서버(http://localhost:8080)에 대해:
- * 1. 헬스 체크 (actuator/health)
- * 2. 페르소나 1 (민준) 로그인 (POST /api/v1/auth/dev-login -> 204 No Content, 세션 쿠키 획득)
- * 3. 내 정보 조회 (GET /api/v1/me -> 민준, isForeigner=false)
- * 4. 내 계약 조회 (GET /api/v1/contracts/current -> 구산동 502호)
- * 5. 집주인 이름 대조 (POST /api/v1/registry-checks/owner-match -> 홍길동 MATCHED, 타인 NOT_MATCHED)
- * 6. 타임라인 할 일 상태 조회 (GET /api/v1/tasks/status -> 14개 할 일)
- * 7. 시연용 시계 조작 (PUT /api/v1/demo/clock -> OffsetDateTime 이동)
- * 8. 페르소나 2 (응우옌) 다문화 지원 로그인 (POST /api/v1/auth/dev-login -> 응우옌, isForeigner=true, vi)
- */
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
 
-const BASE_URL = process.env.API_BASE_URL || "http://localhost:8080";
+/** 격리된 local,demo 서버의 시드만 검증한다. 시계와 바꾼 완료 상태는 마지막에 복원한다. */
+export async function verifyDemo({
+    baseUrl = process.env.API_BASE_URL || "http://localhost:8080",
+    demoToken = process.env.DEMO_ADMIN_TOKEN,
+    fetchImpl = fetch,
+    timeoutMs = 15000,
+    log = console.log,
+} = {}) {
+    const cookies = [];
+    let initialClock;
+    let clockChanged = false;
+    let restoreTask;
+    const started = Date.now();
+    const demoHeaders = demoToken ? { "X-Demo-Token": demoToken } : {};
+    async function request(
+        path,
+        { method = "GET", body, cookie, headers = {}, status = 200 } = {},
+    ) {
+        const response = await fetchImpl(`${baseUrl}${path}`, {
+            method,
+            redirect: "error",
+            signal: AbortSignal.timeout(timeoutMs),
+            headers: {
+                ...(body ? { "Content-Type": "application/json" } : {}),
+                ...(cookie ? { Cookie: cookie } : {}),
+                ...headers,
+            },
+            ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+        assert.equal(
+            response.status,
+            status,
+            `${method} ${path}: 예상 HTTP ${status}, 실제 ${response.status}`,
+        );
+        return response;
+    }
+    async function json(path, options) {
+        return (await request(path, options)).json();
+    }
+    async function login(nickname) {
+        const response = await request("/api/v1/auth/dev-login", {
+            method: "POST",
+            body: { nickname },
+            status: 204,
+        });
+        const cookie = response.headers
+            .getSetCookie()
+            .map((value) => value.split(";")[0])
+            .filter(Boolean)
+            .join("; ");
+        assert.match(
+            cookie,
+            /(?:^|; )SESSION=.+/,
+            "개발 로그인 세션 쿠키 없음",
+        );
+        cookies.push(cookie);
+        return cookie;
+    }
+    async function setClock(now) {
+        const result = await json("/api/v1/demo/clock", {
+            method: "PUT",
+            body: { now },
+            headers: demoHeaders,
+        });
+        const elapsed = Date.parse(result.now) - Date.parse(now);
+        assert.ok(
+            Number.isFinite(elapsed) && elapsed >= 0 && elapsed < 10000,
+            "시연 시계 응답 불일치",
+        );
+    }
+    const timeline = (cookie, phase) =>
+        json(`/api/v1/timeline${phase ? `?phase=${phase}` : ""}`, { cookie });
+    const task = (value, code) => {
+        const found = value.tasks?.find((t) => t.taskCode === code);
+        assert.ok(found, `할 일 누락: ${code}`);
+        return found;
+    };
+    try {
+        log(`[verify:demo] 대상 ${baseUrl}`);
+        const health = await json("/api/v1/health");
+        assert.equal(health.status, "UP");
+        assert.equal(health.database, "connected", "DB 연결 실패");
+        assert.equal(health.migration, "applied", "마이그레이션 미적용");
+        assert.ok(Number.isFinite(Date.parse(health.time)), "서버 시각 없음");
+        initialClock = Date.parse(health.time);
+        log("1. 서버·DB·마이그레이션 확인");
 
-function logStep(name) {
-  console.log(`\n▶ [검증] ${name}`);
+        // 기존 시간이 아닌 시드의 날짜로 검증해 실행 날짜가 바뀌어도 결과가 같게 한다.
+        // 요청이 서버에 도착하고 응답만 유실돼도 finally에서 복원한다.
+        clockChanged = true;
+        await setClock("2026-11-22T10:00:00+09:00");
+        const korean = await login("민준");
+        const me = await json("/api/v1/me", { cookie: korean });
+        assert.equal(me.id, 1);
+        assert.equal(me.nickname, "민준");
+        assert.equal(me.isForeigner, false);
+        assert.equal(me.language, "ko");
+        log("2. 민준 로그인·회원 값 확인 (쿠키는 출력하지 않음)");
+
+        const contract = await json("/api/v1/contracts/current", {
+            cookie: korean,
+        });
+        assert.equal(
+            contract.address?.jibunAddress,
+            "서울특별시 은평구 구산동 12-34",
+        );
+        assert.equal(contract.address?.ho, "502호");
+        assert.equal(contract.deposit, 80000000);
+        assert.equal(contract.contractDate, "2026-11-22");
+        assert.equal(contract.balanceDate, "2026-12-06");
+        assert.equal(contract.moveInDate, "2026-12-06");
+        log("3. 주소·보증금·계약일·잔금일 확인");
+
+        for (const [name, expected] of [
+            ["홍길동", "MATCHED"],
+            ["이순신", "NOT_MATCHED"],
+        ]) {
+            const result = await json("/api/v1/registry-checks/owner-match", {
+                method: "POST",
+                body: { name },
+                cookie: korean,
+            });
+            assert.equal(result.ownerNameMatch, expected);
+            assert.equal(result.registryCheckId, 1001);
+        }
+        log("4. 집주인 이름 일치·불일치와 기준 결과 확인");
+
+        const during = await timeline(korean);
+        assert.equal(during.today, "2026-11-22");
+        assert.equal(during.currentPhase, "DURING");
+        assert.equal(during.totalCount, 5);
+        assert.equal(during.doneCount, 0);
+        assert.equal(during.nextTask?.taskCode, "LANDLORD_IDENTITY");
+        assert.equal(task(during, "PROXY_CHECK").status, "SKIPPED");
+        const after = await timeline(korean, "AFTER");
+        assert.equal(task(after, "MOVE_IN_REPORT").dueDate, "2026-12-06");
+        assert.equal(task(after, "MOVE_IN_REPORT").dDay, 14);
+        assert.equal(task(after, "MOVE_IN_REPORT").deadline, "2026-12-20");
+        assert.equal(task(after, "MOVE_IN_REPORT").effectiveAt, null);
+        const balanceTask = after.tasks.find(
+            (t) => t.taskCode === "REGISTRY_BEFORE_BALANCE",
+        );
+        if (balanceTask) {
+            assert.equal(balanceTask.dueDate, "2026-12-06");
+            assert.equal(balanceTask.dDay, 14);
+        } else log("   잔금 전 할 일은 #170 선행 통합 후 별도 확인 대상");
+        log("5. 타임라인 단계·상태·14일 기한·잔금일까지 D-14 확인");
+
+        await setClock("2026-12-06T10:00:00+09:00");
+        const balance = await timeline(korean);
+        assert.equal(balance.today, "2026-12-06");
+        assert.equal(balance.currentPhase, "AFTER");
+        assert.equal(task(balance, "MOVE_IN_REPORT").dDay, 0);
+        const originalStatus = task(balance, "MOVE_IN_REPORT").status;
+        assert.equal(originalStatus, "TODO", "시드 재실행 후 검증하세요");
+        const originalReportDate = contract.moveInReportDate;
+        assert.equal(
+            originalReportDate,
+            "2026-12-06",
+            "신고일 시드가 달라 완료 상태를 변경하지 않습니다",
+        );
+        restoreTask = { cookie: korean, status: originalStatus };
+        await json("/api/v1/tasks/MOVE_IN_REPORT/status", {
+            method: "PUT",
+            body: { status: "DONE" },
+            cookie: korean,
+        });
+        assert.equal(
+            task(await timeline(korean), "MOVE_IN_REPORT").effectiveAt,
+            "2026-12-07T00:00:00+09:00",
+        );
+        assert.equal(
+            task(await timeline(korean), "REGISTRY_AFTER_MOVE_IN").dueDate,
+            "2026-12-07",
+        );
+        log(
+            "6. 잔금일 D-Day·명시적 완료 뒤 익일 0시와 다음 날 등기부 기한 확인",
+        );
+
+        const foreigner = await login("응우옌");
+        const foreignMe = await json("/api/v1/me", { cookie: foreigner });
+        assert.equal(foreignMe.id, 2);
+        assert.equal(foreignMe.nickname, "응우옌");
+        assert.equal(foreignMe.isForeigner, true);
+        assert.equal(foreignMe.language, "vi");
+        const foreignTimeline = await timeline(foreigner, "AFTER");
+        assert.equal(
+            task(foreignTimeline, "MOVE_IN_REPORT").isApplicable,
+            false,
+        );
+        assert.equal(
+            task(foreignTimeline, "RESIDENCE_CHANGE_REPORT").isApplicable,
+            true,
+        );
+        assert.equal(
+            task(foreignTimeline, "RESIDENCE_CHANGE_REPORT").deadline,
+            "2026-12-21",
+        );
+        log(
+            "7. 응우옌 회원·언어 설정 값·15일 기한 확인 (화면 번역 검증은 별도)",
+        );
+    } finally {
+        // 한 복원이 실패해도 나머지 상태·시계·세션 정리를 모두 시도한다.
+        const errors = [];
+        if (restoreTask)
+            try {
+                await json("/api/v1/tasks/MOVE_IN_REPORT/status", {
+                    method: "PUT",
+                    body: { status: restoreTask.status },
+                    cookie: restoreTask.cookie,
+                });
+            } catch (error) {
+                errors.push(error);
+            }
+        if (clockChanged && initialClock)
+            try {
+                await setClock(
+                    new Date(initialClock + Date.now() - started).toISOString(),
+                );
+            } catch (error) {
+                errors.push(error);
+            }
+        for (const cookie of cookies)
+            try {
+                await request("/api/v1/auth/logout", {
+                    method: "POST",
+                    cookie,
+                    status: 204,
+                });
+            } catch (error) {
+                errors.push(error);
+            }
+        if (errors.length)
+            throw new AggregateError(
+                errors,
+                "검증 상태 복원 실패: 시드/시계 및 세션을 확인하세요",
+            );
+    }
+    log("8. 완료 상태·시계 복원·로그아웃 완료");
+    log(
+        "[verify:demo] API 검증 통과. AI·외부 조회·화면·푸시 전달은 검증 범위 밖입니다.",
+    );
 }
 
-function logSuccess(msg) {
-  console.log(`  ✔ ${msg}`);
+if (
+    process.argv[1] &&
+    import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+    verifyDemo().catch((error) => {
+        console.error(`[verify:demo] 실패: ${error.message}`);
+        process.exitCode = 1;
+    });
 }
-
-function logFail(msg) {
-  console.error(`  ✖ ${msg}`);
-  process.exit(1);
-}
-
-async function run() {
-  console.log("==================================================");
-  console.log(" 안심집(AnsimZip) 시연 시나리오 API E2E 검증");
-  console.log(` 대상 서버: ${BASE_URL}`);
-  console.log("==================================================");
-
-  // 1. 헬스 체크
-  logStep("1. 서버 헬스 체크 (GET /actuator/health)");
-  try {
-    const healthRes = await fetch(`${BASE_URL}/actuator/health`);
-    if (healthRes.ok) {
-      const data = await healthRes.json();
-      logSuccess(`서버 상태: ${data.status}`);
-    } else {
-      logSuccess(`서버 응답 확인됨 (HTTP ${healthRes.status})`);
-    }
-  } catch (err) {
-    logFail(`서버에 연결할 수 없습니다 (${err.message}). 백엔드(8080)가 실행 중인지 확인해주세요.`);
-  }
-
-  // 2. 페르소나 1 (민준) dev-login
-  logStep("2. 페르소나 1 (민준) 개발 로그인 (POST /api/v1/auth/dev-login)");
-  let cookieHeader = "";
-  try {
-    const loginRes = await fetch(`${BASE_URL}/api/v1/auth/dev-login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nickname: "민준" }),
-    });
-
-    if (loginRes.status !== 204 && loginRes.status !== 200) {
-      logFail(`민준 로그인 실패: HTTP ${loginRes.status}`);
-    }
-
-    const setCookies = loginRes.headers.getSetCookie ? loginRes.headers.getSetCookie() : [loginRes.headers.get("set-cookie")];
-    cookieHeader = setCookies.filter(Boolean).map(c => c.split(";")[0]).join("; ");
-    logSuccess(`로그인 성공 (HTTP ${loginRes.status}), 세션 쿠키 발급 완료: ${cookieHeader.slice(0, 30)}...`);
-  } catch (err) {
-    logFail(`로그인 요청 실패: ${err.message}`);
-  }
-
-  // 3. 내 정보 조회 (GET /api/v1/me)
-  logStep("3. 내 정보 조회 (GET /api/v1/me)");
-  try {
-    const meRes = await fetch(`${BASE_URL}/api/v1/me`, {
-      headers: { Cookie: cookieHeader },
-    });
-    if (!meRes.ok) logFail(`내 정보 조회 실패: HTTP ${meRes.status}`);
-    const me = await meRes.json();
-    if (me.nickname !== "민준") logFail(`닉네임 불일치: ${me.nickname}`);
-    logSuccess(`세션 사용자 확인: ${me.nickname} (언어: ${me.language}, 외국인여부: ${me.isForeigner})`);
-  } catch (err) {
-    logFail(`내 정보 조회 오류: ${err.message}`);
-  }
-
-  // 4. 내 계약 조회 (GET /api/v1/contracts/current)
-  logStep("4. 민준의 계약 정보 조회 (GET /api/v1/contracts/current)");
-  try {
-    const contractRes = await fetch(`${BASE_URL}/api/v1/contracts/current`, {
-      headers: { Cookie: cookieHeader },
-    });
-    if (!contractRes.ok) logFail(`계약 조회 실패: HTTP ${contractRes.status}`);
-    const contract = await contractRes.json();
-    logSuccess(`계약 확인: 주소=${contract.address?.roadAddress} ${contract.address?.ho || ""}, 보증금=${contract.deposit?.toLocaleString()}원`);
-    logSuccess(`일정 확인: 잔금일=${contract.balanceDate}, 확정일자/전입신고=${contract.moveInReportDate}`);
-  } catch (err) {
-    logFail(`계약 조회 오류: ${err.message}`);
-  }
-
-  // 5. 집주인 이름 대조 (POST /api/v1/registry-checks/owner-match)
-  logStep("5. 집주인 이름 대조 (홍길동 vs 타인)");
-  try {
-    // 5-1. 정답: 홍길동 -> MATCHED
-    const matchRes1 = await fetch(`${BASE_URL}/api/v1/registry-checks/owner-match`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
-      body: JSON.stringify({ name: "홍길동" }),
-    });
-    if (!matchRes1.ok) logFail(`홍길동 대조 실패: HTTP ${matchRes1.status}`);
-    const result1 = await matchRes1.json();
-    if (result1.ownerNameMatch !== "MATCHED") {
-      logFail(`홍길동 대조 결과 불일치: 기대값 MATCHED, 실제값 ${result1.ownerNameMatch}`);
-    }
-    logSuccess(`'홍길동' 입력 -> 판정: ${result1.ownerNameMatch} (등기부 ID: ${result1.registryCheckId}, 열람일시: ${result1.issuedAt})`);
-
-    // 5-2. 오답: 이순신 -> NOT_MATCHED
-    const matchRes2 = await fetch(`${BASE_URL}/api/v1/registry-checks/owner-match`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
-      body: JSON.stringify({ name: "이순신" }),
-    });
-    if (!matchRes2.ok) logFail(`이순신 대조 실패: HTTP ${matchRes2.status}`);
-    const result2 = await matchRes2.json();
-    if (result2.ownerNameMatch !== "NOT_MATCHED") {
-      logFail(`이순신 대조 결과 불일치: 기대값 NOT_MATCHED, 실제값 ${result2.ownerNameMatch}`);
-    }
-    logSuccess(`'이순신' 입력 -> 판정: ${result2.ownerNameMatch} (불일치 안전 탐지 완료)`);
-  } catch (err) {
-    logFail(`집주인 대조 오류: ${err.message}`);
-  }
-
-  // 6. 타임라인 및 할 일 상태 (GET /api/v1/timeline)
-  logStep("6. 타임라인 및 할 일 상태 조회 (GET /api/v1/timeline)");
-  try {
-    const timelineRes = await fetch(`${BASE_URL}/api/v1/timeline`, {
-      headers: { Cookie: cookieHeader },
-    });
-    if (!timelineRes.ok) logFail(`타임라인 조회 실패: HTTP ${timelineRes.status}`);
-    const timeline = await timelineRes.json();
-    logSuccess(`타임라인 확인: 현재단계=${timeline.currentPhase}, 완료=${timeline.doneCount}/${timeline.totalCount}`);
-    if (timeline.nextTask) {
-      logSuccess(`다음 할 일: ${timeline.nextTask.taskCode} (단계: ${timeline.nextTask.phase}, D-Day: ${timeline.nextTask.dDay})`);
-    }
-  } catch (err) {
-    logFail(`타임라인 조회 오류: ${err.message}`);
-  }
-
-  // 7. 시연용 시계 조작 (PUT /api/v1/demo/clock)
-  logStep("7. 시연용 서버 시계 조작 (PUT /api/v1/demo/clock)");
-  try {
-    const clockRes = await fetch(`${BASE_URL}/api/v1/demo/clock`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ now: "2026-11-20T10:00:00+09:00" }),
-    });
-    if (clockRes.ok) {
-      const clockData = await clockRes.json();
-      logSuccess(`서버 시계 변경 완료: ${clockData.now} (잔금일 당일 시연 가능)`);
-    } else {
-      console.log(`  ℹ demo 프로필이 활성화되지 않아 시계 API는 비활성 상태입니다 (HTTP ${clockRes.status})`);
-    }
-  } catch (err) {
-    console.log(`  ℹ demo 시계 API 호출 건너뜀: ${err.message}`);
-  }
-
-  // 8. 페르소나 2 (응우옌) 다문화 확인
-  logStep("8. 페르소나 2 (응우옌) 다문화 지원 로그인 (POST /api/v1/auth/dev-login)");
-  try {
-    const loginRes2 = await fetch(`${BASE_URL}/api/v1/auth/dev-login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nickname: "응우옌" }),
-    });
-    if (loginRes2.status !== 204 && loginRes2.status !== 200) logFail(`응우옌 로그인 실패: HTTP ${loginRes2.status}`);
-    const setCookies2 = loginRes2.headers.getSetCookie ? loginRes2.headers.getSetCookie() : [loginRes2.headers.get("set-cookie")];
-    const cookieHeader2 = setCookies2.filter(Boolean).map(c => c.split(";")[0]).join("; ");
-
-    const meRes2 = await fetch(`${BASE_URL}/api/v1/me`, {
-      headers: { Cookie: cookieHeader2 },
-    });
-    const user2 = await meRes2.json();
-    if (!user2.isForeigner) logFail(`응우옌의 isForeigner가 true가 아님`);
-    logSuccess(`외국인 유학생 세션 확인: ${user2.nickname} (isForeigner: ${user2.isForeigner}, 언어: ${user2.language})`);
-  } catch (err) {
-    logFail(`응우옌 로그인 요청 실패: ${err.message}`);
-  }
-
-  console.log("\n==================================================");
-  console.log(" [성공] 2026 챌린지 시연 시나리오 모든 API 검증 완료!");
-  console.log("==================================================\n");
-}
-
-run();
