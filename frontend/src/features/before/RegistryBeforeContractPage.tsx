@@ -16,6 +16,7 @@ import type { AddressItem, RegistryCheckResponse } from "@/types/api";
 import { AddressField, INPUT_CLASS } from "./AddressField";
 import { getBeforePosition } from "./beforeTimelineModel";
 import { RegistryResultView } from "./RegistryResultView";
+import { useBeforeTaskFinish } from "./useBeforeTaskFinish";
 
 const TIMELINE_PATH = "/timeline?phase=BEFORE";
 
@@ -51,7 +52,10 @@ export default function RegistryBeforeContractPage() {
   const isFileMissing = showErrors && !file;
   const isNameMissing = showErrors && !landlordName.trim();
   const position = getBeforePosition("REGISTRY_BEFORE_CONTRACT");
-  const toDefaulter = () => navigate("/tasks/DEFAULTER_LIST");
+  // 결과를 보고 다음으로 넘어가면 1번은 끝낸 것으로 센다. 다른 파일로 다시 보는 건 완료가 아니다.
+  const done = useBeforeTaskFinish("REGISTRY_BEFORE_CONTRACT", () =>
+    navigate("/tasks/DEFAULTER_LIST"),
+  );
   const backToForm = () => {
     setJobId(null);
     submit.reset();
@@ -98,7 +102,9 @@ export default function RegistryBeforeContractPage() {
         position={position}
         onBack={backToForm}
         onOtherFile={chooseOtherFile}
-        onNext={toDefaulter}
+        onNext={done.finish}
+        nextSaving={done.saving}
+        nextFailed={done.failed}
       />
     );
   }
@@ -170,12 +176,16 @@ function RegistryJob({
   onBack,
   onOtherFile,
   onNext,
+  nextSaving,
+  nextFailed,
 }: {
   jobId: string;
   position: Position;
   onBack: () => void;
   onOtherFile: () => void;
   onNext: () => void;
+  nextSaving: boolean;
+  nextFailed: boolean;
 }) {
   const { t } = useTranslation();
   const { data: job, isTimedOut, isError } = useJob<RegistryCheckResponse>(jobId);
@@ -201,9 +211,13 @@ function RegistryJob({
           <RegistryResultView result={result} />
         </div>
         <BottomCTA
-          primary={{ label: t("before.registry.toDefaulter"), onClick: onNext }}
+          primary={{
+            label: t("before.registry.toDefaulter"),
+            onClick: onNext,
+            loading: nextSaving,
+          }}
           secondary={{ label: t("before.registry.otherFile"), onClick: onOtherFile }}
-          note={t("before.registry.privacyNote")}
+          note={nextFailed ? t("taskSave.failed") : t("before.registry.privacyNote")}
         />
       </>
     );
