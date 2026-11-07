@@ -41,7 +41,9 @@
 | 프론트 | React 19 · TypeScript · Vite · Tailwind 4 · shadcn/ui (radix-nova) · oxlint · Prettier | `frontend/`. `@/` = `src/`. 백엔드 호출은 `src/lib/api.ts` |
 | 데이터 | PostgreSQL 16 · Redis 7 | `infra/docker-compose.yml` |
 | 인프라 | Docker Compose · nginx · GitHub Actions | 대회 제공 **NCP** 서버 1대 + Cloud DB. 배포 순서는 [`docs/배포_NCP.md`](docs/배포_NCP.md) |
-| AI | Claude API (카톡 일정 추출 · 특약 대조 · 쉬운 말) | 클라이언트·마스킹은 `backend/.../common/` |
+| AI | OpenAI GPT API (카톡 일정 추출 · 특약 대조 · 쉬운 말) | 클라이언트·마스킹은 `backend/.../common/` |
+
+AI 공급자는 OpenAI GPT API로 결정했다. 전환 구현은 PR #81의 `OpenAiLlmClient`이며, `OPENAI_API_KEY` · `OPENAI_MODEL`을 사용한다. 모델은 검증 후 환경변수로 지정하며 코드에 기본 모델을 두지 않는다. #81 머지 전 `main`에는 기존 Claude 구현과 `ANTHROPIC_*` 설정이 남아 있으므로, AI 연결 작업을 할 때는 해당 브랜치의 구현·설정을 확인한다.
 
 ## Spring Boot 4 함정 — 3.x 블로그 따라 하면 여기서 막힘
 
