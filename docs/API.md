@@ -1142,6 +1142,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-04 | v1.0.14 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 저장이 실패해도 확인은 진행, 주소를 바꾸면 다시 확인 안내, 등기부 화면 주소 저장 명시(8-7) |
 | 2026-11-05 | v1.0.17 | 등기부 저장(V5): 6장 `registry_check`에 `owner_name_hashes`(공동 소유) · `owner_name_match` · 요약/본문 불일치 2개 컬럼 추가, `registry_entry.sort_order`. 8-7 잔금 전 · 전입 다음 날 비로그인 `401`, 로그인 시 저장 후 `resultId`, `base`는 같은 집(고유번호 해시 `property_key_hash`)의 계약 전 결과만 · 없을 때 규칙, 접수번호 못 읽은 근저당은 확인 필요, `isStale`은 올린 날 기준, `isOwnerChanged` 판단 순서(접수번호 빈 목록 = 모름), 결과 조회 `404` · `no-store` |
 | 2026-11-06 | v1.0.18 | 8-7 `POST /registry-checks/owner-match` 세부: 비교 기준은 소유자 이름을 읽은 가장 최근 결과(목적 무관), 비로그인 `401`, `name` 검증(`REQUIRED` · `TOO_LONG` 100자), `NO_REGISTRY`면 `registryCheckId` · `issuedAt` null, `no-store` |
+| 2026-11-07 | v1.0.19 | 잔금 전 등기부 확인 `REGISTRY_BEFORE_BALANCE`를 계약 후 1번으로 추가(AFTER 6개·적용 대상 5개), 잔금일 기한·계약 중 잔금 줄 연결 명시. 등기부 할 일 3개 모두 결과 화면에서 사용자가 완료하며 자동 DONE 처리하지 않음. 새 제약 마이그레이션 번호는 구현 시 최신 main 다음으로 확정 |
 
 
 ## 수동 일정 편집 부록
