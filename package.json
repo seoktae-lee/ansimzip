@@ -11,6 +11,7 @@
     "db:reset": "docker compose -f infra/docker-compose.yml down -v && npm run db:up",
     "db:logs": "docker compose -f infra/docker-compose.yml logs -f --tail=20",
     "seed:demo": "node scripts/seed-demo.mjs",
+    "verify:demo": "node scripts/verify-demo-flow.mjs",
     "test": "node scripts/gradlew.js test",
     "lint": "npm run lint --prefix frontend && node scripts/gradlew.js spotlessCheck",
     "format": "npm run format --prefix frontend && node scripts/gradlew.js spotlessApply",

@@ -3,17 +3,17 @@
 
 BEGIN;
 
--- 1. 기존 시연 사용자 데이터 정리 (ID 1, 2)
-DELETE FROM users WHERE id IN (1, 2);
+-- 1. 기존 시연 사용자 데이터 정리 (닉네임 또는 ID 1, 2)
+DELETE FROM users WHERE nickname IN ('민준', '응우옌') OR id IN (1, 2);
 
--- 2. 시연 사용자 생성
+-- 2. 시연 사용자 생성 (devLogin이 kakao_id IS NULL인 사용자를 조회하므로 NULL로 설정)
 -- 민준 (자립준비청년, 20세, 한국인)
 INSERT INTO users (id, kakao_id, nickname, is_foreigner, language, notification_enabled, onboarded_at, created_at, updated_at)
-VALUES (1, 10001, '민준', false, 'ko', true, NOW(), NOW(), NOW());
+VALUES (1, NULL, '민준', false, 'ko', true, NOW(), NOW(), NOW());
 
 -- 응우옌 (외국인 유학생, 23세, 베트남)
 INSERT INTO users (id, kakao_id, nickname, is_foreigner, language, notification_enabled, onboarded_at, created_at, updated_at)
-VALUES (2, 10002, '응우옌', true, 'vi', true, NOW(), NOW(), NOW());
+VALUES (2, NULL, '응우옌', true, 'vi', true, NOW(), NOW(), NOW());
 
 -- ID 시퀀스 동기화
 SELECT setval('users_id_seq', (SELECT GREATEST(MAX(id), 2) FROM users));
@@ -31,7 +31,7 @@ INSERT INTO contract (
     'JEONSE',
     80000000,
     NULL,
-    '{"roadAddress": "서울특별시 은평구 구산동 12-34", "detailAddress": "벽산홈타운 502호", "bcode": "1138010500"}'::jsonb,
+    '{"roadAddress": "서울특별시 은평구 구산동 12-34", "jibunAddress": "서울특별시 은평구 구산동 12-34", "dong": null, "ho": "502호", "admCd": "1138010500"}'::jsonb,
     '2026-11-22',
     '2026-11-23',
     '14:00:00',
