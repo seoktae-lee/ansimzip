@@ -29,7 +29,11 @@ export function LandlordIdentityCheck(completion: Props) {
       onBack={() => navigate("/timeline?phase=DURING")}
       onProxy={() => navigate("/tasks/PROXY_CHECK")}
       onDone={
-        check.result?.ownerNameMatch === "MATCHED" && !check.pending ? completion.onDone : undefined
+        check.result?.ownerNameMatch === "MATCHED" && !check.pending && !check.blocked
+          ? () => {
+              if (check.canComplete()) completion.onDone();
+            }
+          : undefined
       }
     />
   );

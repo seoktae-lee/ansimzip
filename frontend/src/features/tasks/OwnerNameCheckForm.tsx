@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ActionButton } from "@/components/app/ActionButton";
 import { FieldError } from "@/components/app/FieldError";
+import { OwnerSessionNotice } from "./OwnerSessionNotice";
 import { formatOwnerIssuedAt } from "./identityModel";
 import { useOwnerNameCheck } from "./useOwnerNameCheck";
 
@@ -35,6 +36,7 @@ export function OwnerNameCheckForm({
   const noRegistry = result?.ownerNameMatch === "NO_REGISTRY";
   return (
     <div>
+      <OwnerSessionNotice check={check} />
       {showBasis && result && !noRegistry && (
         <aside className="bg-surface mb-4 rounded-lg p-4">
           <p className="text-label font-semibold">
@@ -62,7 +64,7 @@ export function OwnerNameCheckForm({
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          disabled={!check.loggedIn || saving || noRegistry}
+          disabled={!check.loggedIn || saving || noRegistry || check.blocked}
           aria-invalid={!!check.fieldError}
           aria-describedby={`${id}-help ${id}-error`}
           onChange={(event) => check.changeName(event.target.value)}
@@ -80,7 +82,7 @@ export function OwnerNameCheckForm({
           size="sub"
           className="mt-3"
           loading={check.pending}
-          disabled={saving || noRegistry}
+          disabled={saving || noRegistry || check.blocked}
           onClick={check.loggedIn ? undefined : check.openLogin}
         >
           {check.pending

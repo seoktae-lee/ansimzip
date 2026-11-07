@@ -50,7 +50,11 @@ function ProxyWorkspace(completion: Controls) {
       onVisitorChange={check.reset}
       identityHref="/tasks/LANDLORD_IDENTITY"
       onDone={
-        check.result?.ownerNameMatch === "MATCHED" && !check.pending ? completion.onDone : undefined
+        check.result?.ownerNameMatch === "MATCHED" && !check.pending && !check.blocked
+          ? () => {
+              if (check.canComplete()) completion.onDone();
+            }
+          : undefined
       }
       onNext={() => navigate("/tasks/AGENT_LICENSE")}
       onBack={() => navigate("/timeline?phase=DURING")}

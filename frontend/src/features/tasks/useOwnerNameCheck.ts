@@ -5,6 +5,7 @@ import { meQueryKey, useMe } from "@/lib/api/auth";
 import { postOwnerMatch } from "@/lib/api/registry";
 import { useLoginSheet } from "@/lib/loginSheet";
 import type { FieldErrorReason, MeResponse, OwnerMatchResponse } from "@/types/api";
+import { createOwnerReturnSession, type ReturnSessionState } from "./ownerReturnSession";
 import { checkOwnerName, ownerNameError, OwnerSessionChanged } from "./identityModel";
 
 /** 같은 대조 API를 써도 화면 사이에 이름·결과를 공유하지 않는다. */
@@ -19,28 +20,59 @@ export function useOwnerNameCheck(saving: boolean) {
   const [fieldError, setFieldError] = useState<FieldErrorReason>();
   const current = useRef<AbortController | null>(null);
   const mounted = useRef(false);
+  const owner = me.data?.id ?? null;
+  const [sessionState, setSessionState] = useState<ReturnSessionState>("ready");
+  const returned = useRef<ReturnType<typeof createOwnerReturnSession> | null>(null);
 
   useEffect(() => {
     mounted.current = true;
-    function onFocus() {
-      current.current?.abort();
-      current.current = null;
-      setResult(null);
-      setPending(false);
-      setFailed(false);
-    }
-    window.addEventListener("focus", onFocus);
+    const guard = createOwnerReturnSession({
+      owner,
+      load: loadSession,
+      cancelPending: () => {
+        current.current?.abort();
+        current.current = null;
+        setPending(false);
+        setFailed(false);
+      },
+      onState: setSessionState,
+      onChanged: (session) => {
+        setName("");
+        setResult(null);
+        setFieldError(undefined);
+        client.setQueryData(meQueryKey, session);
+        if (!session) login.open();
+      },
+    });
+    returned.current = guard;
+    setSessionState("ready");
+    const onReturn = () => {
+      void guard.refresh();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") onReturn();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) onReturn();
+    };
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       mounted.current = false;
+      guard.dispose();
+      returned.current = null;
       current.current?.abort();
       current.current = null;
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", onReturn);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onPageShow);
     };
-  }, []);
+  }, [owner, client, login]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (current.current || saving) return;
+    if (current.current || saving || !returned.current?.isReady()) return;
     const invalid = ownerNameError(name);
     setFieldError(invalid);
     if (invalid) return;
@@ -60,14 +92,7 @@ export function useOwnerNameCheck(saving: boolean) {
         name,
         owner,
         {
-          session: async (signal) => {
-            try {
-              return await api<MeResponse>("/me", { signal, silentAuth: true, cache: "no-store" });
-            } catch (error) {
-              if (isApiError(error, "AUTH_REQUIRED")) return null;
-              throw error;
-            }
-          },
+          session: loadSession,
           match: postOwnerMatch,
         },
         controller.signal,
@@ -116,9 +141,24 @@ export function useOwnerNameCheck(saving: boolean) {
     failed,
     fieldError,
     loggedIn: !!me.data,
+    sessionState,
+    blocked: sessionState !== "ready",
+    canComplete: () => returned.current?.isReady() === true,
+    recheckSession: () => {
+      void returned.current?.refresh();
+    },
     submit,
     changeName,
     reset: () => changeName(""),
     openLogin: () => login.open(),
   };
+}
+
+async function loadSession(signal: AbortSignal): Promise<MeResponse | null> {
+  try {
+    return await api<MeResponse>("/me", { signal, silentAuth: true, cache: "no-store" });
+  } catch (error) {
+    if (isApiError(error, "AUTH_REQUIRED")) return null;
+    throw error;
+  }
 }
