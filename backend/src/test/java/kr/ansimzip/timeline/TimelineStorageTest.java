@@ -144,6 +144,73 @@ class TimelineStorageTest {
     }
 
     @Test
+    void registryResultsStaySeparateByPurposeAndOwnerWithoutCompletingTasks() {
+        long a = user(), b = user();
+        long contract = registry(a, "BEFORE_CONTRACT");
+        registry(a, "BEFORE_BALANCE");
+        long balance = registry(a, "BEFORE_BALANCE");
+        long moveIn = registry(a, "AFTER_MOVE_IN");
+        registry(b, "BEFORE_BALANCE");
+        registry(b, "AFTER_MOVE_IN");
+
+        assertEquals(
+                contract,
+                task(timeline.read(a, "BEFORE", null).tasks(), TaskCode.REGISTRY_BEFORE_CONTRACT)
+                        .registryCheckId());
+        var after = timeline.read(a, "AFTER", null);
+        var balanceTask = task(after.tasks(), TaskCode.REGISTRY_BEFORE_BALANCE);
+        assertEquals(balance, balanceTask.registryCheckId());
+        assertEquals(
+                moveIn, task(after.tasks(), TaskCode.REGISTRY_AFTER_MOVE_IN).registryCheckId());
+        assertEquals(TaskStatus.TODO, balanceTask.status());
+        assertEquals(0, after.doneCount());
+        assertNull(
+                task(timeline.read(null, "AFTER", null).tasks(), TaskCode.REGISTRY_BEFORE_BALANCE)
+                        .registryCheckId());
+        assertEquals(
+                0,
+                jdbc.queryForObject(
+                        "select count(*) from task_status where user_id=?", Integer.class, a));
+    }
+
+    long registry(long userId, String purpose) {
+        return jdbc.queryForObject(
+                """
+                insert into registry_check(user_id, purpose, pending_application, has_trust,
+                    owner_name_hashes, owner_name_match, mortgage_count, max_claim_total,
+                    address_matched, mortgage_source_mismatch, restriction_source_mismatch, created_at)
+                values (?, ?, false, false, '{}', 'NOT_PROVIDED', 0, 0, true, false, false, now())
+                returning id
+                """,
+                Long.class,
+                userId,
+                purpose);
+    }
+
+    @Test
+    void balanceDateChangesKeepDoneStatusAndUseBalanceInsteadOfMoveIn() {
+        long id = user();
+        var first =
+                schedules.put(
+                        id,
+                        new ManualScheduleRequest(
+                                0L, "2026-11-01", null, "2026-11-20", null, null, List.of()));
+        statuses.put(
+                id, TaskCode.REGISTRY_BEFORE_BALANCE, new TaskStatusRequest(TaskStatus.DONE, null));
+        jdbc.update("update contract set move_in_date='2026-12-01' where user_id=?", id);
+        schedules.put(
+                id,
+                new ManualScheduleRequest(
+                        first.revision(), "2026-11-01", null, "2026-11-25", null, null, List.of()));
+        var value =
+                task(timeline.read(id, "AFTER", null).tasks(), TaskCode.REGISTRY_BEFORE_BALANCE);
+        assertEquals("2026-11-25", value.dueDate());
+        assertEquals(24L, value.dDay());
+        assertEquals(TaskStatus.DONE, value.status());
+        assertNull(value.effectiveAt());
+    }
+
+    @Test
     void revertedReportKeepsDateButIsNotCounted() {
         long id = user();
         schedules.put(

@@ -46,6 +46,7 @@ class TimelineDatesTest {
                         events,
                         statuses,
                         users,
+                        mock(RegistryTaskRepository.class),
                         JsonMapper.builder().build(),
                         Clock.fixed(Instant.parse("2026-10-31T14:59:59Z"), ZoneOffset.UTC));
         var after =
@@ -54,6 +55,7 @@ class TimelineDatesTest {
                         events,
                         statuses,
                         users,
+                        mock(RegistryTaskRepository.class),
                         JsonMapper.builder().build(),
                         Clock.fixed(Instant.parse("2026-10-31T15:00:00Z"), ZoneOffset.UTC));
         assertEquals("2026-10-31", before.during(null).today());
@@ -78,6 +80,7 @@ class TimelineDatesTest {
                 events,
                 statuses,
                 users,
+                mock(RegistryTaskRepository.class),
                 JsonMapper.builder().build(),
                 Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
     }
