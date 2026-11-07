@@ -225,6 +225,18 @@ class TaskStatusStorageTest {
     }
 
     @Test
+    void registryBeforeBalanceStoresDoneAndTodo() {
+        long id = user();
+        var done = put(id, TaskCode.REGISTRY_BEFORE_BALANCE, TaskStatus.DONE, null);
+        assertEquals(TaskCode.REGISTRY_BEFORE_BALANCE, done.taskCode());
+        assertEquals(TaskStatus.DONE, done.status());
+
+        var todo = put(id, TaskCode.REGISTRY_BEFORE_BALANCE, TaskStatus.TODO, null);
+        assertEquals(TaskCode.REGISTRY_BEFORE_BALANCE, todo.taskCode());
+        assertEquals(TaskStatus.TODO, todo.status());
+    }
+
+    @Test
     void statusFailureRollsBackReportDateAndRevision() {
         long id = user();
         schedules.put(id, snapshot(0));

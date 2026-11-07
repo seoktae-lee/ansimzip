@@ -535,6 +535,7 @@ const ko = {
     AGENT_LICENSE: { title: "중개사 등록·영업 확인" },
     CONTRACT_LEDGER_MATCH: { title: "계약서·건축물대장 대조" },
     STANDARD_CLAUSE: { title: "표준 특약 대조" },
+    REGISTRY_BEFORE_BALANCE: { title: "잔금 보내기 전 등기부 확인" },
     MOVE_IN_REPORT: { title: "잔금 송금 후 전입신고" },
     LEASE_REPORT: { title: "주택 임대차 신고" },
     REGISTRY_AFTER_MOVE_IN: { title: "전입 다음 날 등기부 확인" },

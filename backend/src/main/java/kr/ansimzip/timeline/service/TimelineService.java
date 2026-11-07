@@ -37,6 +37,7 @@ public class TimelineService {
                     TaskCode.STANDARD_CLAUSE);
     public static final List<TaskCode> AFTER =
             List.of(
+                    TaskCode.REGISTRY_BEFORE_BALANCE,
                     TaskCode.MOVE_IN_REPORT,
                     TaskCode.LEASE_REPORT,
                     TaskCode.REGISTRY_AFTER_MOVE_IN,
