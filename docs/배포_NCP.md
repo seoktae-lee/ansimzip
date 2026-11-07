@@ -138,7 +138,7 @@ crontab -e   # 한 줄 추가: 17 4 * * * /opt/ansimzip/renew-cert.sh >> /opt/an
 ## 8. 그 뒤 (자동)
 
 - main 에 `backend/` · `frontend/` 가 바뀐 PR 이 머지되면 → `docker-build` → `deploy` 가 그 커밋 이미지로 바꾼다
-- `infra/ncp/` 만 바꿨거나 다시 올리고 싶으면 Actions → **deploy → Run workflow** (가장 최근 `latest` 이미지)
+- `infra/ncp/` 만 바꿨거나 다시 올리고 싶으면 Actions → **deploy → Run workflow** (가장 최근 `latest` 이미지). 배포 마지막에 `nginx -t` 로 설정을 검사하고 `nginx -s reload` 로 다시 읽으므로 `nginx-https.conf` 만 바꿔도 적용된다. 검사가 실패하면 이전 설정 그대로 두고 잡이 실패한다
 - 되돌리기: 서버 `.env` 의 `IMAGE_TAG` 를 이전 커밋 앞 7자리로 바꾸고 `docker compose up -d --wait`
 
 ## 9. 막혔을 때
@@ -150,4 +150,6 @@ crontab -e   # 한 줄 추가: 17 4 * * * /opt/ansimzip/renew-cert.sh >> /opt/an
 | `docker compose pull` 이 `denied` | 5장 ghcr.io 로그인 안 함 / 토큰 권한 부족 |
 | backend 가 `unhealthy` | `docker compose logs backend`. DB 연결이면 DB ACG(1장 7번)와 `DB_URL` 의 Private 도메인 확인 |
 | 로그인하면 바로 풀림 | HTTPS 가 아닌 주소로 들어옴 (prod 쿠키는 Secure). `https://ansimzip.kr` 로만 쓰기 |
+| deploy 잡이 `nginx: [emerg] ...` 로 실패 | 바꾼 `nginx-https.conf` 에 오류. 서버는 이전 설정으로 계속 동작 중이니 고쳐서 다시 배포 |
+| 서버에서 `nginx-https.conf` 를 편집기로 고쳤는데 reload 해도 그대로 | 편집기가 새 파일로 바꿔 쓰면 컨테이너는 옛 파일을 계속 본다(파일 하나 마운트). `docker compose up -d --force-recreate frontend`. 설정은 저장소에서 고쳐 배포하는 것이 원칙 |
 | deploy 잡이 `Host key verification failed` | `DEPLOY_KNOWN_HOSTS` 가 비었거나 서버를 새로 만듦 → 다시 `ssh-keyscan` |
