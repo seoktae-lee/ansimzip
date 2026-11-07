@@ -3,30 +3,36 @@ import { Dialog } from "radix-ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
-import { ChevronLeft } from "lucide-react";
-import { devLogin, kakaoLoginUrl } from "@/lib/api/auth";
+import { LoaderCircle } from "lucide-react";
+import { devLogin, kakaoLoginUrl, googleLoginUrl } from "@/lib/api/auth";
 import { ActionButton } from "@/components/app/ActionButton";
 import { LogoIcon } from "@/components/app/Logo";
-import { EmailLinkPanel } from "./EmailLinkPanel";
-import type { EmailLinkSender } from "./emailModel";
-export type LoginNotice = "failed" | "cancelled" | "devFailed";
+import { isEmbeddedBrowser, loginReturnPath } from "./loginModel";
+import "./google-button.css";
+export type LoginNotice = "failed" | "googleFailed" | "cancelled" | "googleCancelled" | "devFailed";
 export type KakaoAction = () => Promise<"cancelled" | void>;
 export function LoginSheetBody({
   onClose,
-  emailSender,
+  googleAction,
+  embedded,
   kakaoAction,
   notice: initialNotice,
 }: {
   onClose: () => void;
-  emailSender?: EmailLinkSender;
+  googleAction?: KakaoAction;
+  embedded?: boolean;
   kakaoAction?: KakaoAction;
   notice?: LoginNotice;
 }) {
   const { t } = useTranslation();
   const location = useLocation();
   const client = useQueryClient();
-  const [mode, setMode] = useState<"choices" | "email">("choices");
-  const [pending, setPending] = useState<"kakao" | "dev" | null>(null);
+  const [copyState, setCopyState] = useState<"copied" | "manual" | null>(null);
+  const copyInput = useRef<HTMLInputElement>(null);
+  const inApp = embedded ?? isEmbeddedBrowser(navigator.userAgent);
+  const returnPath = loginReturnPath(location);
+  const appUrl = window.location.origin + returnPath;
+  const [pending, setPending] = useState<"kakao" | "google" | "dev" | null>(null);
   const [notice, setNotice] = useState(initialNotice);
   const busy = useRef(false);
   const active = useRef(false);
@@ -42,25 +48,40 @@ export function LoginSheetBody({
       window.removeEventListener("pageshow", reset);
     };
   }, []);
-  async function kakao() {
-    if (busy.current) return;
-    busy.current = true;
-    setPending("kakao");
-    setNotice(undefined);
-    let navigating = !kakaoAction;
+  useEffect(() => {
+    if (copyState === "manual") {
+      copyInput.current?.focus();
+      copyInput.current?.select();
+    }
+  }, [copyState]);
+  async function copyAddress() {
     try {
-      if (kakaoAction) {
-        const result = await kakaoAction();
-        if (active.current && result === "cancelled") setNotice("cancelled");
+      await navigator.clipboard.writeText(appUrl);
+      if (active.current) setCopyState("copied");
+    } catch {
+      if (active.current) setCopyState("manual");
+    }
+  }
+  async function oauth(provider: "kakao" | "google") {
+    if (busy.current || (provider === "google" && inApp)) return;
+    const action = provider === "kakao" ? kakaoAction : googleAction;
+    busy.current = true;
+    setPending(provider);
+    setNotice(undefined);
+    let navigating = !action;
+    try {
+      if (action) {
+        const result = await action();
+        if (active.current && result === "cancelled")
+          setNotice(provider === "kakao" ? "cancelled" : "googleCancelled");
       } else {
-        const query = new URLSearchParams(location.search);
-        query.delete("loginError");
-        const redirect = location.pathname + (query.size ? `?${query}` : "");
-        window.location.assign(kakaoLoginUrl(redirect));
+        window.location.assign(
+          provider === "kakao" ? kakaoLoginUrl(returnPath) : googleLoginUrl(returnPath),
+        );
       }
     } catch {
       navigating = false;
-      if (active.current) setNotice("failed");
+      if (active.current) setNotice(provider === "kakao" ? "failed" : "googleFailed");
     } finally {
       if (!navigating) {
         busy.current = false;
@@ -87,26 +108,12 @@ export function LoginSheetBody({
   return (
     <>
       <div className="flex flex-col items-start gap-4">
-        {mode === "email" ? (
-          <button
-            type="button"
-            onClick={() => {
-              setMode("choices");
-              setNotice(undefined);
-            }}
-            className="text-label focus-visible:ring-lime flex min-h-11 items-center gap-2 rounded-sm px-2 focus-visible:ring-2"
-          >
-            <ChevronLeft className="size-5" aria-hidden />
-            {t("emailLogin.other")}
-          </button>
-        ) : (
-          <LogoIcon size={52} />
-        )}
+        <LogoIcon size={52} />
         <Dialog.Title className="font-display text-title text-fg">
-          {t(mode === "email" ? "emailLogin.title" : "auth.sheetTitle")}
+          {t("auth.sheetTitle")}
         </Dialog.Title>
         <Dialog.Description className="text-body text-fg-muted">
-          {t(mode === "email" ? "emailLogin.intro" : "auth.sheetDesc")}
+          {t("auth.sheetDesc")}
         </Dialog.Description>
       </div>
       {notice && (
@@ -114,47 +121,77 @@ export function LoginSheetBody({
           {t(`loginNotice.${notice}`)}
         </p>
       )}
-      {mode === "email" ? (
-        <EmailLinkPanel sender={emailSender} />
-      ) : (
-        <div className="flex flex-col gap-3">
-          <ActionButton
-            variant="kakao"
-            loading={pending === "kakao"}
-            disabled={pending !== null}
-            onClick={() => void kakao()}
-          >
-            {t("auth.kakao")}
-          </ActionButton>
-          <ActionButton
-            variant="secondary"
-            className="border-fg-muted border"
-            disabled={pending !== null}
-            onClick={() => setMode("email")}
-          >
-            {t("emailLogin.title")}
-          </ActionButton>
-          {import.meta.env.DEV && (
+      <div className="flex flex-col gap-3">
+        <ActionButton
+          variant="kakao"
+          loading={pending === "kakao"}
+          disabled={pending !== null}
+          onClick={() => void oauth("kakao")}
+        >
+          {t("auth.kakao")}
+        </ActionButton>
+        {inApp ? (
+          <div className="bg-surface-2 space-y-3 rounded-lg p-4">
+            <p className="text-body">{t("auth.externalBrowser")}</p>
             <ActionButton
-              variant="outline"
+              variant="secondary"
               size="sub"
-              loading={pending === "dev"}
               disabled={pending !== null}
-              onClick={() => void dev()}
+              onClick={() => void copyAddress()}
             >
-              {t("auth.devLogin")}
+              {t("auth.copyAddress")}
             </ActionButton>
-          )}
-        </div>
-      )}
+            {copyState && (
+              <p role="status" className="text-label text-fg-muted">
+                {t(copyState === "copied" ? "auth.addressCopied" : "auth.copyManually")}
+              </p>
+            )}
+            {copyState === "manual" && (
+              <input
+                ref={copyInput}
+                aria-label={t("auth.appAddress")}
+                readOnly
+                value={appUrl}
+                onFocus={(event) => event.currentTarget.select()}
+                className="text-label bg-surface min-h-11 w-full rounded-sm px-3"
+              />
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="google-login-button focus-visible:ring-lime inline-flex h-14 w-full items-center justify-center gap-3 rounded-full px-3 outline-none focus-visible:ring-2 disabled:opacity-40"
+            disabled={pending !== null}
+            aria-busy={pending === "google" || undefined}
+            onClick={() => void oauth("google")}
+          >
+            {pending === "google" ? (
+              <LoaderCircle className="size-5 animate-spin" aria-hidden />
+            ) : (
+              <img src="/brand/google-g.png" width="20" height="20" alt="" />
+            )}
+            {t("auth.google")}
+          </button>
+        )}
+        <p className="text-label text-fg-muted">{t("auth.googlePrivacy")}</p>
+        {import.meta.env.DEV && (
+          <ActionButton
+            variant="outline"
+            size="sub"
+            loading={pending === "dev"}
+            disabled={pending !== null}
+            onClick={() => void dev()}
+          >
+            {t("auth.devLogin")}
+          </ActionButton>
+        )}
+      </div>
       <Dialog.Close asChild>
         <ActionButton variant="secondary" size="sub">
           {t("auth.later")}
         </ActionButton>
       </Dialog.Close>
-      <p className="text-caption text-fg-dim">
-        {t(mode === "email" ? "emailLogin.spam" : "auth.note")}
-      </p>
+      <p className="text-caption text-fg-dim">{t("auth.note")}</p>
     </>
   );
 }

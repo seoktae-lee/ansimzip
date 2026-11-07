@@ -25,6 +25,9 @@ public class User {
     /** 카카오 회원번호. dev-login 사용자는 null */
     private Long kakaoId;
 
+    @Column(length = 255)
+    private String googleSub;
+
     @Column(nullable = false, length = 20)
     private String nickname;
 

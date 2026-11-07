@@ -32,9 +32,18 @@ public class AuthService {
     @Transactional
     public User devLogin(String nickname) {
         return userRepository
-                .findFirstByKakaoIdIsNullAndNicknameOrderByIdAsc(nickname)
+                .findFirstByKakaoIdIsNullAndGoogleSubIsNullAndNicknameOrderByIdAsc(nickname)
                 .orElseGet(
                         () -> userRepository.save(User.dev(nickname, OffsetDateTime.now(clock))));
+    }
+
+    /** 이메일·이름이나 다른 로그인 수단으로 기존 계정을 자동 연결하지 않는다. */
+    @Transactional
+    public User googleLogin(String sub) {
+        if (sub == null || sub.isBlank() || sub.length() > 255)
+            throw new IllegalArgumentException("Invalid Google identity");
+        userRepository.createGoogleIfAbsent(sub, OffsetDateTime.now(clock));
+        return userRepository.findByGoogleSub(sub).orElseThrow();
     }
 
     /** 세션은 있는데 사용자가 지워졌으면(탈퇴 직후 다른 탭 등) 로그인 안 한 것으로 본다 */
