@@ -235,7 +235,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | DURING | 1 | `LANDLORD_IDENTITY` | 집주인 본인 확인 | 석태 | `POST /registry-checks/owner-match` |
 | DURING | 2 | `PROXY_CHECK` | 대리인 위임 확인 | 석태 | `POST /registry-checks/owner-match` (입력한 예금주 이름 대조) |
 | DURING | 3 | `AGENT_LICENSE` | 중개사 등록·영업 확인 | 석태 | `POST /business-status` |
-| DURING | 4 | `CONTRACT_LEDGER_MATCH` | 계약서·건축물대장 대조 | 석태 | `GET /building-ledgers` |
+| DURING | 4 | `CONTRACT_LEDGER_MATCH` | 계약서·건축물대장 대조 | 석태 | `GET /building-ledgers` + `POST /registry-checks/owner-match` |
 | DURING | 5 | `STANDARD_CLAUSE` | 표준 특약 대조 | 석태 | `POST /clause-checks` |
 | AFTER | 1 | `MOVE_IN_REPORT` | 잔금 송금 후 전입신고 | 동규 | 없음(링크) |
 | AFTER | 2 | `LEASE_REPORT` | 주택 임대차 신고(확정일자 자동) | 동규 | 없음(링크) |
@@ -834,7 +834,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 #### `GET /registry-checks?purpose=BEFORE_CONTRACT` → `200`
 그 목적의 결과 목록(최신순, 위 본문과 같은 모양 배열). 로그인 필요, `Cache-Control: no-store, private`.
 
-#### `POST /registry-checks/owner-match` → `200` (계약 중 1번: 신분증 이름 · 2번: 입력한 예금주 이름 대조)
+#### `POST /registry-checks/owner-match` → `200` (계약 중 1·2·4번 이름 대조)
 ```json
 { "name": "홍길동" }
 ```
@@ -844,6 +844,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - "최근 등기부" = 내가 저장한 결과 중 **소유자 이름을 읽은** 가장 최근 것(목적은 가리지 않음). 이름을 못 읽은 결과는 비교할 수 없어 건너뛰고, 그런 결과만 있으면 `NO_REGISTRY`. 비로그인은 저장한 결과가 없어 `401`.
 - `registryCheckId` · `issuedAt`은 어느 등기부와 비교했는지 화면이 보여 주라고 준다(열람 일시를 못 읽었으면 `issuedAt: null`). `NO_REGISTRY`면 둘 다 `null`.
 - `name` 누락 · 공백만 → `400` `REQUIRED`, 100자 초과 → `400` `TOO_LONG`. 이름은 해시로만 비교하고 저장 · 로그에 남기지 않는다. 응답은 `Cache-Control: no-store`.
+- 계약 중 4번은 사용자가 계약서에서 읽어 입력한 임대인 이름을 이 API로 등기부와 대조한다. 건축물대장 API는 소유자 이름을 제공하지 않는다. 동·호·용도·전유면적은 건축물대장과, 이름은 등기부와 비교한다고 화면에 구분한다. 비교 기준 ID·열람 일시와 다른 집일 수 있다는 안내를 표시하며, 사용자가 해당 등기부가 입력한 주소·동·호와 같은 집인지 원본으로 직접 확인해야 한다.
+- 4번 입력 이름·결과는 화면 메모리에서만 유지한다. 입력·주소/동/호 변경·이탈·계정 변경·탭 복귀 시 이전 대조 결과를 폐기한다. 조회/자동 재시도로 이름을 전송하지 않는다. 전체 항목 일치 및 같은 집 원본 확인·날짜 직접 확인 뒤 사용자가 완료를 누른 때만 기존 `PUT /tasks/CONTRACT_LEDGER_MATCH/status`로 DONE을 저장한다. 대조 성공만으로 저장하지 않는다.
 - 여러 집을 조회했으면 가장 최근에 올린 집과 비교한다. 계약한 집과 다를 수 있어서 화면은 위 열람 일시를 같이 보여 준다.
 - 계약 중 2번은 은행 앱 이체 화면에서 사용자가 직접 확인해 입력한 예금주 이름을 같은 `name` 필드로 대조한다. 소유자 실명을 브라우저에 내려 비교하지 않는다. 실제 은행 계좌 조회·계좌 소유 검증·대리인의 위임 권한 판정은 하지 않는다. 직접 방문/대리인 분기를 바꾸면 이름·결과와 진행 중 요청을 폐기한다. 일치해도 자동 완료하지 않고, 위임장·인감·통화 등 필요한 직접 확인을 마친 사용자가 `PROXY_CHECK` 상태를 따로 저장한다. 1번의 상태는 바꾸지 않는다.
 
@@ -1146,3 +1148,5 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 네 날짜·시각·추가 일정의 원자적 저장과 revision 충돌 처리는 [수동일정_API.md](수동일정_API.md)를 따른다. 기존 8-3/8-4의 부분 PATCH 및 전체 타임라인과 구분한다. 신규 오류 `SCHEDULE_CHANGED`는 HTTP409다.
 
+
+| 2026-11-07 | v1.0.21 | 계약 중 4번 계약서 임대인 이름의 기존 owner-match API 재사용·비교 출처·같은 집 원본 확인·명시적 완료 조건 보정(요청/응답/DB 변경 없음) |
