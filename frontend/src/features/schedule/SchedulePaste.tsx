@@ -5,7 +5,14 @@ import { BottomCTA } from "@/components/app/BottomCTA";
 import { ActionButton } from "@/components/app/ActionButton";
 import { maskChatForReview } from "./chatMask";
 import { MaskedChatReview } from "./MaskedChatReview";
-import { chatInputIssue, MAX_CHAT_LENGTH } from "./pasteModel";
+import {
+  chatInputIssue,
+  MAX_CHAT_LENGTH,
+  planChatPaste,
+  type ChatPasteMode,
+  type ChatPasteIssue,
+} from "./pasteModel";
+import { ChatPasteChoiceSheet } from "./ChatPasteChoiceSheet";
 import type { ScheduleAccess } from "./ManualSchedule";
 
 type Props = {
@@ -23,33 +30,64 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
   const mounted = useRef(false);
   const busy = useRef(false);
   const [text, setText] = useState("");
+  const latestText = useRef("");
+  const currentAccess = useRef(access);
+  currentAccess.current = access;
+  const [pendingPaste, setPendingPaste] = useState<string | null>(null);
+  const [pasteNotice, setPasteNotice] = useState<ChatPasteIssue>(null);
   const [pasting, setPasting] = useState(false);
   const [review, setReview] = useState<ReturnType<typeof maskChatForReview> | null>(null);
   const epoch = useRef(0);
   const [clipboardError, setClipboardError] = useState(false);
 
-  const canEdit = access === "member" && !pasting;
+  // 권한 상태가 바뀐 렌더에서 후보를 폐기해, 다음 프레임에 이전 후보가 나타나지 않게 한다.
+  if (access !== "member" && (pendingPaste !== null || pasting || pasteNotice !== null)) {
+    epoch.current++;
+    busy.current = false;
+    setPasting(false);
+    setPendingPaste(null);
+    setPasteNotice(null);
+  }
+
+  const canEdit = access === "member" && !pasting && pendingPaste === null;
   const issue = chatInputIssue(text);
   useEffect(() => {
     mounted.current = true;
     // 외부 페이지에서 뒤로 돌아와도 브라우저 캐시에 원문을 남기지 않는다.
     const clearOnLeave = () => {
       epoch.current++;
-      setText("");
+      updateText("");
       setReview(null);
+      setPendingPaste(null);
+      setPasteNotice(null);
+      setPasting(false);
+      busy.current = false;
 
       if (input.current) input.current.value = "";
     };
     window.addEventListener("pagehide", clearOnLeave);
+    const invalidateRequest = () => {
+      epoch.current++;
+    };
     return () => {
       mounted.current = false;
+      invalidateRequest();
       window.removeEventListener("pagehide", clearOnLeave);
     };
   }, []);
 
+  function updateText(value: string) {
+    latestText.current = value;
+    setText(value);
+  }
+  function focusInput() {
+    if (mounted.current && currentAccess.current === "member") input.current?.focus();
+  }
+
   function change(value: string) {
     if (!canEdit) return;
-    setText(value);
+    updateText(value);
+    setPasteNotice(null);
 
     setClipboardError(false);
   }
@@ -63,27 +101,43 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
     const requestEpoch = epoch.current;
     setPasting(true);
     setClipboardError(false);
+    setPasteNotice(null);
+    let choosing = false;
     try {
       if (!navigator.clipboard?.readText) throw new Error("Clipboard unavailable");
       const next = await navigator.clipboard.readText();
-      if (mounted.current && requestEpoch === epoch.current) {
-        setText(next);
+      if (mounted.current && requestEpoch === epoch.current && currentAccess.current === "member") {
+        const candidate = planChatPaste(latestText.current, next, "replace");
+        if (candidate.issue) setPasteNotice(candidate.issue);
+        else if (latestText.current.length > 0) {
+          choosing = true;
+          setPendingPaste(next);
+        } else updateText(candidate.text);
       }
     } catch {
       // LAN HTTP·권한 거절·지원하지 않는 브라우저는 기본 붙여넣기로 계속 입력한다.
-      if (mounted.current) setClipboardError(true);
+      if (mounted.current && requestEpoch === epoch.current && currentAccess.current === "member")
+        setClipboardError(true);
     } finally {
-      busy.current = false;
-      if (mounted.current) {
+      if (mounted.current && requestEpoch === epoch.current) {
+        busy.current = false;
         setPasting(false);
-        requestAnimationFrame(() => input.current?.focus());
+        if (!choosing) requestAnimationFrame(focusInput);
       }
     }
+  }
+  function choosePaste(mode: ChatPasteMode) {
+    if (pendingPaste === null || currentAccess.current !== "member") return;
+    const candidate = planChatPaste(latestText.current, pendingPaste, mode);
+    if (candidate.issue) return;
+    updateText(candidate.text);
+    setPendingPaste(null);
+    setPasteNotice(null);
   }
   function check() {
     if (!canEdit || issue) return;
     setReview(maskChatForReview(text));
-    setText("");
+    updateText("");
   }
   if (review)
     return (
@@ -122,7 +176,9 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
             autoComplete="off"
             spellCheck={false}
             readOnly={access === "guest"}
-            disabled={access === "loading" || access === "error" || pasting}
+            disabled={
+              access === "loading" || access === "error" || pasting || pendingPaste !== null
+            }
             onChange={(event) => change(event.target.value)}
             onFocus={access === "guest" ? onLogin : undefined}
             onPointerDown={
@@ -155,7 +211,9 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
             <button
               type="button"
               onClick={() => void paste()}
-              disabled={access === "loading" || access === "error" || pasting}
+              disabled={
+                access === "loading" || access === "error" || pasting || pendingPaste !== null
+              }
               className="bg-surface-2 text-label focus-visible:ring-lime inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold focus-visible:ring-2 disabled:opacity-40"
             >
               <ClipboardPaste className="size-4" aria-hidden />
@@ -171,6 +229,15 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
         {clipboardError && (
           <p role="status" className="text-label mt-3">
             {t("schedulePaste.clipboardHelp")}
+          </p>
+        )}
+        {pasteNotice && (
+          <p role="status" className="text-label mt-3">
+            {t(
+              pasteNotice === "empty"
+                ? "schedulePaste.emptyClipboard"
+                : "schedulePaste.clipboardTooLong",
+            )}
           </p>
         )}
         <aside id={`${id}-privacy`} className="bg-surface-2 mt-4 space-y-2 rounded-lg p-4">
@@ -195,6 +262,15 @@ export function SchedulePaste({ access, onLogin, onRetry, onPreviewCheck }: Prop
               : t("schedulePaste.pendingNote")
         }
       />
+      {pendingPaste !== null && access === "member" && (
+        <ChatPasteChoiceSheet
+          current={text}
+          incoming={pendingPaste}
+          onChoose={choosePaste}
+          onCancel={() => setPendingPaste(null)}
+          onCloseFocus={focusInput}
+        />
+      )}
     </>
   );
 }
