@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
     getBeforePosition,
     getBeforeTimeline,
+    resolveTaskOwner,
     statusesFromServer,
     withStoredStatus,
 } from "../src/features/before/beforeTimelineModel.ts";
@@ -122,4 +123,38 @@ test("비로그인 완료는 다른 할 일 값을 지우지 않고 더한다", 
     assert.deepEqual(withStoredStatus(null, "DEPOSIT_RATIO", "DONE", now), {
         DEPOSIT_RATIO: { status: "DONE", updatedAt: "2026-11-06T12:00:00.000Z" },
     });
+});
+
+test("완료 저장 계정: 비로그인이 확정됐으면 /me 를 다시 묻지 않고 브라우저(null)", async () => {
+    let calls = 0;
+    const owner = await resolveTaskOwner(null, async () => {
+        calls += 1;
+        return { id: 7 };
+    });
+    assert.equal(owner, null);
+    assert.equal(calls, 0);
+});
+
+test("완료 저장 계정: 로그인이 확정됐으면 그 계정", async () => {
+    const owner = await resolveTaskOwner({ id: 7 }, async () => null);
+    assert.equal(owner, 7);
+});
+
+test("완료 저장 계정: /me 조회 중·실패(undefined)면 확인을 기다려 로그인 계정으로 저장한다", async () => {
+    let calls = 0;
+    const owner = await resolveTaskOwner(undefined, async () => {
+        calls += 1;
+        return { id: 7 };
+    });
+    assert.equal(owner, 7);
+    assert.equal(calls, 1);
+});
+
+test("완료 저장 계정: /me 를 끝내 확인하지 못하면 브라우저에 저장하지 않고 실패로 던진다", async () => {
+    await assert.rejects(
+        resolveTaskOwner(undefined, async () => {
+            throw new Error("network");
+        }),
+        /network/,
+    );
 });

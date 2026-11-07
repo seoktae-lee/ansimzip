@@ -70,3 +70,16 @@ export function withStoredStatus<T extends object>(
 function readStatus(status: unknown): TaskStatus {
   return status === "DONE" || status === "SKIPPED" ? status : "TODO";
 }
+
+/**
+ * 완료를 누를 때 저장할 계정. null 이면 비로그인이 확정된 것이라 브라우저에 남긴다.
+ * cached 가 undefined 면 /me 를 아직 모르는 것(조회 중·조회 실패)이라 비로그인으로 넘겨짚지 않고 load 로 확인한다.
+ * load 가 실패하면 그대로 던져서 화면이 "다시 시도"를 보여 주게 한다.
+ */
+export async function resolveTaskOwner(
+  cached: { id: number } | null | undefined,
+  load: () => Promise<{ id: number } | null>,
+): Promise<number | null> {
+  const me = cached === undefined ? await load() : cached;
+  return me === null ? null : me.id;
+}
