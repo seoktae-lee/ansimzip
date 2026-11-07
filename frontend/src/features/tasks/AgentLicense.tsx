@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { TaskCompletionNotice } from "./TaskCompletionNotice";
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -14,6 +15,8 @@ import { formatBusinessCheckedAt, normalizeBusinessNumber } from "./agentModel";
 
 export type BusinessLookup = (body: BusinessStatusRequest) => Promise<BusinessStatusResponse>;
 type Props = {
+  saveFeedback?: ReactNode;
+  saving?: boolean;
   lookup?: BusinessLookup;
   initialResult?: BusinessStatusResponse;
   initialNumber?: string;
@@ -25,6 +28,8 @@ type Props = {
 };
 
 export function AgentLicense({
+  saveFeedback,
+  saving = false,
   lookup,
   initialResult,
   initialNumber,
@@ -71,7 +76,7 @@ export function AgentLicense({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("agent.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("agent.intro")}</p>
-        {!onDone && <TaskCompletionNotice />}
+        {saveFeedback ?? (!onDone && <TaskCompletionNotice />)}
         <ol className="mt-6 space-y-6">
           <TaskDetailStep number={1} title={t("agent.businessTitle")} mode={t("identity.inApp")}>
             <form onSubmit={submit} noValidate aria-busy={mutation.isPending}>
@@ -168,7 +173,12 @@ export function AgentLicense({
       </div>
       <BottomCTA
         primary={{
-          label: needsNext ? t("taskDetail.nextLedger") : t("taskStatus.DONE"),
+          loading: saving,
+          label: saving
+            ? t("taskSave.saving")
+            : needsNext
+              ? t("taskDetail.nextLedger")
+              : t("taskStatus.DONE"),
           onClick: needsNext ? onNext : onDone,
           disabled: mutation.isPending || (!needsNext && (result?.status !== "ACTIVE" || !onDone)),
         }}

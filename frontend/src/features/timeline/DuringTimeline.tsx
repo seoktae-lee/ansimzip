@@ -45,7 +45,12 @@ export function DuringTimeline({
 
   return (
     <section aria-label={t("timeline.duringTitle")} className="flex flex-col gap-4">
-      <h1 className="sr-only">{t("timeline.duringTitle")}</h1>
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="font-display text-title text-fg">{t("timeline.duringHeading")}</h1>
+        <p className="text-label text-fg-muted shrink-0">
+          {progress.doneCount} / {progress.totalCount}
+        </p>
+      </div>
       {(data.contract.date || progress.doneCount > 0) && (
         <div
           className={cn(
@@ -69,10 +74,7 @@ export function DuringTimeline({
             <p className="text-label font-semibold">
               {progress.isComplete
                 ? t("timeline.complete", { count: progress.totalCount })
-                : t("timeline.progress", {
-                    done: String(progress.doneCount),
-                    total: String(progress.totalCount),
-                  })}
+                : t("timeline.contractDay")}
             </p>
             <p className="text-caption text-fg-muted mt-1">
               {progress.isComplete

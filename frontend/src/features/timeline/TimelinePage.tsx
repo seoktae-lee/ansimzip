@@ -1,18 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import { useMe } from "@/lib/api/auth";
-import { getManualSchedule, manualScheduleKey } from "@/lib/api/manualSchedule";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getMe, meQueryKey, useMe } from "@/lib/api/auth";
+import { getDuringTimeline, timelineKey } from "@/lib/api/timeline";
 import { ActionButton } from "@/components/app/ActionButton";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { Placeholder } from "@/app/Placeholder";
 import { BeforeTimeline } from "@/features/before/BeforeTimeline";
-import type { Phase } from "@/types/api";
+import type { MeResponse, Phase } from "@/types/api";
 import { DuringTimeline } from "./DuringTimeline";
-import { createEmptyDuringTimeline } from "./model";
 import { TimelinePhaseBar } from "./TimelinePhaseBar";
-
-/** 첫 단위는 계약 중 템플릿. 실제 조회·완료 저장은 다음 단위에서 연결한다. */
-const emptyTimeline = createEmptyDuringTimeline();
 
 export default function TimelinePage() {
   const { t } = useTranslation();
@@ -22,23 +18,28 @@ export default function TimelinePage() {
   const phase: Phase =
     requestedPhase === "DURING" || requestedPhase === "AFTER" ? requestedPhase : "BEFORE";
 
-  const me = useMe();
+  const me = useMe({ staleTime: 0, refetchOnWindowFocus: true });
+  const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: manualScheduleKey(me.data?.id),
-    queryFn: getManualSchedule,
-    enabled: Boolean(me.data) && phase === "DURING",
+    queryKey: timelineKey(me.data?.id),
+    queryFn: async ({ signal }) => {
+      // 다른 탭에서 세션이 바뀐 경우 이전 사용자 캐시 아래에 새 계정 결과를 넣지 않는다.
+      const session = await getMe();
+      if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+      if (session?.id !== me.data?.id) {
+        queryClient.setQueryData(meQueryKey, session);
+        throw new Error("Session changed");
+      }
+      const value = await getDuringTimeline(signal);
+      if (queryClient.getQueryData<MeResponse | null>(meQueryKey)?.id !== session?.id)
+        throw new Error("Session changed");
+      return value;
+    },
+    staleTime: 0,
+    enabled: !me.isPending && !me.isError && phase === "DURING",
     retry: false,
     refetchOnWindowFocus: true,
   });
-  const data =
-    query.data && me.data
-      ? {
-          ...createEmptyDuringTimeline(),
-          contract: query.data.contract,
-          balance: query.data.balance,
-          events: query.data.events,
-        }
-      : emptyTimeline;
   function changePhase(nextPhase: Phase) {
     setParams((previous) => {
       const next = new URLSearchParams(previous);
@@ -54,14 +55,14 @@ export default function TimelinePage() {
         <BeforeTimeline />
       ) : phase === "DURING" ? (
         <div className="px-6 pb-8">
-          {(me.isPending || (me.data && query.isPending)) && (
+          {(me.isPending || (!me.isError && query.isPending)) && (
             <p role="status" className="text-label text-fg-muted mb-4">
-              {t("scheduleStorage.loading")}
+              {t("taskSave.loading")}
             </p>
           )}
-          {(me.isError || (me.data && query.isError)) && (
+          {(me.isError || query.isError) && (
             <aside role="alert" className="bg-surface mb-4 space-y-3 rounded-lg p-4">
-              <p className="text-label">{t("scheduleStorage.loadError")}</p>
+              <p className="text-label">{t("taskSave.loadError")}</p>
               <ActionButton
                 variant="secondary"
                 size="sub"
@@ -74,10 +75,9 @@ export default function TimelinePage() {
               </ActionButton>
             </aside>
           )}
-          {me.data && query.data && (
-            <p className="text-caption text-fg-muted mb-4">{t("scheduleStorage.taskPending")}</p>
+          {!me.isError && query.data && (
+            <DuringTimeline data={query.data} onAfter={() => changePhase("AFTER")} />
           )}
-          <DuringTimeline data={data} onAfter={() => changePhase("AFTER")} />
         </div>
       ) : (
         <Placeholder name={`${t(`phase.${phase}`)} ${t("tab.timeline")}`} owner="동규" />

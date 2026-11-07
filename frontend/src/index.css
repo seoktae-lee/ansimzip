@@ -148,3 +148,13 @@
     @apply font-sans;
   }
 }
+
+/* iOS Safari 의 날짜 · 시각 칸은 w-full 을 넘어 부모 밖으로 나간다. 다른 브라우저의 달력 아이콘은 그대로 둔다 */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"],
+  input[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+  }
+}

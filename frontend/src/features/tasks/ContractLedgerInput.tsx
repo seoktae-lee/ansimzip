@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
@@ -20,6 +21,9 @@ export type LedgerAddressSearch = (
   page?: number,
 ) => Promise<AddressSearchResponse>;
 type Props = {
+  saveFeedback?: ReactNode;
+  saving?: boolean;
+  onSkip?: () => void;
   initialDraft?: ContractLedgerDraft | null;
   search: LedgerAddressSearch;
   searchScope: string;
@@ -32,6 +36,9 @@ const INPUT_CLASS =
   "bg-surface-2 text-body text-fg focus-visible:ring-lime mt-2 min-h-14 min-w-0 w-full rounded-md px-3 py-2 focus-visible:ring-2";
 
 export function ContractLedgerInput({
+  saveFeedback,
+  saving = false,
+  onSkip,
   initialDraft,
   search,
   searchScope,
@@ -293,14 +300,20 @@ export function ContractLedgerInput({
           <FieldError id="ledger-area-error" reason={areaError} />
         </section>
       </div>
+      {saveFeedback}
       <BottomCTA
         primary={{
-          label: t("ledgerInput.compare"),
+          loading: saving,
+          label: saving ? t("taskSave.saving") : t("ledgerInput.compare"),
           onClick: continueToComparison,
           disabled: !selected || query.isFetching,
         }}
         secondary={
-          onContinue ? { label: t("taskDetail.nextClauses"), onClick: onContinue } : undefined
+          onSkip
+            ? { label: t("taskStatus.SKIPPED"), onClick: onSkip }
+            : onContinue
+              ? { label: t("taskDetail.nextClauses"), onClick: onContinue }
+              : undefined
         }
         note={onContinue ? t("taskDetail.inputDraft") : t("ledgerInput.note")}
       />

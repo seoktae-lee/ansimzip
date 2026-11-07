@@ -66,6 +66,8 @@ server:
 
 # 우리 서비스 설정. 키 값은 환경변수로만 넣는다 (.env.example 에 이름만)
 ansimzip:
+  business:
+    api-key: ${DATA_GO_KR_API_KEY:}
   kakao:
     client-id: ${KAKAO_CLIENT_ID:}
     client-secret: ${KAKAO_CLIENT_SECRET:}
@@ -79,6 +81,8 @@ ansimzip:
     domain: ${VWORLD_DOMAIN:}           # 키 발급 때 등록한 도메인
   data-go-kr:                           # 실거래(국토부). 비면 502
     api-key: ${DATA_GO_KR_API_KEY:}
+  registry:                             # 등기부 소유자 이름 HMAC 키. 비면 local 은 로컬용 키, prod 는 켜지지 않음
+    name-hash-secret: ${NAME_HASH_SECRET:}
   llm:
     api-key: ${ANTHROPIC_API_KEY:}      # 비면 가짜 LLM
     model: ${ANTHROPIC_MODEL:claude-opus-5-5}

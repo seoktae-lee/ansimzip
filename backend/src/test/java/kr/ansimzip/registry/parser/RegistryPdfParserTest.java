@@ -1,10 +1,13 @@
 package kr.ansimzip.registry.parser;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
 import kr.ansimzip.common.error.ErrorCode;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -33,6 +36,26 @@ class RegistryPdfParserTest {
     @Test
     void 열람_암호가_걸리면_REGISTRY_PARSE_FAILED() throws IOException {
         assertCode(pdf(1, true), ErrorCode.REGISTRY_PARSE_FAILED);
+    }
+
+    @Test
+    void 고유번호는_숫자만_뽑고_서로_다른_번호가_섞이면_null() {
+        assertThat(
+                        RegistryPdfParser.uniqueNo(
+                                pages("고유번호 1101-2006-012345", "고유번호 1101-2006-012345")))
+                .isEqualTo("11012006012345");
+        assertThat(
+                        RegistryPdfParser.uniqueNo(
+                                pages("고유번호 1101-2006-012345", "고유번호 1101-2006-099999")))
+                .isNull();
+        assertThat(RegistryPdfParser.uniqueNo(pages("[집합건물] 가나시 다라동 1"))).isNull();
+    }
+
+    /** 쪽마다 한 줄 */
+    private static List<List<PdfLine>> pages(String... lines) {
+        return Arrays.stream(lines)
+                .map(l -> List.of(new PdfLine(l, new boolean[l.length()], 0f, 0)))
+                .toList();
     }
 
     private static void assertCode(byte[] pdf, ErrorCode code) {

@@ -1,20 +1,16 @@
-# 계약 중 타임라인 — 첫 화면
+# 계약 중 타임라인
 
-석태 담당 UI PDF의 **1 · 7 · 7-1**을 구현한 첫 단위다. 기존 AppHeader·PhaseToggle·BottomTabBar와 디자인 토큰을 사용한다.
+석태 담당 시안 **1·7·7-1**을 기존 디자인 토큰과 상단 고정 토글로 구현한다.
 
-- `/timeline`: 날짜 미정, 고정 할 일 5개, 일정관리 안내.
-- 계약 전·중·후 토글은 로고 줄 아래에 고정하고, 진행률 카드와 일정은 함께 스크롤한다. 미리보기에도 같은 배치를 적용한다.
-- 개발 서버의 `/timeline/preview?state=progress`: 일부 완료. `empty`, `complete`, `skipped`로 다른 상태를 확인한다. 예시 데이터는 개발 빌드에만 포함되며 저장하지 않는다.
-- 계약 전·후, 할 일 상세, 일정관리는 기존 Placeholder로 연결된다. 실제 조회·완료 저장·일정 편집은 다음 단위다.
+- 일반 `/timeline?phase=DURING`은 실제 `GET /timeline?phase=DURING`의 계약일·잔금일 요약, 상태, 내 일정을 표시한다. D-Day는 서버 값만 사용한다.
+- DONE만 진행률에 포함한다. SKIPPED를 전체 완료로 세지 않으며 다음 할 일은 order가 빠른 TODO다.
+- 로딩 중 상태를 TODO로 꾸며 보여 주지 않는다. 조회 실패 시 재조회 버튼과 마지막 데이터가 있으면 안내를 표시한다.
+- 사용자 ID별 캐시와 요청 취소를 사용한다. 조회 전 실제 세션을 확인해 다른 계정 결과를 이전 사용자 캐시에 넣지 않는다.
+- 상세의 명시적 저장 성공 뒤 해당 사용자 캐시를 무효화한다. 날짜 저장 후 화면에 돌아오거나 창을 다시 볼 때도 최신 값을 읽는다.
+- 방문자도 템플릿을 실제 서버에서 읽지만 완료 저장에는 로그인이 필요하다. 방문자 localStorage·상태 동기화는 후속이다.
+- 계약 전·후 화면은 동규형 담당 Placeholder다. 이번 API 첫 구현은 명시적 phase=DURING만 지원하며 phase 생략/다른 단계는 400이다(명세 PR #70). 법정기한/자동 등기부 재확인/알림은 아직 연결하지 않았다.
+- 개발 `/timeline/preview`는 기존 고정 예시이며 실제 저장하지 않는다.
 
-`DuringTimeline`은 `DuringTimelineData`를 받아 그린다. API 연결 시 계약일·잔금일 및 서버의 D-Day 값을 전달한다. 브라우저에서 D-Day를 다시 계산하지 않는다. `SKIPPED`는 완료 수에 포함하지 않고, 적용 대상인 할 일을 모두 `DONE`으로 확인했을 때 완료 안내를 표시한다.
+검증: 백엔드 100개, 프론트 모델 35개 테스트와 lint/format/TypeScript/build, 실제 Chrome 360·390px에서 합성회원의 PUT/GET/DB 상태 유지·실패/재시도·중복 방지·계정 변경·가로 넘침 없음 확인. 국세청 ACTIVE만 응답을 대체했고 상태 저장·조회는 실제 서버를 사용했다. 실제 휴대전화 확인은 석태님 후속이다.
 
-검증 명령(frontend 폴더, Node 22 이상):
-
-```sh
-node --experimental-strip-types --test tests/*.test.mjs
-npm run lint
-npm run build
-```
-
-진행 상태·해당 없음·건너뛰기·동일 날짜의 여러 일정·한국 시간대 날짜 표시를 테스트한다. 모바일 브라우저 360px·390px에서 네 상태의 가로 넘침과 이동을 확인했다. 실기기 확인과 API 로딩·오류 처리는 후속 작업이다.
+frontend 폴더(Node 22 이상)에서 `node --experimental-strip-types --test tests/*.test.mjs`, `npm run lint`, `npm run build`로 검증한다. Windows도 같은 npm/Node 명령이다.

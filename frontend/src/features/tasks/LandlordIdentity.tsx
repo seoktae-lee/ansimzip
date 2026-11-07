@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { TaskCompletionNotice } from "./TaskCompletionNotice";
 import { useRef, useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
@@ -17,6 +18,8 @@ export type IdentityRegistrySummary = {
 };
 
 type Props = {
+  saveFeedback?: ReactNode;
+  saving?: boolean;
   registry: IdentityRegistrySummary | null;
   initialAnswer?: "same" | "different" | null;
   onBack: () => void;
@@ -27,6 +30,8 @@ type Props = {
 };
 
 export function LandlordIdentity({
+  saveFeedback,
+  saving = false,
   registry,
   initialAnswer = null,
   onBack,
@@ -59,7 +64,7 @@ export function LandlordIdentity({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("identity.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("identity.intro")}</p>
-        {!onDone && <TaskCompletionNotice />}
+        {saveFeedback ?? (!onDone && <TaskCompletionNotice />)}
         <ol className="mt-6 space-y-6">
           <TaskDetailStep number={1} title={t("identity.ownerTitle")} mode={t("identity.inApp")}>
             {registry ? (
@@ -208,12 +213,17 @@ export function LandlordIdentity({
       </div>
       <BottomCTA
         primary={{
-          label: mismatch ? t("identity.proxy") : t("taskStatus.DONE"),
+          loading: saving,
+          label: saving
+            ? t("taskSave.saving")
+            : mismatch
+              ? t("identity.proxy")
+              : t("taskStatus.DONE"),
           onClick: mismatch ? onProxy : onDone,
           disabled: !mismatch && (!registry || answer !== "same" || !onDone),
         }}
         secondary={
-          mismatch && onSkip
+          onSkip
             ? { label: t("taskStatus.SKIPPED"), onClick: onSkip }
             : !mismatch && onNext
               ? { label: t("taskDetail.nextProxy"), onClick: onNext }

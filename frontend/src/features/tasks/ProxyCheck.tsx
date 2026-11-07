@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { TaskCompletionNotice } from "./TaskCompletionNotice";
 import { useState } from "react";
 import { Check, ExternalLink } from "lucide-react";
@@ -13,6 +14,8 @@ export type ProxyVisitor = "LANDLORD" | "PROXY";
 export type AccountNameResult = "MATCHED" | "NOT_MATCHED";
 
 type Props = {
+  saveFeedback?: ReactNode;
+  saving?: boolean;
   registryName: string | null;
   /** 실제 API 연결 전에는 개발 예시에서만 이름 비교 함수를 전달한다. */
   compareAccountName?: (name: string) => AccountNameResult;
@@ -27,6 +30,8 @@ type Props = {
 };
 
 export function ProxyCheck({
+  saveFeedback,
+  saving = false,
   registryName,
   compareAccountName,
   contract,
@@ -55,7 +60,7 @@ export function ProxyCheck({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("proxy.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("proxy.intro")}</p>
-        {!onDone && <TaskCompletionNotice />}
+        {saveFeedback ?? (!onDone && <TaskCompletionNotice />)}
         <fieldset className="bg-surface mt-6 rounded-full p-1">
           <legend className="sr-only">{t("proxy.visitorQuestion")}</legend>
           <div className="grid grid-cols-2 gap-1">
@@ -205,7 +210,8 @@ export function ProxyCheck({
       </div>
       <BottomCTA
         primary={{
-          label: t("taskStatus.DONE"),
+          loading: saving,
+          label: saving ? t("taskSave.saving") : t("taskStatus.DONE"),
           onClick: onDone,
           disabled: result !== "MATCHED" || !onDone,
         }}

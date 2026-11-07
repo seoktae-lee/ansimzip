@@ -46,6 +46,31 @@ test("완료 상태를 반영하고 다음 TODO 를 현재 할 일로 옮긴다"
     assert.equal(rows.find((row) => row.isCurrent)?.taskCode, "DEFAULTER_LIST");
 });
 
+test("먼저 할 일은 준비 중을 건너뛰고 누를 수 있는 다음 할 일로 간다", () => {
+    const { rows } = getBeforeTimeline({ REGISTRY_BEFORE_CONTRACT: { status: "DONE" } });
+    const current = rows.find((row) => row.isCurrent);
+    const firstReadyTodo = rows.find((row) => row.status === "TODO" && row.isReady);
+    assert.equal(current?.taskCode, firstReadyTodo?.taskCode);
+    assert.equal(current?.isReady, true);
+});
+
+test("누를 수 있는 할 일을 다 하면 준비 중 카드에 먼저 할 일을 붙이지 않는다", () => {
+    const stored = Object.fromEntries(
+        getBeforeTimeline(null)
+            .rows.filter((row) => row.isReady)
+            .map((row) => [row.taskCode, { status: "DONE" }]),
+    );
+    const { rows } = getBeforeTimeline(stored);
+    assert.equal(
+        rows.some((row) => row.isCurrent),
+        false,
+    );
+    assert.equal(
+        rows.some((row) => row.status === "TODO"),
+        true,
+    );
+});
+
 test("SKIPPED 는 완료 수에 넣지 않는다", () => {
     assert.equal(getBeforeTimeline({ DEFAULTER_LIST: { status: "SKIPPED" } }).doneCount, 0);
 });

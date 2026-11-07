@@ -256,12 +256,12 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | `MOVE_IN_REPORT` | `entry` | `entry` + 14일 | `entry` |
 | `LEASE_REPORT` | `balanceDate`와 deadline 중 빠른 날 | `contractDate` + 30일 | `contractDate` 또는 `balanceDate` |
 | `REGISTRY_AFTER_MOVE_IN` | `base` + 1일 | 없음 | `base` |
-| `DEPOSIT_GUARANTEE` | `base` + 1일 | 계약기간 절반 지나기 전 (`contractDate`~`leaseEndDate` 중간) | `base`, `leaseEndDate` |
+| `DEPOSIT_GUARANTEE` | `base` + 1일 | 계약기간 절반 지나기 전 (`balanceDate`~`leaseEndDate` 중간) | `base`, `balanceDate`, `leaseEndDate` |
 | `RESIDENCE_CHANGE_REPORT` | `entry` | `entry` + 15일 | `entry` |
 
-- `entry`(입주일) = `moveInDate ?? balanceDate`, `base`(전입 기준일) = `moveInReportDate ?? entry`. 잔금 뒤에 입주해도 입주 전에 신고·재확인을 안내하지 않는다.
+- `entry`(입주일) = `moveInDate ?? balanceDate`, `base`(전입 기준일) = 신고 할 일이 `DONE`이면 `moveInReportDate ?? entry`, 아니면 `entry`. 잔금 뒤에 입주해도 입주 전에 신고·재확인을 안내하지 않는다.
 - 필요한 날짜가 없으면 `dueDate: null` → 화면 "날짜 미정". 다른 날짜로 대신 채우지 않는다.
-- `MOVE_IN_REPORT`·`RESIDENCE_CHANGE_REPORT`에는 `effectiveAt`(신고한 다음 날 0시, 예 `"2026-11-07T00:00:00+09:00"`)을 보낸다. **실제 신고한 날(`moveInReportDate`)이 있을 때만** 값이 있고, 신고 전에는 null이다. 화면은 신고 전에도 "효력은 신고한 다음 날 0시부터" 고정 문구를 **반드시 표시**한다(이 서비스의 핵심).
+- `MOVE_IN_REPORT`·`RESIDENCE_CHANGE_REPORT`에는 `effectiveAt`(신고한 다음 날 0시, 예 `"2026-11-07T00:00:00+09:00"`)을 보낸다. **그 할 일이 `DONE`이고 실제 신고한 날(`moveInReportDate`)이 있을 때만** 값이 있고, 그 밖에는 null이다. 화면은 신고 전에도 "효력은 신고한 다음 날 0시부터" 고정 문구를 **반드시 표시**한다(이 서비스의 핵심).
 - 외국인의 체류지 변경신고한 날도 `moveInReportDate`에 저장한다(체류지 변경신고가 전입신고를 갈음, 출입국관리법 제88조의2).
 - 적용 대상: 내국인은 `RESIDENCE_CHANGE_REPORT`, 외국인은 `MOVE_IN_REPORT`가 비대상. `LEASE_REPORT`는 보증금 6천만 원 초과 또는 월세 30만 원 초과이면서 대상 지역(광역시·경기도 밖 도의 군 제외)일 때만 대상. 비대상은 `status: SKIPPED`, `isApplicable: false`.
 - 법정 기한 일수(14·15·30일)는 조문 원문 확인 완료. 근거·세부 규칙·필수 테스트는 [법정기한_타임라인_API.md](법정기한_타임라인_API.md).
@@ -296,10 +296,13 @@ timeline_event   id, user_id, client_key, kind, event_type, title, date, time, s
                  UNIQUE(user_id, client_key)
 task_status      user_id, task_code, status, updated_at        PK(user_id, task_code)
 registry_check   id, user_id, purpose, issued_at, pending_application, has_trust,
-                 owner_name_hash, owner_transfer_receipt_nos(text[]),
-                 mortgage_count, max_claim_total, address_matched, created_at
+                 owner_name_hashes(text[]), owner_name_match, owner_transfer_receipt_nos(text[], 본문 없으면 null),
+                 mortgage_count, max_claim_total, address_matched,
+                 mortgage_source_mismatch, restriction_source_mismatch,
+                 property_key_hash(부동산 고유번호 HMAC, 못 읽으면 null), created_at
+                 INDEX(user_id, purpose, id desc), INDEX(user_id, purpose, property_key_hash, id desc)
 registry_entry   id, registry_check_id, kind(MORTGAGE|SEIZURE|PROVISIONAL_SEIZURE|AUCTION|LEASEHOLD_REGISTRATION),
-                 section(GAP|EUL), rank_no, receipt_date, receipt_no, max_claim_amount(근저당만)
+                 section(GAP|EUL), rank_no, receipt_date, receipt_no, max_claim_amount(근저당만), sort_order
 push_subscription id, user_id, endpoint(unique), p256dh, auth, created_at, updated_at
 notification_delivery id, subscription_id(FK), user_id, slot_at, task_code, status(PENDING|SENT|FAILED),
                  attempts, next_attempt_at, lease_until, last_http_status, created_at, sent_at
@@ -593,7 +596,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - `taskCode`는 5장의 코드만, `status`는 `TODO`·`DONE`·`SKIPPED`만 허용한다. 누락·잘못된 값은 `400 VALIDATION_FAILED`다. 임의의 조회 성공이나 화면 이동으로 상태를 바꾸지 않는다.
 - 같은 상태·같은 전입신고일로 재요청하면 저장된 `updatedAt`을 그대로 반환한다. 처음 `TODO`를 명시한 요청도 저장한다. 서로 다른 요청은 사용자별로 직렬화하고 마지막으로 처리한 요청을 반영한다. 요청 시각은 서버 `Clock`의 KST 시각이며 클라이언트 시각은 받지 않는다(`POST /tasks/sync`의 병합 규칙과 별개).
 - `MOVE_IN_REPORT`(외국인은 `RESIDENCE_CHANGE_REPORT`)를 `DONE`으로 하면서 실제 한 날을 같이 보낼 수 있다: `{ "status": "DONE", "doneDate": "2026-11-28" }` → 서버가 `contract.moveInReportDate`에 저장하고 `effectiveAt`·`REGISTRY_AFTER_MOVE_IN`·`DEPOSIT_GUARANTEE` 날짜를 다시 계산. 외국인의 체류지 변경신고가 전입신고를 갈음하므로(출입국관리법 제88조의2) 같은 칸을 쓴다. 그 사용자에게 비대상인 쪽에 `doneDate`가 오면 `400 VALIDATION_FAILED`.
-- `doneDate`는 위 조합에서만 허용하는 선택 필드다. 생략·`null`은 기존 날짜 유지, 값이 있으면 연도 0001~9999의 유효한 `YYYY-MM-DD`여야 한다. 다른 할 일이나 `TODO`·`SKIPPED`와 함께 값이 오면 `400 VALIDATION_FAILED`다. 상태를 되돌려도 기존 신고일은 지우지 않는다.
+- `doneDate`는 위 조합에서만 허용하는 선택 필드다. 생략·`null`은 기존 날짜 유지, 값이 있으면 연도 0001~9999의 유효한 `YYYY-MM-DD`여야 한다. 다른 할 일이나 `TODO`·`SKIPPED`와 함께 값이 오면 `400 VALIDATION_FAILED`다. 오늘(서울)보다 미래 날짜는 `400`(`OUT_OF_RANGE`)이다. 상태를 되돌려도 기존 신고일은 지우지 않지만, `DONE`이 아니면 `effectiveAt`과 `base` 계산에 쓰지 않는다.
 - 상태·신고일은 한 트랜잭션으로 저장한다. 신고일이 실제로 바뀌면 계약 `revision`도 올려 기존 수동 일정 화면의 오래된 저장을 `409 SCHEDULE_CHANGED`로 막는다([수동 일정 API 명세 PR #45](https://github.com/seoktae-lee/ansimzip/pull/45)). 계약이 없으면 신고일을 담는 계약을 만들되 다른 날짜는 채우지 않는다. 상태만 바꾸면 계약을 만들거나 `revision`을 올리지 않는다.
 - 조회 API는 저장된 날짜를 기준으로 다시 계산하고, 이 요청에서 알림 발송·기관 조회·AI 호출은 하지 않는다. `task_status`는 사용자당 코드별 한 행이며 탈퇴 시 함께 삭제한다. 구현 PR #67은 V8로 추가하며 기존 V4는 수정하지 않는다. 머지 전 최신 main과 부모 브랜치의 번호 충돌을 다시 확인한다.
 - 등기부 할 일도 다른 할 일과 같다. 결과 저장만으로 `DONE`이 되지 않고, 결과 화면에서 사용자가 "다 했어요"를 눌러야 `PUT /tasks/{taskCode}/status`로 `DONE`이 된다. 올리기만 하고 결과를 안 본 사람이 완료로 보이지 않게 한다.
@@ -724,12 +727,13 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- | --- |
 | `file` | 필수 | PDF, 10MB 이하 |
 | `purpose` | 필수 | `BEFORE_CONTRACT` · `BEFORE_BALANCE` · `AFTER_MOVE_IN` |
-| `landlordName` | `BEFORE_CONTRACT` 필수 | 계약서상 집주인 이름. 대조 후 버림 |
+| `landlordName` | `BEFORE_CONTRACT` 필수 | 계약서상 집주인 이름. 대조 후 버림. 잔금 전 · 전입 다음 날은 선택(안 넣으면 `NOT_PROVIDED`, 그것만으로 확인 필요가 되지 않음) |
 | `jibunAddress`, `dong`, `ho` | 선택 | 비면 `contract`의 주소 사용. 둘 다 없으면 주소 대조 `NEEDS_CHECK` |
 
 - **주소 저장 (계약 전 1번 화면)**: 로그인 상태면 화면이 저장된 `contract.address`로 주소 · 동 · 호 칸을 미리 채우고, 분석을 누를 때 사용자가 입력 · 수정한 주소(검색 결과 + 동 · 호)를 `PATCH /contracts/current`로 저장한다(8-3). 저장이 실패해도 분석은 진행한다(8-3). 집주인 이름은 저장하지 않는다(대조 후 버림). 비로그인은 저장하지 않는다.
 
-- 로그인: `BEFORE_CONTRACT`는 선택(비로그인은 결과를 job `result`로만 주고 저장 안 함). `BEFORE_BALANCE`·`AFTER_MOVE_IN`은 필수(계약 전 결과와 비교).
+- 로그인: `BEFORE_CONTRACT`는 선택(비로그인은 결과를 job `result`로만 주고 저장 안 함). `BEFORE_BALANCE`·`AFTER_MOVE_IN`은 필수(계약 전 결과와 비교) → 비로그인이면 `401 AUTH_REQUIRED`.
+- 로그인하면 목적과 상관없이 저장(V5)하고 job `resultId`를 준다. 화면은 `GET /registry-checks/{resultId}`로 읽는다.
 - **확인 3회 [확정]** (11/2 상세기획서와 같음):
 
 | 목적 | 할 일 | 위치 · 날짜 | 왜 |
@@ -785,12 +789,12 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 필드 | 뜻 |
 | --- | --- |
 | `issuedAt` | 등기부를 **뗀** 시각(PDF에서 읽음) |
-| `isStale` | 잔금 전·전입 다음 날 확인인데 `issuedAt`이 오늘(서버 `Clock`)이 아니면 `true` → "오늘 뗀 등기부를 올려 주세요" |
+| `isStale` | 잔금 전·전입 다음 날 확인인데 `issuedAt` 날짜가 올린 날(`createdAt`, 서울 기준)과 다르면 `true` → "오늘 뗀 등기부를 올려 주세요". 다음 날 다시 열어도 바뀌지 않는다. `issuedAt`을 못 읽었으면 `true` |
 | `pendingApplication` | "등기신청사건 처리 중" 표시가 있으면 `true` → 화면 맨 위 노란 안내 |
-| `base` | 비교 기준(같은 사용자의 계약 전 결과). 잔금 전·전입 다음 날 모두 계약 전 결과와 비교한다. 계약 전은 `null` |
-| `isNew` | `base`에 없던 `receiptNo`. 계약 전은 항상 `false` |
+| `base` | 비교 기준(같은 사용자가 이 결과보다 먼저 올린 **같은 집**의 가장 최근 계약 전 결과). 같은 집은 등기부 머리글의 부동산 고유번호(HMAC 해시로만 저장)가 같은 것. 잔금 전·전입 다음 날 모두 계약 전 결과와 비교한다. 계약 전은 `null`. 같은 집의 계약 전 결과가 없거나 고유번호를 못 읽었어도 `null`이고, 이때는 비교하지 않고 계약 전 규칙(근저당 1건 이상이면 확인 필요)을 쓴다 |
+| `isNew` | `base`에 없던 `receiptNo`(근저당은 근저당끼리, 압류 등은 그것끼리 비교). 계약 전 · `base` 없음 · 접수번호를 못 읽은 항목은 `false` |
 | `ownerNameMatch` | 이름 안 넣으면 `NOT_PROVIDED` |
-| `isOwnerChanged` | 소유권 이전 접수번호가 `base`보다 늘었으면 `true`. 계약 전은 `null` |
+| `isOwnerChanged` | 소유권 등기(보존·이전) 접수번호 중 `base`에 없던 것이 있으면 `true`. 둘 중 하나라도 접수번호를 모르면(본문이 없거나, 본문은 있는데 번호를 하나도 못 읽음) 소유자 이름 해시가 하나도 겹치지 않을 때 `true`(하나라도 겹치면 `false`라 공동 소유자 일부만 바뀌면 놓친다. 요약만 있는 PDF에서만 쓰는 길). 그것도 모르면 `null`. 계약 전 · `base` 없음은 `null` |
 | `mortgage.items` | 근저당권자 이름은 보내지 않는다(필요 없음) |
 | `mortgage.items[].maxClaimAmount` | 못 읽으면 `null`(합계에서 빠짐). 1건 이상이라 카드는 이미 `NEEDS_CHECK` |
 | `isSourceMismatch` (`mortgage` · `restriction`) | 요약 페이지와 본문 목록이 달라 접수번호 합집합을 보여 줄 때 `true` → 그 카드에 "요약과 본문 내용이 달라요. 등기부 원본을 직접 확인하세요" |
@@ -803,7 +807,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- | --- |
 | `address` | 지번이 다름, 또는 동·호를 확인 못 함(다가구 포함) | — |
 | `ownership` | 신탁 있음 · 이름 불일치 · 소유자 바뀜 | — |
-| `mortgage` | 계약 전: 1건 이상 | 잔금 전·전입 다음 날: **`receiptDate ≥ contractDate`인 새 근저당** (표준 특약 위반 소지 → 코랄) |
+| `mortgage` | 계약 전 · `base` 없음: 1건 이상. 잔금 전·전입 다음 날: 새 근저당이 있거나, 접수번호를 못 읽은 근저당이 1건이라도 있음 | 잔금 전·전입 다음 날: **`receiptDate ≥ contractDate`인 새 근저당** (표준 특약 위반 소지 → 코랄) |
 | `restriction` | 1건 이상 | — |
 | (공통) | 요약 페이지와 본문의 목록이 다름 → 그 카드에 "요약과 본문 내용이 달라요. 등기부 원본을 직접 확인하세요" | — |
 
@@ -832,16 +836,22 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - PDF 원본: Object Storage·DB·Redis에 올리지 않는다. 분석 중에만 서버 메모리나 임시 파일에 두고, 성공·실패와 상관없이 작업이 끝나면 바로 지운다. 별도 파기 배치는 없다. 서버 재시작으로 분석이 중단되면 복구하지 않고 사용자가 다시 올린다.
 - 결과 화면에는 항상 "등기부 원본을 직접 확인하세요" (`RegistryNotice` 컴포넌트).
 
+- `GET /registry-checks/{id}`: 로그인 필요. 남의 결과 · 없는 id는 `404 NOT_FOUND`(있는지 알리지 않음). `Cache-Control: no-store, private`. `base`와 코랄 판정의 계약일(`contract.contract_date`)은 읽을 때마다 다시 찾는다(계약일을 고치면 결과도 따라 바뀜).
+
 #### `GET /registry-checks?purpose=BEFORE_CONTRACT` → `200`
-그 목적의 결과 목록(최신순, 위 본문과 같은 모양 배열).
+그 목적의 결과 목록(최신순, 위 본문과 같은 모양 배열). 로그인 필요, `Cache-Control: no-store, private`.
 
 #### `POST /registry-checks/owner-match` → `200` (계약 중 1번: 신분증 이름 대조)
 ```json
 { "name": "홍길동" }
 ```
 → `{ "ownerNameMatch": "MATCHED", "registryCheckId": 33, "issuedAt": "2026-10-18T14:00:00+09:00" }`
-- 최근 등기부의 `owner_name_hash`와 비교. 등기부가 없으면 `NO_REGISTRY` → 화면 S4.
+- 최근 등기부의 `owner_name_hashes`와 비교. 등기부가 없으면 `NO_REGISTRY` → 화면 S4.
 - 공동 소유면 소유자 중 한 명이라도 같으면 `MATCHED`. 공백 제거·유니코드 NFC 정규화 후 비교.
+- "최근 등기부" = 내가 저장한 결과 중 **소유자 이름을 읽은** 가장 최근 것(목적은 가리지 않음). 이름을 못 읽은 결과는 비교할 수 없어 건너뛰고, 그런 결과만 있으면 `NO_REGISTRY`. 비로그인은 저장한 결과가 없어 `401`.
+- `registryCheckId` · `issuedAt`은 어느 등기부와 비교했는지 화면이 보여 주라고 준다(열람 일시를 못 읽었으면 `issuedAt: null`). `NO_REGISTRY`면 둘 다 `null`.
+- `name` 누락 · 공백만 → `400` `REQUIRED`, 100자 초과 → `400` `TOO_LONG`. 이름은 해시로만 비교하고 저장 · 로그에 남기지 않는다. 응답은 `Cache-Control: no-store`.
+- 여러 집을 조회했으면 가장 최근에 올린 집과 비교한다. 계약한 집과 다를 수 있어서 화면은 위 열람 일시를 같이 보여 준다.
 
 ---
 
@@ -1038,7 +1048,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
-| 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열 |
+| 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열. 소유자 이름 · 부동산 고유번호 해시에 쓴다. 비우면 `local` 프로필에서만 로컬용 키로 돌고, 그 밖(`prod` · `demo`)은 서버가 안 뜬다 |
 | 시연 | — | 석태 | `DEMO_ADMIN_TOKEN` | 시연 서버만. 아무 긴 랜덤 문자열, 비우면 시연 경로 닫힘 |
 | 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT` | |
 
@@ -1130,6 +1140,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-04 | v1.0.12 | 웹 푸시: V4·V7~V11 마이그레이션 번호 정리, V10 `push_subscription`·`notification_delivery`(중복 방지), `GET /push/public-key`, 시연 `PUT /demo/clock`·`POST /demo/notify-now`(`X-Demo-Token`), 9장 `DEMO_ADMIN_TOKEN`·`WEBPUSH_*`. 세부는 알림 부록 |
 | 2026-11-04 | v1.0.13 | 8-9 브이월드 결과 판정: HTTP 상태가 아니라 `resultCode` 값으로 본다(정상도 빈 문자열 `""`), 값이 있으면 `UNAVAILABLE`, 그 밖의 모양도 `UNAVAILABLE` |
 | 2026-11-04 | v1.0.14 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 저장이 실패해도 확인은 진행, 주소를 바꾸면 다시 확인 안내, 등기부 화면 주소 저장 명시(8-7) |
+| 2026-11-05 | v1.0.17 | 등기부 저장(V5): 6장 `registry_check`에 `owner_name_hashes`(공동 소유) · `owner_name_match` · 요약/본문 불일치 2개 컬럼 추가, `registry_entry.sort_order`. 8-7 잔금 전 · 전입 다음 날 비로그인 `401`, 로그인 시 저장 후 `resultId`, `base`는 같은 집(고유번호 해시 `property_key_hash`)의 계약 전 결과만 · 없을 때 규칙, 접수번호 못 읽은 근저당은 확인 필요, `isStale`은 올린 날 기준, `isOwnerChanged` 판단 순서(접수번호 빈 목록 = 모름), 결과 조회 `404` · `no-store` |
+| 2026-11-06 | v1.0.18 | 8-7 `POST /registry-checks/owner-match` 세부: 비교 기준은 소유자 이름을 읽은 가장 최근 결과(목적 무관), 비로그인 `401`, `name` 검증(`REQUIRED` · `TOO_LONG` 100자), `NO_REGISTRY`면 `registryCheckId` · `issuedAt` null, `no-store` |
 
 
 ## 수동 일정 편집 부록
