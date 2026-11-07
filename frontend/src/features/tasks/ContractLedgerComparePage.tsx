@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { useOwnerNameCheck } from "./useOwnerNameCheck";
+import { LedgerOwnerCheck } from "./LedgerOwnerCheck";
+import type { OwnerMatchResponse } from "@/types/api";
 import { useQuery } from "@tanstack/react-query";
 import { useMe } from "@/lib/api/auth";
 import { getBuildingLedger } from "@/lib/api/buildings";
@@ -27,9 +31,15 @@ export default function ContractLedgerComparePage() {
 }
 
 function BuildingComparison(
-  props: Omit<ComponentProps<typeof LedgerComparison>, "evidence" | "state" | "onRetry">,
+  props: Omit<
+    ComponentProps<typeof LedgerComparison>,
+    "evidence" | "state" | "onRetry" | "ownerCheck" | "ownerConfirmed"
+  >,
 ) {
   const me = useMe();
+  const check = useOwnerNameCheck(props.saving ?? false);
+  const [confirmedResult, setConfirmedResult] = useState<OwnerMatchResponse | null>(null);
+  const sameHouse = check.result !== null && confirmedResult === check.result;
   const { draft } = props;
   const pnu = draft.address.pnu;
   const query = useQuery({
@@ -52,9 +62,18 @@ function BuildingComparison(
       state={state}
       evidence={{
         building: state === "ready" ? (query.data ?? null) : null,
-        ownerMatch: "NO_REGISTRY",
+        ownerMatch: check.result?.ownerNameMatch ?? "NOT_PROVIDED",
         registryDate: null,
       }}
+      ownerConfirmed={sameHouse && !check.pending}
+      ownerCheck={
+        <LedgerOwnerCheck
+          check={check}
+          saving={props.saving ?? false}
+          sameHouse={sameHouse}
+          onConfirm={(confirmed) => setConfirmedResult(confirmed ? check.result : null)}
+        />
+      }
       onRetry={
         pnu
           ? () => {
