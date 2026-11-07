@@ -9,6 +9,8 @@ import kr.ansimzip.common.error.FieldErrorDto;
 import kr.ansimzip.common.job.JobStatus;
 import kr.ansimzip.common.job.dto.JobAcceptedResponse;
 import kr.ansimzip.registry.domain.RegistryCheckPurpose;
+import kr.ansimzip.registry.dto.OwnerMatchRequest;
+import kr.ansimzip.registry.dto.OwnerMatchResponse;
 import kr.ansimzip.registry.dto.RegistryCheckResponse;
 import kr.ansimzip.registry.service.RegistryCheckService;
 import kr.ansimzip.registry.service.RegistryCheckStore;
@@ -19,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -72,6 +75,20 @@ public class RegistryCheckController {
                         new RegistryJudge.Input(p, landlordName, jibunAddress, dong, ho),
                         userId);
         return ResponseEntity.accepted().body(new JobAcceptedResponse(jobId, JobStatus.PENDING));
+    }
+
+    /** 계약 중 1번 집주인 본인 확인 (8-7). 내 등기부와 비교한 결과라 결과 조회처럼 캐시하지 않는다 */
+    @PostMapping(value = "/owner-match", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<OwnerMatchResponse> ownerMatch(
+            @RequestBody OwnerMatchRequest body, @CurrentUser Long userId) {
+        String name = body == null ? null : body.name();
+        if (name == null || name.isBlank()) {
+            throw ApiException.invalid("name", FieldErrorDto.Reason.REQUIRED);
+        }
+        if (name.length() > MAX_NAME) {
+            throw ApiException.invalid("name", FieldErrorDto.Reason.TOO_LONG);
+        }
+        return noStore(store.ownerMatch(userId, name));
     }
 
     /** 내 등기부 결과라 브라우저 · 중간 서버에 남기지 않는다 */

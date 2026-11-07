@@ -24,7 +24,7 @@
 
 | 패키지 (`kr.ansimzip.*`) | 내용 | 담당 |
 | --- | --- | --- |
-| `auth/` | 카카오 로그인 · 로그아웃 · `GET /me` · users 테이블 | 석태 |
+| `auth/` | 카카오 · 구글 로그인 · 로그아웃 · `GET /me` · users 테이블 | 석태 |
 | `user/` | `PATCH /me` · `DELETE /me` (내 정보 · 탈퇴) | 동규 |
 | `contract/` | 내 계약(주소·금액·날짜) | 석태 |
 | `timeline/` | 계약 전·중·후 할 일, 내 일정, D-Day, 완료 상태, 카톡 일정 추출, 알림 | 석태 |
@@ -66,7 +66,7 @@
 
 ### 2-2. 로그인 (세션 쿠키)
 
-- 카카오 로그인만. 서버 세션(Spring Session + Redis), 쿠키 이름 `SESSION`, httpOnly · Secure · SameSite=Lax, 30일.
+- 카카오 · 구글 로그인([구글로그인_API.md](구글로그인_API.md)). 서버 세션(Spring Session + Redis), 쿠키 이름 `SESSION`, httpOnly · Secure · SameSite=Lax, 30일.
 - 프론트는 토큰을 다루지 않는다. `fetch`에 `credentials: "include"` 불필요(같은 도메인).
 - 로그인이 필요한 API에 로그인 없이 오면 `401` + `code: "AUTH_REQUIRED"` → 프론트가 **로그인 바텀시트**를 띄운다.
 - 로그인 없이 되는 것: 할 일 목록(템플릿), 주소 검색, 공시가격, 명단 조회, 쉬운 말, 계약 전 등기부 분석(결과만 보고 저장 안 함), 사업자 상태, 건축물대장.
@@ -280,10 +280,11 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | V8 | `task_status` | 석태 | 구현 PR #67. 기존 V4는 수정하지 않는다 |
 | V9 | `task_status` 제약 갱신 | 석태 | 계약 전 `RENT_CONVERSION` 추가(#95) |
 | V10 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
-| V11~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
+| V11 | `users.google_sub` | 석태 | [구글로그인_API.md](구글로그인_API.md) |
+| V12~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
 ```
-users            id, kakao_id(unique), nickname, is_foreigner, language, notification_enabled,
+users            id, kakao_id(unique), google_sub(unique), nickname, is_foreigner, language, notification_enabled,
                  onboarded_at, created_at, updated_at
 contract         id, user_id(unique, FK), house_type, lease_type, deposit, monthly_rent,
                  address(jsonb: roadAddress, jibunAddress, dong, ho, admCd, pnu),
@@ -327,6 +328,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- | --- | --- | --- |
 | GET | `/auth/kakao/login?redirect=` | — | 석태 | 로그인 바텀시트 |
 | GET | `/auth/kakao/callback` | — | 석태 | (카카오가 호출) |
+| GET | `/auth/google/login?redirect=` | — | 석태 | 로그인 바텀시트 |
+| GET | `/auth/google/callback` | — | 석태 | (구글이 호출) |
 | POST | `/auth/logout` | 필요 | 석태 | 내 정보 |
 | POST | `/auth/dev-login` | — | 석태 | local 프로필 전용 |
 | GET | `/me` | 필요 | 석태 | 앱 시작, 내 정보 |
@@ -372,6 +375,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 #### `GET /auth/kakao/callback?code=…&state=…`
 카카오가 부른다. 가입 또는 로그인 처리 → `SESSION` 쿠키 → `redirect` 경로로 `302`.
 실패하면 `/timeline?loginError=KAKAO_FAILED`로 `302`(프론트가 토스트).
+
+#### `GET /auth/google/login` · `GET /auth/google/callback`
+카카오와 같은 흐름이다. 실패하면 `loginError=GOOGLE_FAILED`. 세부는 [구글로그인_API.md](구글로그인_API.md).
 
 #### `POST /auth/logout` → `204`
 
@@ -835,6 +841,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 → `{ "ownerNameMatch": "MATCHED", "registryCheckId": 33, "issuedAt": "2026-10-18T14:00:00+09:00" }`
 - 최근 등기부의 `owner_name_hashes`와 비교. 등기부가 없으면 `NO_REGISTRY` → 화면 S4.
 - 공동 소유면 소유자 중 한 명이라도 같으면 `MATCHED`. 공백 제거·유니코드 NFC 정규화 후 비교.
+- "최근 등기부" = 내가 저장한 결과 중 **소유자 이름을 읽은** 가장 최근 것(목적은 가리지 않음). 이름을 못 읽은 결과는 비교할 수 없어 건너뛰고, 그런 결과만 있으면 `NO_REGISTRY`. 비로그인은 저장한 결과가 없어 `401`.
+- `registryCheckId` · `issuedAt`은 어느 등기부와 비교했는지 화면이 보여 주라고 준다(열람 일시를 못 읽었으면 `issuedAt: null`). `NO_REGISTRY`면 둘 다 `null`.
+- `name` 누락 · 공백만 → `400` `REQUIRED`, 100자 초과 → `400` `TOO_LONG`. 이름은 해시로만 비교하고 저장 · 로그에 남기지 않는다. 응답은 `Cache-Control: no-store`.
+- 여러 집을 조회했으면 가장 최근에 올린 집과 비교한다. 계약한 집과 다를 수 있어서 화면은 위 열람 일시를 같이 보여 준다.
 
 ---
 
@@ -1031,6 +1041,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
+| 로그인 | 구글 | 석태 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열. 소유자 이름 · 부동산 고유번호 해시에 쓴다. 비우면 `local` 프로필에서만 로컬용 키로 돌고, 그 밖(`prod` · `demo`)은 서버가 안 뜬다 |
 | 시연 | — | 석태 | `DEMO_ADMIN_TOKEN` | 시연 서버만. 아무 긴 랜덤 문자열, 비우면 시연 경로 닫힘 |
 | 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT` | |
@@ -1123,7 +1134,10 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-04 | v1.0.12 | 웹 푸시: V4·V7~V11 마이그레이션 번호 정리, V10 `push_subscription`·`notification_delivery`(중복 방지), `GET /push/public-key`, 시연 `PUT /demo/clock`·`POST /demo/notify-now`(`X-Demo-Token`), 9장 `DEMO_ADMIN_TOKEN`·`WEBPUSH_*`. 세부는 알림 부록 |
 | 2026-11-04 | v1.0.13 | 8-9 브이월드 결과 판정: HTTP 상태가 아니라 `resultCode` 값으로 본다(정상도 빈 문자열 `""`), 값이 있으면 `UNAVAILABLE`, 그 밖의 모양도 `UNAVAILABLE` |
 | 2026-11-04 | v1.0.14 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 저장이 실패해도 확인은 진행, 주소를 바꾸면 다시 확인 안내, 등기부 화면 주소 저장 명시(8-7) |
+| 2026-11-04 | v1.0.15 | 6장 `timeline_event` 줄을 V4와 맞춤(`client_key` · `kind` · `sort_order` · `UNIQUE(user_id, client_key)`, 없는 `created_at` 삭제) |
+| 2026-11-05 | v1.0.16 | 구글 로그인 추가(`/auth/google/*`, `loginError=GOOGLE_FAILED`, V11 `users.google_sub`, 9장 `GOOGLE_*`). 메일 링크 방식은 쓰지 않는다. 세부는 구글로그인 부록 |
 | 2026-11-05 | v1.0.17 | 등기부 저장(V5): 6장 `registry_check`에 `owner_name_hashes`(공동 소유) · `owner_name_match` · 요약/본문 불일치 2개 컬럼 추가, `registry_entry.sort_order`. 8-7 잔금 전 · 전입 다음 날 비로그인 `401`, 로그인 시 저장 후 `resultId`, `base`는 같은 집(고유번호 해시 `property_key_hash`)의 계약 전 결과만 · 없을 때 규칙, 접수번호 못 읽은 근저당은 확인 필요, `isStale`은 올린 날 기준, `isOwnerChanged` 판단 순서(접수번호 빈 목록 = 모름), 결과 조회 `404` · `no-store` |
+| 2026-11-06 | v1.0.18 | 8-7 `POST /registry-checks/owner-match` 세부: 비교 기준은 소유자 이름을 읽은 가장 최근 결과(목적 무관), 비로그인 `401`, `name` 검증(`REQUIRED` · `TOO_LONG` 100자), `NO_REGISTRY`면 `registryCheckId` · `issuedAt` null, `no-store` |
 
 
 ## 수동 일정 편집 부록
