@@ -352,7 +352,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | POST | `/registry-checks` | 목적별 | 동규 | 등기부 3회 |
 | GET | `/registry-checks/{id}` | 필요 | 동규 | 등기부 결과 |
 | GET | `/registry-checks?purpose=` | 필요 | 동규 | 타임라인 완료 표시 |
-| POST | `/registry-checks/owner-match` | 필요 | 동규 | 계약 중 1 |
+| POST | `/registry-checks/owner-match` | 필요 | 동규 | 계약 중 1·2·4 |
 | GET | `/defaulters?name=` | — | 동규 | 계약 전 4 |
 | GET | `/housing-prices` | — | 동규 | 계약 전 2 |
 | POST | `/easy-texts` | — | 동규 | 쉬운 말 |
@@ -1142,11 +1142,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-05 | v1.0.17 | 등기부 저장(V5): 6장 `registry_check`에 `owner_name_hashes`(공동 소유) · `owner_name_match` · 요약/본문 불일치 2개 컬럼 추가, `registry_entry.sort_order`. 8-7 잔금 전 · 전입 다음 날 비로그인 `401`, 로그인 시 저장 후 `resultId`, `base`는 같은 집(고유번호 해시 `property_key_hash`)의 계약 전 결과만 · 없을 때 규칙, 접수번호 못 읽은 근저당은 확인 필요, `isStale`은 올린 날 기준, `isOwnerChanged` 판단 순서(접수번호 빈 목록 = 모름), 결과 조회 `404` · `no-store` |
 | 2026-11-06 | v1.0.18 | 8-7 `POST /registry-checks/owner-match` 세부: 비교 기준은 소유자 이름을 읽은 가장 최근 결과(목적 무관), 비로그인 `401`, `name` 검증(`REQUIRED` · `TOO_LONG` 100자), `NO_REGISTRY`면 `registryCheckId` · `issuedAt` null, `no-store` |
 | 2026-11-07 | v1.0.20 | 계약 중 2번 예금주 이름 대조에 기존 owner-match API 재사용 명시. 원문 이름의 브라우저 비교 대신 서버 해시 대조, 은행 조회/대리권 판정과 구분, 분기 변경 시 초안 폐기와 명시적 완료 저장. v1.0.19는 잔금 전 할 일 명세 PR #140에서 사용 |
+| 2026-11-07 | v1.0.21 | 계약 중 4번 계약서 임대인 이름의 기존 owner-match API 재사용·비교 출처·같은 집 원본 확인·명시적 완료 조건 보정(요청/응답/DB 변경 없음) |
 
 
 ## 수동 일정 편집 부록
 
 네 날짜·시각·추가 일정의 원자적 저장과 revision 충돌 처리는 [수동일정_API.md](수동일정_API.md)를 따른다. 기존 8-3/8-4의 부분 PATCH 및 전체 타임라인과 구분한다. 신규 오류 `SCHEDULE_CHANGED`는 HTTP409다.
-
-
-| 2026-11-07 | v1.0.21 | 계약 중 4번 계약서 임대인 이름의 기존 owner-match API 재사용·비교 출처·같은 집 원본 확인·명시적 완료 조건 보정(요청/응답/DB 변경 없음) |
