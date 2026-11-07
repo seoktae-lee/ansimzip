@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/components/app/ActionButton";
 import { FieldError } from "@/components/app/FieldError";
+import { OwnerSessionNotice } from "./OwnerSessionNotice";
 import { formatOwnerIssuedAt } from "./identityModel";
 import type { useOwnerNameCheck } from "./useOwnerNameCheck";
 
@@ -17,6 +18,7 @@ export function LedgerOwnerCheck({ check, saving, sameHouse, onConfirm }: Props)
   const noRegistry = result?.ownerNameMatch === "NO_REGISTRY";
   return (
     <section aria-labelledby="ledger-owner-title" className="bg-surface rounded-lg p-4">
+      <OwnerSessionNotice check={check} />
       <p className="text-label text-fg-muted">{t("ledgerCompare.sources")}</p>
       <form onSubmit={check.submit} noValidate aria-busy={check.pending} className="mt-4">
         <label id="ledger-owner-title" htmlFor="ledger-owner-name" className="text-label block">
@@ -30,7 +32,7 @@ export function LedgerOwnerCheck({ check, saving, sameHouse, onConfirm }: Props)
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          disabled={!check.loggedIn || saving || noRegistry}
+          disabled={!check.loggedIn || saving || noRegistry || check.blocked}
           aria-invalid={!!check.fieldError}
           aria-describedby="ledger-owner-help ledger-owner-error"
           onChange={(event) => check.changeName(event.target.value)}
@@ -48,7 +50,7 @@ export function LedgerOwnerCheck({ check, saving, sameHouse, onConfirm }: Props)
           size="sub"
           className="mt-3"
           loading={check.pending}
-          disabled={saving || noRegistry}
+          disabled={saving || noRegistry || check.blocked}
           onClick={check.loggedIn ? undefined : check.openLogin}
         >
           {t(
@@ -98,7 +100,7 @@ export function LedgerOwnerCheck({ check, saving, sameHouse, onConfirm }: Props)
               <input
                 type="checkbox"
                 checked={sameHouse}
-                disabled={saving}
+                disabled={saving || check.blocked}
                 onChange={(event) => onConfirm(event.target.checked)}
                 className="accent-lime mt-1 size-5 shrink-0"
               />

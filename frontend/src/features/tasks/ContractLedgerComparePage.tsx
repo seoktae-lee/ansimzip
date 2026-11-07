@@ -59,13 +59,20 @@ function BuildingComparison(
   return (
     <LedgerComparison
       {...props}
+      onDone={
+        props.onDone
+          ? () => {
+              if (check.canComplete()) props.onDone?.();
+            }
+          : undefined
+      }
       state={state}
       evidence={{
         building: state === "ready" ? (query.data ?? null) : null,
         ownerMatch: check.result?.ownerNameMatch ?? "NOT_PROVIDED",
         registryDate: null,
       }}
-      ownerConfirmed={sameHouse && !check.pending}
+      ownerConfirmed={sameHouse && !check.pending && !check.blocked}
       ownerCheck={
         <LedgerOwnerCheck
           check={check}
