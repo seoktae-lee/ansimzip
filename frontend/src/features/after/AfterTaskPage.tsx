@@ -74,7 +74,10 @@ function Detail({ taskCode }: { taskCode: Exclude<AfterTaskCode, "REGISTRY_AFTER
   const { query, timeline, guest } = useAfterTimeline();
   const row = timeline?.rows.find((r) => r.taskCode === taskCode);
   const today = query.data?.today ?? seoulToday();
-  const [doneDate, setDoneDate] = useState(today);
+  // 할 날(dueDate)이 아직 안 왔으면 아직 신고 전이라 오늘을 미리 채우지 않는다 (잔금 전에 신고한 것처럼 보이지 않게)
+  const notYet = !!row?.dueDate && row.dueDate > today;
+  const [draft, setDraft] = useState<string | null>(null);
+  const doneDate = draft ?? (notYet ? "" : today);
   const [inputReason, setInputReason] = useState<FieldErrorReason>();
   const dateId = useId();
   const errorId = useId();
@@ -120,6 +123,14 @@ function Detail({ taskCode }: { taskCode: Exclude<AfterTaskCode, "REGISTRY_AFTER
           </p>
         )}
 
+        {notYet && row?.dueDate && (
+          <p role="note" className="bg-surface text-label text-fg rounded-md p-3">
+            {t("after.detail.notYet", {
+              date: withYear(row.dueDate, today, formatTimelineDate(row.dueDate, i18n.language)),
+            })}
+          </p>
+        )}
+
         <ol className="mt-4 flex flex-col gap-6">
           {STEPS[taskCode].map((step, index) => (
             <TaskDetailStep
@@ -152,7 +163,7 @@ function Detail({ taskCode }: { taskCode: Exclude<AfterTaskCode, "REGISTRY_AFTER
                       value={doneDate}
                       max={today}
                       onChange={(event) => {
-                        setDoneDate(event.target.value);
+                        setDraft(event.target.value);
                         setInputReason(undefined);
                         done.clearDateReason();
                       }}
@@ -164,6 +175,11 @@ function Detail({ taskCode }: { taskCode: Exclude<AfterTaskCode, "REGISTRY_AFTER
                       )}
                     />
                     <FieldError id={errorId} reason={reason} />
+                    {!reason && (
+                      <p className="text-caption text-fg-dim mt-1.5">
+                        {t("after.detail.dateHint")}
+                      </p>
+                    )}
                     {reason === "OUT_OF_RANGE" && (
                       <p className="text-caption text-fg-dim mt-1">
                         {t("after.detail.dateFuture")}

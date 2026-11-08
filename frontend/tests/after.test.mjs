@@ -99,3 +99,16 @@ test("올해가 아닌 날짜에만 연도를 붙인다", async () => {
     assert.equal(withYear("2026-12-12", "2026-11-28", "12.12(토)"), "12.12(토)");
     assert.equal(withYear("2027-11-08", "2026-11-28", "11.8(월)"), "2027.11.8(월)");
 });
+
+test("템플릿에 없는 계약 후 코드(#170 잔금 전 등기부)도 order 대로 보이고 준비 중이다", () => {
+    const tasks = [
+        task("REGISTRY_BEFORE_BALANCE", 1),
+        ...native.map((t) => ({ ...t, order: t.order + 1 })),
+    ];
+    const { rows, totalCount } = getAfterTimeline(tasks);
+    assert.equal(totalCount, 5);
+    assert.equal(rows[0].taskCode, "REGISTRY_BEFORE_BALANCE");
+    assert.equal(rows[0].isReady, false);
+    // 지금 할 일은 누를 수 있는 첫 할 일(전입신고)
+    assert.equal(rows.find((r) => r.isCurrent).taskCode, "MOVE_IN_REPORT");
+});

@@ -35,7 +35,6 @@ export function isReportCode(code: string): code is ReportCode {
 type StoredStatuses = Partial<Record<TaskCode, { status?: unknown }>> | null;
 
 export type AfterRow = TimelineTask & {
-  taskCode: AfterTaskCode;
   /** 적용 대상 안에서의 순번. 상세 상단 "계약 후 · 2/4" */
   position: number;
   isReady: boolean;
@@ -44,13 +43,12 @@ export type AfterRow = TimelineTask & {
 
 /**
  * 서버 tasks 에서 적용 대상만 order 순으로 남긴다 (isApplicable false 는 화면에서 숨김, API.md 8-4).
+ * 코드 목록으로 거르지 않는다: 석태 #170 이 계약 후 1번(잔금 전 등기부)을 더하면 그대로 보여야 한다.
+ * 상세가 없는 코드는 "준비 중"으로 그린다.
  * guestStored 가 있으면 비로그인이라 서버 상태 대신 브라우저 완료 상태로 덮는다. 알 수 없는 값은 TODO.
  */
 export function getAfterTimeline(tasks: readonly TimelineTask[], guestStored?: StoredStatuses) {
   const applicable = tasks
-    .filter((task): task is TimelineTask & { taskCode: AfterTaskCode } =>
-      isAfterTaskCode(task.taskCode),
-    )
     .filter((task) => task.isApplicable)
     .toSorted((a, b) => a.order - b.order);
   const statuses = applicable.map((task) =>
@@ -58,13 +56,13 @@ export function getAfterTimeline(tasks: readonly TimelineTask[], guestStored?: S
   );
   // 누를 수 있는 할 일만 "지금 할 일"로 강조한다. 준비 중 카드가 강조되면 다음 행동이 막힌다
   const currentIndex = applicable.findIndex(
-    (task, index) => statuses[index] === "TODO" && READY.has(task.taskCode),
+    (task, index) => statuses[index] === "TODO" && isReady(task.taskCode),
   );
   const rows: AfterRow[] = applicable.map((task, index) => ({
     ...task,
     status: statuses[index] ?? "TODO",
     position: index + 1,
-    isReady: READY.has(task.taskCode),
+    isReady: isReady(task.taskCode),
     isCurrent: index === currentIndex,
   }));
   return {
@@ -74,6 +72,10 @@ export function getAfterTimeline(tasks: readonly TimelineTask[], guestStored?: S
     /** 전입신고(외국인은 체류지 변경신고)를 끝내고 신고한 날을 넣었을 때만 서버가 준다 */
     effectiveAt: rows.find((row) => isReportCode(row.taskCode))?.effectiveAt ?? null,
   };
+}
+
+function isReady(code: string): boolean {
+  return (READY as ReadonlySet<string>).has(code);
 }
 
 function readStatus(status: unknown): TaskStatus {
