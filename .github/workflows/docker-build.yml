@@ -1,6 +1,6 @@
 # main 에 머지될 때마다 백엔드·프론트 Docker 이미지를 만들어 GitHub Container Registry(ghcr.io) 에 올린다.
 # 구성도의 "GitHub Actions → Gradle 빌드 → Docker 이미지 → Container Registry" 단계.
-# 대회 클라우드가 확정되면 레지스트리만 그쪽(NCP 등)으로 바꾸고, 뒤에 "서버에서 pull 후 재기동" 잡을 붙인다.
+# 이미지가 다 올라가면 deploy.yml 이 NCP 서버에서 pull 후 재기동한다 (docs/배포_NCP.md).
 name: docker-build
 
 on:
