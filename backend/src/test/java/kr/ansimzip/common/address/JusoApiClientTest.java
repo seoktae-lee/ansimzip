@@ -41,4 +41,44 @@ class JusoApiClientTest {
                 .extracting(e -> ((ApiException) e).getCode())
                 .isEqualTo(ErrorCode.EXTERNAL_API_FAILED);
     }
+
+    @Test
+    void 기관오류_본문을_예외에_노출하지_않는다() {
+        var body =
+                new JusoResponse(
+                        new JusoResponse.Results(
+                                new JusoResponse.Common("E0001", "test-secret", "0"), null));
+        assertThatThrownBy(() -> JusoApiClient.toPage(body))
+                .isInstanceOf(ApiException.class)
+                .hasNoCause()
+                .hasMessageNotContaining("test-secret");
+    }
+
+    @Test
+    void HTTP_예외의_승인키_URI를_로그로_전파하지_않는다() throws Exception {
+        var server =
+                com.sun.net.httpserver.HttpServer.create(
+                        new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext(
+                "/",
+                exchange -> {
+                    byte[] body = "test-secret".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    exchange.sendResponseHeaders(503, body.length);
+                    exchange.getResponseBody().write(body);
+                    exchange.close();
+                });
+        server.start();
+        try {
+            var client =
+                    new JusoApiClient(
+                            "test-secret",
+                            "http://127.0.0.1:" + server.getAddress().getPort() + "/");
+            assertThatThrownBy(() -> client.search("테스트", 1, 10))
+                    .isInstanceOf(ApiException.class)
+                    .hasNoCause()
+                    .hasMessageNotContaining("test-secret");
+        } finally {
+            server.stop(0);
+        }
+    }
 }

@@ -45,3 +45,18 @@ test("다른 동호와 작은 면적 차이도 반올림해 일치시키지 않�
     assert.equal(rows.find((row) => row.key === "unit").matches, false);
     assert.equal(rows.find((row) => row.key === "area").matches, false);
 });
+
+test("Number 변환으로 사라지는 소수 차이도 일치로 바꾸지 않는다", () => {
+    assert.equal(
+        compareLedger({ ...draft, exclusiveAreaM2: "29.80000000000000001" }, evidence).find(
+            (row) => row.key === "area",
+        ).matches,
+        false,
+    );
+    assert.equal(
+        compareLedger({ ...draft, exclusiveAreaM2: "029.800000" }, evidence).find(
+            (row) => row.key === "area",
+        ).matches,
+        true,
+    );
+});
