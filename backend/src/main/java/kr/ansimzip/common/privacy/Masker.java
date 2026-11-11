@@ -18,6 +18,17 @@ public final class Masker {
             Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
     private static final Pattern PARTICIPANT =
             Pattern.compile("(?m)^(\\h*)\\[(?!\\s*(?:\\d|(?:AM|PM|오전|오후)\\s*\\d))[^\\]\\r\\n]+\\]");
+    // 휴대폰 "대화 내보내기" 줄: 연도가 시각보다 앞에 있고 "시각, 이름 : 내용" 꼴이다.
+    // 안드로이드 "2026년 11월 1일 오후 2:00, 홍길동 : …", iPhone "2026. 11. 1. 오후 2:00, 홍길동 : …",
+    // 영어 "Nov 1, 2026 at 2:00 PM, John Kim : …". 연도를 요구해서 "오후 2:00, 잔금 : 3억" 같은 보통 메시지는 남긴다.
+    private static final Pattern EXPORT_LINE =
+            Pattern.compile(
+                    "(?m)^(\\h*[^\\r\\n]{0,25}?\\d{4}[^\\r\\n]{0,20}?\\d{1,2}:\\d{2}(?::\\d{2})?"
+                            + "(?:\\h*(?:AM|PM|am|pm))?\\h*,\\h*)[^:\\r\\n]{1,40}?(\\h+:\\h)");
+    // PC 카톡 CSV 내보내기 "2026-11-01 14:00:00,\"홍길동\",\"내용\""
+    private static final Pattern EXPORT_CSV =
+            Pattern.compile(
+                    "(?m)^(\\h*\\d{4}-\\d{2}-\\d{2}\\h+\\d{1,2}:\\d{2}(?::\\d{2})?,)(\"?)[^\",\\r\\n]{1,40}\\2(?=,)");
     private static final Pattern INTERNATIONAL_PHONE =
             Pattern.compile("(?<!\\d)\\+82[-. ]?0?1[016789][-. ]?\\d{3,4}[-. ]?\\d{4}(?!\\d)");
     // 휴대폰 010-1234-5678 / 01012345678, 유선 02-123-4567, 031-1234-5678, 대표번호 1588-1234
@@ -45,6 +56,8 @@ public final class Masker {
             return text;
         }
         String masked = PARTICIPANT.matcher(text).replaceAll("$1[참여자]");
+        masked = EXPORT_LINE.matcher(masked).replaceAll("$1[참여자]$2");
+        masked = EXPORT_CSV.matcher(masked).replaceAll("$1$2[참여자]$2");
         masked = INTERNATIONAL_PHONE.matcher(masked).replaceAll("[전화]");
         masked = RRN.matcher(masked).replaceAll("[주민번호]");
         masked = EMAIL.matcher(masked).replaceAll("[이메일]");
