@@ -872,6 +872,7 @@ const ko = {
       toTimeline: "타임라인으로",
       ask: "중개사에게 물어볼 문구 만들기",
       askSoon: "문구 만들기는 준비 중이에요",
+      checkedDone: "중개사·집주인에게 확인했어요",
       failedKept: "타임라인과 지난 결과는 그대로 있어요",
       guestTitle: "로그인하면 비교할 수 있어요",
       guestDesc:
