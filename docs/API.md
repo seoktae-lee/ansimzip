@@ -275,13 +275,15 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | V3 | `contract` | 석태 | 사용자당 1건(시연 범위) |
 | V4 | `timeline_event` | 석태 | `task_status`는 V8로 분리 |
 | V5 | `registry_check`, `registry_entry` | 동규 | 원본·실명 없음 |
-| V6 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 별도 적재 명령으로 넣는다. 매년 1월 1일 고시분으로 갱신 |
+| V6 | (비움) | | 오피스텔 기준시가를 처음 V6으로 정했지만 V8 · V9가 먼저 적용되어 V13으로 옮김 |
 | V7 | (비움) | | V8을 먼저 적용한 DB가 있어 쓰지 않음 |
 | V8 | `task_status` | 석태 | 구현 PR #67. 기존 V4는 수정하지 않는다 |
 | V9 | `task_status` 제약 갱신 | 석태 | 계약 전 `RENT_CONVERSION` 추가(#95) |
 | V10 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
 | V11 | `users.google_sub` | 석태 | [구글로그인_API.md](구글로그인_API.md) |
-| V12~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
+| V12 | `task_status` 제약 갱신 | 석태 | 계약 후 `REGISTRY_BEFORE_BALANCE` 추가(#170) |
+| V13 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 적재 명령으로 넣는다([오피스텔_기준시가_적재.md](오피스텔_기준시가_적재.md)). 매년 1월 1일 고시분으로 갱신 |
+| V14~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
 ```
 users            id, kakao_id(unique), google_sub(unique), nickname, is_foreigner, language, notification_enabled,
@@ -931,7 +933,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `officialPriceStatus` | `FOUND` · `NOT_FOUND`(해당 호 없음) · `UNAVAILABLE`(브이월드 장애) · `AMBIGUOUS`(오피스텔 후보가 여러 개라 사용자가 골라야 함) |
 | `officialPriceType` | `PUBLIC_HOUSING_PRICE`(빌라·아파트 공동주택가격) · `NTS_STANDARD_PRICE`(오피스텔 국세청 기준시가). 화면 이름을 이 값으로 정한다 |
 | `officialPrice` | 빌라·아파트: 브이월드 `pblntfPc`, 연도 없이 조회해서 가장 최근 `stdrYear` 값. 같은 연도가 두 줄씩 올 수 있으므로 `lastUpdtDt`가 늦은 줄을 쓴다. 오피스텔: 아래 계산값. `AMBIGUOUS`면 `null` |
-| `candidates` | `AMBIGUOUS`일 때만 값이 있다. `[{ "unitId", "buildingName", "floor", "ho", "exclusiveArea", "sharedArea", "officialPrice" }]`. 그 밖에는 `[]` |
+| `candidates` | `AMBIGUOUS`일 때만 값이 있다. `[{ "unitId", "buildingName", "floor", "ho", "exclusiveArea", "sharedArea", "officialPrice" }]`. 그 밖에는 `[]`. `unitId`는 문자열(그대로 다시 보낸다), `floor`는 지하층 음수 · 숫자가 아니면 `null`, `ho`는 파일 값 그대로 |
 | `depositRatio` | `deposit ÷ officialPrice × 100`, 소수 첫째 자리 반올림. 공시가격 없으면 `null` |
 | `trades.items` | 최근 12개월, **같은 건물**(법정동 + 지번 일치)만, 해제 거래(`cdealType` 공백 제거 값이 `"O"`) 제외, 최신순. `dealAmount`는 `"36,900"`(만 원) → 원으로. `dealDate`는 `dealYear`·`dealMonth`·`dealDay`로 만든다. `floor`는 지하면 음수(`-1`). 원본에서 층·면적을 못 읽으면 `floor`·`exclusiveArea`는 그 칸만 `null` |
 | 평균 | **보내지 않는다** |
@@ -946,7 +948,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - **단수 처리는 두지 않는다.** 2026-01-01 고시분 오피스텔 1,331,606행 전체에서 단가는 1,000원 단위, 면적은 소수 셋째 자리 이내라 계산값이 모두 원 단위로 떨어진다. 새 고시분을 적재할 때 같은 조건을 다시 확인한다.
 - 홈택스 표본 4건(2026-11-01 대조)의 단가와 건물면적이 파일 값과 일치한다. 홈택스 화면은 총액을 보여주지 않아 계산값은 총액과 직접 비교하지 못했다.
 - `shared_area`가 비어 있는 행은 계산하지 않고 `NOT_FOUND`로 둔다. 면적 일부로 계산한 값을 보여주지 않는다.
-- `baseYear`는 `notice_date`의 연도다.
+- `baseYear`는 `notice_date`의 연도다. 적재한 고시분 중 가장 최근 것만 쓴다.
+- 아직 아무것도 적재하지 않은 서버는 `UNAVAILABLE`(기준시가가 없는 집으로 단정하지 않는다).
+- 후보에서 고른 `unitId`는 요청 주소의 후보 코드(새 · 옛 법정동코드) 안의 행만 받는다. 아니면 `NOT_FOUND`. 빌라 · 아파트에 `unitId`를 보내면 `400 unitId INVALID_FORMAT`.
 - `source_pnu`: 파일의 `법정동코드` + (`일반지번` `1` / `산` `2`) + `번지` + `호`. `가,확정예정지번`이거나 번지에 글자가 있으면 `null`.
 - 이름 정규화는 적재와 조회가 같은 코드를 쓴다.
   - `ho_norm`: 공백 제거, 대문자, 앞의 `제`와 끝의 `호` 제거, `12층101호` → `101`, 숫자만 있으면 앞의 0 제거.
@@ -956,6 +960,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 1. 요청 `pnu`의 앞 10자리(`admCd`)와 변환표로 찾은 옛 코드들을 모두 후보 코드로 삼고, 뒤 9자리와 합쳐 `source_pnu`를 찾는다.
 2. 그 건물들에서 `ho_norm`과 `dong_norm`으로 찾는다. 파일에 동이 없는 건물이면 호만으로 찾는다.
+   - 같은 호가 하나도 없으면, 호 칸에 층을 빼고 적은 건물(8층 `13` = 813호, 강남구 행의 약 4%)을 위해 입력 호를 층 + 호로 나눠(`813` → 8층 `13`, 81층 `3`) **같은 건물의 지상층에서만** 다시 찾는다. 판정은 4번과 같다.
 3. 지번으로 건물을 못 찾으면 후보 코드 안에서 `name_norm`이 `buildingName`과 같은 건물을 찾아, 맞는 호를 **`AMBIGUOUS` 후보로만** 돌려준다. 다른 건물의 값을 보여줄 수 있으므로 자동 확정하지 않는다.
 4. 결과 판정:
 
@@ -1147,6 +1152,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-05 | v1.0.17 | 등기부 저장(V5): 6장 `registry_check`에 `owner_name_hashes`(공동 소유) · `owner_name_match` · 요약/본문 불일치 2개 컬럼 추가, `registry_entry.sort_order`. 8-7 잔금 전 · 전입 다음 날 비로그인 `401`, 로그인 시 저장 후 `resultId`, `base`는 같은 집(고유번호 해시 `property_key_hash`)의 계약 전 결과만 · 없을 때 규칙, 접수번호 못 읽은 근저당은 확인 필요, `isStale`은 올린 날 기준, `isOwnerChanged` 판단 순서(접수번호 빈 목록 = 모름), 결과 조회 `404` · `no-store` |
 | 2026-11-06 | v1.0.18 | 8-7 `POST /registry-checks/owner-match` 세부: 비교 기준은 소유자 이름을 읽은 가장 최근 결과(목적 무관), 비로그인 `401`, `name` 검증(`REQUIRED` · `TOO_LONG` 100자), `NO_REGISTRY`면 `registryCheckId` · `issuedAt` null, `no-store` |
 | 2026-11-07 | v1.0.20 | 계약 중 2번 예금주 이름 대조에 기존 owner-match API 재사용 명시. 원문 이름의 브라우저 비교 대신 서버 해시 대조, 은행 조회/대리권 판정과 구분, 분기 변경 시 초안 폐기와 명시적 완료 저장. v1.0.19는 잔금 전 할 일 명세 PR #140에서 사용 |
+| 2026-11-11 | v1.0.23 | 오피스텔 기준시가 V6 → V13(6장, V12는 #170). 8-9: 층을 뺀 호 재조회, 적재 전 `UNAVAILABLE`, 고른 `unitId` 범위, `candidates` 필드 형식. 적재 명령은 부록 [오피스텔_기준시가_적재.md](오피스텔_기준시가_적재.md). v1.0.21은 #177 |
 | 2026-11-08 | v1.0.22 | 8-1 `PATCH /me` 검증 규칙(닉네임 글자 수 · 제어 문자, `null` = `REQUIRED`, 틀린 칸 모아 400, 모르는 키 무시), `onboardedAt`은 언어 · 외국인 여부가 처음 들어올 때 한 번 기록. `DELETE /me` 순서와 이미 탈퇴한 세션 `401` |
 
 
