@@ -110,7 +110,10 @@ export const router = createBrowserRouter([
               ]
             : []),
           { path: "/easy", element: <Placeholder name="쉬운 말" owner="동규" /> },
-          { path: "/me", element: <Placeholder name="내 정보" owner="동규" /> },
+          {
+            path: "/me",
+            lazy: async () => ({ Component: (await import("@/features/me/MePage")).default }),
+          },
         ],
       },
       {
@@ -182,7 +185,12 @@ export const router = createBrowserRouter([
               Component: (await import("@/features/schedule/SchedulePage")).default,
             }),
           },
-          { path: "/me/withdraw", element: <Placeholder name="회원 탈퇴" owner="동규" /> },
+          {
+            path: "/me/withdraw",
+            lazy: async () => ({
+              Component: (await import("@/features/me/WithdrawPage")).default,
+            }),
+          },
           ...devRoutes,
         ],
       },
