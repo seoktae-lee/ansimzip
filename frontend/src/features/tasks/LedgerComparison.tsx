@@ -36,7 +36,7 @@ export function LedgerComparison({
   onSkip,
   onRetry,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [datesConfirmed, setDatesConfirmed] = useState(false);
   const rows = compareLedger(draft, evidence);
   const allMatch = rows.every((row) => row.matches);
@@ -80,6 +80,27 @@ export function LedgerComparison({
                   >
                     {t("ledgerCompare.retry")}
                   </button>
+                )}
+              </div>
+            )}
+            {ready && evidence.building && (
+              <div className="mt-3 space-y-2">
+                {evidence.building.buildingName && (
+                  <p className="text-label">{evidence.building.buildingName}</p>
+                )}
+                <p className="text-caption text-fg-muted">
+                  {t("ledgerLookup.source", {
+                    time: new Intl.DateTimeFormat(i18n.language, {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                      timeZone: "Asia/Seoul",
+                    }).format(new Date(evidence.building.checkedAt)),
+                  })}
+                </p>
+                {!evidence.building.isUnitFound && (
+                  <p className="bg-surface-2 text-label rounded-md p-3">
+                    {t(`ledgerLookup.status.${evidence.building.unitMatchStatus}`)}
+                  </p>
                 )}
               </div>
             )}

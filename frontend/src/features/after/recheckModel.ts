@@ -52,3 +52,15 @@ export function shouldAutoFinish(fromUpload: boolean, result: RegistryCheckRespo
 export function shouldOfferManualFinish(result: RegistryCheckResponse): boolean {
   return !needsFreshCopy(result) && getLoanCard(result).result === "NEEDS_CHECK";
 }
+
+/**
+ * 자동 완료 저장이 실패하면(서버 오류 · 통신 끊김) 화면에 완료 버튼이 없어서 다시 시도할 길이 없다.
+ * 그때만 "완료 다시 저장하기"를 보조 버튼으로 보여 준다(#190 리뷰 2번).
+ */
+export function shouldOfferFinishRetry(
+  fromUpload: boolean,
+  result: RegistryCheckResponse,
+  saveFailed: boolean,
+): boolean {
+  return saveFailed && shouldAutoFinish(fromUpload, result);
+}

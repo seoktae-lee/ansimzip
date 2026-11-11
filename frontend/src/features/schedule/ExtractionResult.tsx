@@ -4,10 +4,11 @@ import { CircleAlert } from "lucide-react";
 import { StepHeader } from "@/components/app/StepHeader";
 import { BottomCTA } from "@/components/app/BottomCTA";
 import { formatTimelineDate } from "@/features/timeline/model";
-import { DATE_FIELDS } from "./manualModel";
+import { DATE_FIELDS, MANUAL_DATE_FIELDS } from "./manualModel";
 import { extractionDraft, extractionEditDraft, type ExtractionCard } from "./extractionModel";
 import type { ManualScheduleDraft } from "./manualModel";
 type Props = {
+  live?: boolean;
   cards: ExtractionCard[];
   base?: ManualScheduleDraft | null;
   onBack: () => void;
@@ -18,6 +19,7 @@ type Props = {
   saveErrorText?: string;
 };
 export function ExtractionResult({
+  live = false,
   cards,
   base,
   onBack,
@@ -63,7 +65,7 @@ export function ExtractionResult({
             : t("extraction.count", { total: String(cards.length) })}
         </h1>
         <p className="text-body text-fg-muted">
-          {t(empty ? "extraction.emptyIntro" : "extraction.intro")}
+          {t(empty ? "extraction.emptyIntro" : live ? "extraction.liveIntro" : "extraction.intro")}
         </p>
         {empty && (
           <>
@@ -75,7 +77,7 @@ export function ExtractionResult({
             <p className="text-caption text-fg-muted">{t("emptySchedule.discarded")}</p>
           </>
         )}
-        {draft && cards.length < DATE_FIELDS.length && (
+        {draft && cards.length < (live ? MANUAL_DATE_FIELDS.length : DATE_FIELDS.length) && (
           <p role="status" className="bg-surface text-label rounded-lg p-4">
             {t("emptySchedule.partial")}
           </p>
@@ -95,9 +97,11 @@ export function ExtractionResult({
                     {formatTimelineDate(card.date, i18n.language)} {card.time}
                   </span>
                 </div>
-                <blockquote className="text-caption text-fg-muted break-words">
-                  “{card.evidence}”
-                </blockquote>
+                {!live && (
+                  <blockquote className="text-caption text-fg-muted break-words">
+                    “{card.evidence}”
+                  </blockquote>
+                )}
               </li>
             ))}
           </ul>
@@ -108,11 +112,17 @@ export function ExtractionResult({
               <CircleAlert className="size-5" aria-hidden />
               {t("extraction.check")}
             </h2>
-            <p className="text-body">{t("extraction.registryNotice")}</p>
-            <p className="text-caption text-fg-muted">{t("extraction.registryPending")}</p>
+            <p className="text-body">
+              {t(live ? "extraction.liveCheck" : "extraction.registryNotice")}
+            </p>
+            {!live && (
+              <p className="text-caption text-fg-muted">{t("extraction.registryPending")}</p>
+            )}
           </aside>
         )}
-        <p className="text-caption text-fg-muted">{t("extraction.exampleNotice")}</p>
+        <p className="text-caption text-fg-muted">
+          {t(live ? "extraction.liveNotice" : "extraction.exampleNotice")}
+        </p>
         {saveError && (
           <p role="alert" className="bg-surface text-label rounded-lg p-4">
             {saveErrorText ?? t("scheduleManual.saveError")}
