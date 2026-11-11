@@ -1,23 +1,72 @@
 import { ArrowRight, Check } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { ActionButton } from "@/components/app/ActionButton";
+import { useMe } from "@/lib/api/auth";
+import { beforeTimelineKey, getBeforeTimelineResponse } from "@/lib/api/timeline";
 import { readStorage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { getBeforeTimeline, type BeforeRow } from "./beforeTimelineModel";
+import { getBeforeTimeline, statusesFromServer, type BeforeRow } from "./beforeTimelineModel";
 
-/** 계약 전 타임라인 고정 템플릿. 계약 날짜 전이라 D-Day 를 보여주지 않는다 */
+/**
+ * 계약 전 타임라인 고정 템플릿. 계약 날짜 전이라 D-Day 를 보여주지 않는다.
+ * 로그인했으면 서버 상태(GET /timeline?phase=BEFORE), 아니면 브라우저 완료 상태로 그린다 (API.md 8-4).
+ */
 export function BeforeTimeline() {
   const { t } = useTranslation();
-  const { rows, doneCount, totalCount } = getBeforeTimeline(readStorage("tasks"));
+  const me = useMe({ staleTime: 0, refetchOnWindowFocus: true });
+  const owner = me.data?.id;
+  const server = useQuery({
+    queryKey: beforeTimelineKey(owner ?? 0),
+    queryFn: ({ signal }) => getBeforeTimelineResponse(signal),
+    enabled: owner !== undefined,
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: true,
+  });
+  const isLoading = me.isPending || (owner !== undefined && server.isPending);
+  const loadFailed = (me.isError && !me.data) || (owner !== undefined && server.isError);
+  // 로그인한 사람에게 브라우저 값을 보여 주면 서버와 다른 완료 수가 잠깐 보인다. 받을 때까지 비워 둔다.
+  const stored =
+    owner === undefined
+      ? readStorage("tasks")
+      : server.data
+        ? statusesFromServer(server.data.tasks)
+        : null;
+  const { rows, doneCount, totalCount } = getBeforeTimeline(stored);
 
   return (
     <>
       <div className="px-6 pb-6">
+        {isLoading && !loadFailed && (
+          <p role="status" className="text-label text-fg-muted mb-4">
+            {t("taskSave.loading")}
+          </p>
+        )}
+        {loadFailed && (
+          <aside role="alert" className="bg-surface mb-4 space-y-3 rounded-lg p-4">
+            <p className="text-label">{t("taskSave.loadError")}</p>
+            <ActionButton
+              variant="secondary"
+              size="sub"
+              onClick={() => {
+                if (me.isError) void me.refetch();
+                else void server.refetch();
+              }}
+            >
+              {t("scheduleStorage.retry")}
+            </ActionButton>
+          </aside>
+        )}
         <div className="flex items-baseline justify-between gap-3">
           <h1 className="font-display text-title text-fg">{t("before.timeline.heading")}</h1>
-          <p className="text-label text-fg-muted shrink-0">
-            {doneCount} / {totalCount}
-          </p>
+          {/* 서버 값을 받기 전에는 "0 / 5"가 틀린 숫자일 수 있어 숨긴다 */}
+          {(owner === undefined ? !me.isPending : server.data) && (
+            <p className="text-label text-fg-muted shrink-0">
+              {doneCount} / {totalCount}
+            </p>
+          )}
         </div>
 
         <div

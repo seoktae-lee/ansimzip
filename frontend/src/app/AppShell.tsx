@@ -2,6 +2,8 @@ import { Outlet } from "react-router";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomTabBar } from "@/components/app/BottomTabBar";
 import { LoginSheetProvider } from "./providers";
+import { LanguageSync } from "./LanguageSync";
+import { TaskSync } from "./TaskSync";
 
 /**
  * 모든 화면의 바깥 틀. 모바일 기준이고, 넓은 화면에서는 가운데 480px 열로 보인다 (디자인시스템 4장).
@@ -10,6 +12,8 @@ import { LoginSheetProvider } from "./providers";
 export function AppShell() {
   return (
     <LoginSheetProvider>
+      <LanguageSync />
+      <TaskSync />
       <div className="bg-ink mx-auto flex h-dvh max-w-[480px] flex-col">
         <Outlet />
       </div>
