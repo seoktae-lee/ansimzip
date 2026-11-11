@@ -3,9 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { BottomCTA } from "@/components/app/BottomCTA";
 import { FieldError } from "@/components/app/FieldError";
-import { LinkCard } from "@/components/app/LinkCard";
 import { PdfUploadBox } from "@/components/app/PdfUploadBox";
-import { RegistryNotice } from "@/components/app/RegistryNotice";
 import { StepHeader } from "@/components/app/StepHeader";
 import { LoadingSteps } from "@/components/app/LoadingSteps";
 import { isApiError } from "@/lib/api";
@@ -15,23 +13,12 @@ import { cn } from "@/lib/utils";
 import type { AddressItem, RegistryCheckResponse } from "@/types/api";
 import { AddressField, INPUT_CLASS } from "./AddressField";
 import { getBeforePosition } from "./beforeTimelineModel";
+import { RegistryFailure } from "./RegistryFailure";
+import { toFailure } from "./registryFailureCode";
 import { RegistryResultView } from "./RegistryResultView";
 import { useBeforeTaskFinish } from "./useBeforeTaskFinish";
 
 const TIMELINE_PATH = "/timeline?phase=BEFORE";
-
-/** 접수 실패(400·413)와 job 실패 코드 → 실패 화면 문구 키 */
-const FAILURE_CODES = [
-  "REGISTRY_NO_TEXT",
-  "REGISTRY_NOT_REGISTRY",
-  "REGISTRY_PARSE_FAILED",
-  "REGISTRY_NOT_PDF",
-  "FILE_TOO_LARGE",
-] as const;
-type FailureCode = (typeof FAILURE_CODES)[number] | "unknown";
-
-const toFailure = (code: string | undefined): FailureCode =>
-  (FAILURE_CODES as readonly string[]).includes(code ?? "") ? (code as FailureCode) : "unknown";
 
 /**
  * 계약 전 1번 등기부 (API.md 8-7, 시안 p14 입력 → 5-3 읽는 중 → 결과 · 3-4 읽기 실패).
@@ -87,6 +74,7 @@ export default function RegistryBeforeContractPage() {
   if (submit.isError && isApiError(submit.error)) {
     return (
       <RegistryFailure
+        kept={t("before.registry.failed.kept")}
         code={toFailure(submit.error.code)}
         position={position}
         onBack={backToForm}
@@ -195,6 +183,7 @@ function RegistryJob({
   if (job?.status === "FAILED" || isError || saved.isError) {
     return (
       <RegistryFailure
+        kept={t("before.registry.failed.kept")}
         code={toFailure(job?.error?.code)}
         position={position}
         onBack={onBack}
@@ -233,34 +222,6 @@ function RegistryJob({
           isTimedOut={isTimedOut}
         />
       </div>
-    </>
-  );
-}
-
-/** 3-4 등기부 읽기 실패: 신호색 없이 남아 있는 것 → 왜 → 어떻게 → 다시 시도 (디자인시스템 5-3) */
-function RegistryFailure({
-  code,
-  position,
-  onBack,
-  onRetry,
-}: {
-  code: FailureCode;
-  position: Position;
-  onBack: () => void;
-  onRetry: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <StepHeader position={position} onBack={onBack} />
-      <div className="flex flex-col gap-3 px-6 pb-6">
-        <h1 className="font-display text-title text-fg">{t("before.registry.failed.title")}</h1>
-        <p className="text-body text-fg-muted">{t("before.registry.failed.kept")}</p>
-        <p className="text-body text-fg">{t(`before.registry.failed.${code}`)}</p>
-        <LinkCard linkKey="iros" />
-        <RegistryNotice />
-      </div>
-      <BottomCTA primary={{ label: t("before.registry.otherFile"), onClick: onRetry }} />
     </>
   );
 }

@@ -9,7 +9,16 @@ import { missingClauseRequest } from "../src/features/tasks/clauseModel.ts";
 
 const languages = { en, zh, vi };
 // before/defaulter 상세는 동규형 담당. 공통 메뉴/할 일 제목은 이번 범위에 포함한다.
-const excluded = new Set(["before", "defaulter"]);
+// 동규 담당 화면 7묶음은 locales/contractFlow/{en,zh,vi}.ts 에 따로 있고 contract-flow-i18n.test.mjs 가 검사한다(#205)
+const excluded = new Set([
+    "onboarding",
+    "before",
+    "landlordTax",
+    "defaulter",
+    "me",
+    "withdraw",
+    "after",
+]);
 function flatten(value, prefix = "") {
     return Object.fromEntries(
         Object.entries(value).flatMap(([key, v]) => {

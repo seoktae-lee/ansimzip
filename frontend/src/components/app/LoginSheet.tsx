@@ -1,17 +1,18 @@
 import { Dialog } from "radix-ui";
 import { LoginSheetBody, type KakaoAction, type LoginNotice } from "@/features/auth/LoginSheetBody";
-import type { EmailLinkSender } from "@/features/auth/emailModel";
-/** 인증 방식 선택과 이메일 입력은 동일한 시트 안에서 전환한다. 닫으면 입력 상태를 폐기한다. */
+/** 로그인 수단은 같은 시트에서 고르고 OAuth 후에는 하던 화면으로 돌아온다. */
 export function LoginSheet({
   open,
   onOpenChange,
-  emailSender,
+  googleAction,
+  embedded,
   kakaoAction,
   notice,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  emailSender?: EmailLinkSender;
+  googleAction?: KakaoAction;
+  embedded?: boolean;
   kakaoAction?: KakaoAction;
   notice?: LoginNotice;
 }) {
@@ -24,7 +25,8 @@ export function LoginSheet({
           <LoginSheetBody
             key={notice ?? "default"}
             onClose={() => onOpenChange(false)}
-            emailSender={emailSender}
+            googleAction={googleAction}
+            embedded={embedded}
             kakaoAction={kakaoAction}
             notice={notice}
           />

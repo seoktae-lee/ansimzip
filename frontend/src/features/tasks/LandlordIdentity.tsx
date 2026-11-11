@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { OwnerMatchResponse } from "@/types/api";
+import { formatOwnerIssuedAt } from "./identityModel";
 import { TaskCompletionNotice } from "./TaskCompletionNotice";
 import { useRef, useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
@@ -10,7 +12,7 @@ import { EXTERNAL_LINKS } from "@/constants/externalLinks";
 import { cn } from "@/lib/utils";
 import { TaskDetailStep } from "./TaskDetailStep";
 
-/** 표시용 요약만 받는다. 이 화면에서 실명·신분증 정보를 입력받거나 저장하지 않는다. */
+/** 표시용 요약에는 실명·신분증 번호를 추가하지 않는다. 서버 대조는 별도 입력 영역을 쓴다. */
 export type IdentityRegistrySummary = {
   displayName: string;
   ownerCount: number;
@@ -21,6 +23,8 @@ type Props = {
   saveFeedback?: ReactNode;
   saving?: boolean;
   registry: IdentityRegistrySummary | null;
+  comparison?: ReactNode;
+  comparisonResult?: OwnerMatchResponse | null;
   initialAnswer?: "same" | "different" | null;
   onBack: () => void;
   onDone?: () => void;
@@ -33,6 +37,8 @@ export function LandlordIdentity({
   saveFeedback,
   saving = false,
   registry,
+  comparison,
+  comparisonResult,
   initialAnswer = null,
   onBack,
   onDone,
@@ -40,11 +46,17 @@ export function LandlordIdentity({
   onNext,
   onProxy,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [answer, setAnswer] = useState<"same" | "different" | null>(initialAnswer);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const copyText = useRef<HTMLTextAreaElement>(null);
-  const mismatch = answer === "different";
+  const live = comparison !== undefined;
+  const matched = live
+    ? comparisonResult?.ownerNameMatch === "MATCHED"
+    : !!registry && answer === "same";
+  const mismatch = live
+    ? comparisonResult?.ownerNameMatch === "NOT_MATCHED"
+    : answer === "different";
 
   async function copyQuestion() {
     try {
@@ -67,7 +79,26 @@ export function LandlordIdentity({
         {saveFeedback ?? (!onDone && <TaskCompletionNotice />)}
         <ol className="mt-6 space-y-6">
           <TaskDetailStep number={1} title={t("identity.ownerTitle")} mode={t("identity.inApp")}>
-            {registry ? (
+            {live && comparisonResult?.ownerNameMatch !== "NO_REGISTRY" ? (
+              <div className="bg-surface rounded-lg p-4">
+                <p className="text-label">{t("identity.basisHelp")}</p>
+                {comparisonResult && (
+                  <>
+                    <p className="text-label mt-3 font-semibold">
+                      {t("identity.basisId", { id: String(comparisonResult.registryCheckId) })}
+                    </p>
+                    <p className="text-caption text-fg-muted mt-1">
+                      {comparisonResult.issuedAt
+                        ? t("identity.issuedAt", {
+                            date: formatOwnerIssuedAt(comparisonResult.issuedAt, i18n.language),
+                          })
+                        : t("identity.issuedAtUnknown")}
+                    </p>
+                    <p className="text-caption text-fg-muted mt-2">{t("identity.basisCaution")}</p>
+                  </>
+                )}
+              </div>
+            ) : registry ? (
               <div className="bg-surface rounded-lg p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-heading font-bold">
@@ -108,31 +139,33 @@ export function LandlordIdentity({
           </TaskDetailStep>
 
           <TaskDetailStep number={2} title={t("identity.compareTitle")} mode={t("identity.manual")}>
-            <fieldset disabled={!registry} className="disabled:opacity-50">
-              <legend className="sr-only">{t("identity.compareTitle")}</legend>
-              <p className="text-body text-fg-muted">
-                {registry ? t("identity.compareDesc") : t("identity.locked")}
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                {(["same", "different"] as const).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={answer === value}
-                    onClick={() => {
-                      setAnswer(value);
-                      setCopyState("idle");
-                    }}
-                    className={cn(
-                      "focus-visible:ring-lime min-h-12 rounded-lg border px-3 text-base font-semibold focus-visible:ring-2 disabled:cursor-not-allowed",
-                      answer === value ? "border-lime" : "border-line",
-                    )}
-                  >
-                    {t(`identity.${value}`)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+            {comparison ?? (
+              <fieldset disabled={!registry} className="disabled:opacity-50">
+                <legend className="sr-only">{t("identity.compareTitle")}</legend>
+                <p className="text-body text-fg-muted">
+                  {registry ? t("identity.compareDesc") : t("identity.locked")}
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  {(["same", "different"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={answer === value}
+                      onClick={() => {
+                        setAnswer(value);
+                        setCopyState("idle");
+                      }}
+                      className={cn(
+                        "focus-visible:ring-lime min-h-12 rounded-lg border px-3 text-base font-semibold focus-visible:ring-2 disabled:cursor-not-allowed",
+                        answer === value ? "border-lime" : "border-line",
+                      )}
+                    >
+                      {t(`identity.${value}`)}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             {mismatch && (
               <div className="bg-amber-tint border-amber mt-4 rounded-lg border p-4" role="status">
                 <h3 className="text-label text-amber font-semibold">
@@ -220,7 +253,7 @@ export function LandlordIdentity({
               ? t("identity.proxy")
               : t("taskStatus.DONE"),
           onClick: mismatch ? onProxy : onDone,
-          disabled: !mismatch && (!registry || answer !== "same" || !onDone),
+          disabled: saving || (!mismatch && (!matched || !onDone)),
         }}
         secondary={
           onSkip

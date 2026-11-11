@@ -48,29 +48,12 @@ const vi: Resource = {
     discarded: "Hội thoại đã dán đã được xóa.",
     partial: "Chỉ tìm được một số ngày. Hãy bổ sung phần còn lại ở Sửa ngày.",
   },
-  emailLogin: {
-    title: "Tiếp tục bằng email",
-    intro: "Không cần mật khẩu. Đăng nhập bằng liên kết gửi đến email.",
-    label: "Địa chỉ email",
-    invalid: "Vui lòng kiểm tra địa chỉ email.",
-    error: "Không gửi được liên kết. Vui lòng thử lại sau.",
-    sent: "Đã gửi liên kết đến {{email}}.",
-    expires: "Hãy mở liên kết trong email trong vòng {{seconds}} giây.",
-    expired: "Liên kết đã hết hạn. Hãy yêu cầu liên kết mới.",
-    sending: "Đang gửi liên kết",
-    send: "Gửi liên kết đăng nhập",
-    resend: "Gửi lại liên kết",
-    wait: "Gửi lại sau {{seconds}} giây",
-    other: "Cách đăng nhập khác",
-    preview: "Ví dụ dành cho phát triển. Không gửi email thật.",
-    pending: "Chưa hỗ trợ đăng nhập bằng email. Hiện không gửi email.",
-    privacy: "Địa chỉ email đã nhập sẽ bị xóa khi bạn đóng bảng này.",
-    spam: "Nếu chưa nhận được email, hãy kiểm tra thư rác.",
-  },
   loginNotice: {
     failed: "Chưa hoàn tất đăng nhập Kakao. Hãy thử lại hoặc chọn đăng nhập bằng email.",
     cancelled: "Đã hủy đăng nhập Kakao. Bạn có thể thử lại hoặc chọn cách khác.",
     devFailed: "Đăng nhập thử nghiệm thất bại. Kiểm tra kết nối máy chủ rồi thử lại.",
+    googleFailed: "Chưa hoàn tất đăng nhập Google. Hãy thử lại hoặc chọn đăng nhập Kakao.",
+    googleCancelled: "Đã hủy đăng nhập Google. Bạn có thể thử lại hoặc chọn cách khác.",
   },
   extraSchedule: {
     title: "Thêm lịch khác",
@@ -251,6 +234,7 @@ const vi: Resource = {
       AGENT_LICENSE: "Kiểm tra đăng ký môi giới",
       CONTRACT_LEDGER_MATCH: "Đối chiếu hợp đồng và hồ sơ",
     },
+    balanceRegistryNote: "Kiểm tra lại hồ sơ đăng ký trước khi trả số tiền còn lại",
   },
   identity: {
     title: "Kiểm tra người ký có phải chủ nhà",
@@ -292,6 +276,26 @@ const vi: Resource = {
       "Nếu nhiều chủ, nên ký với tất cả. Nếu là công ty, kiểm tra chứng nhận con dấu pháp nhân và giấy tờ tùy thân của người đại diện.",
     proxy: "Đến việc số 2: Người đại diện",
     note: "Đây không phải tư vấn pháp lý. Nếu chưa rõ, hãy hỏi trực tiếp môi giới.",
+    basisHelp:
+      "Nhập tên ghi trên giấy tờ tùy thân để đối chiếu với chủ sở hữu trong hồ sơ đăng ký đã lưu.",
+    basisId: "Cơ sở đối chiếu · Kết quả hồ sơ đăng ký #{{id}}",
+    issuedAt: "Thời điểm tra cứu · {{date}} (giờ Hàn Quốc)",
+    issuedAtUnknown: "Không đọc được thời điểm tra cứu. Hãy kiểm tra trong bản gốc hồ sơ đăng ký.",
+    basisCaution:
+      "Đối chiếu với kết quả gần nhất đã đọc được tên chủ sở hữu. Nếu bạn đã kiểm tra nhiều căn nhà, hãy xác nhận bản gốc là hồ sơ đăng ký của căn nhà sẽ ký hợp đồng.",
+    nameLabel: "Họ tên ghi trên giấy tờ tùy thân",
+    namePrivacy:
+      "Tên chỉ được gửi khi bạn nhấn nút đối chiếu và không được lưu. Không nhập ngày sinh, số giấy tờ hay ảnh.",
+    checkName: "Đối chiếu tên",
+    checking: "Đang đối chiếu tên",
+    loginToCheck: "Đăng nhập để đối chiếu tên",
+    retryCheck: "Thử đối chiếu lại",
+    checkFailed: "Không thể đối chiếu. Hãy kiểm tra tên đã nhập và thử lại.",
+    noRegistryResult:
+      "Chưa có thông tin chủ sở hữu để đối chiếu. Hãy tải PDF lên ở bước kiểm tra hồ sơ đăng ký trước khi ký.",
+    nameMatched: "Tên bạn nhập trùng với một trong các chủ sở hữu trong hồ sơ đăng ký",
+    matchLimit:
+      "Đây chỉ là kết quả đối chiếu tên. Hãy tự kiểm tra người trước mặt, hợp đồng và giấy tờ tùy thân, và xác minh giấy tờ ở bên dưới.",
   },
   proxy: {
     title: "Có người đến thay chủ nhà không?",
@@ -332,6 +336,14 @@ const vi: Resource = {
       "Tên tài khoản khác tên chủ sở hữu trong hồ sơ. Hỏi môi giới lý do trước khi chuyển tiền.",
     namePrivacy: "Không lưu tên bạn nhập",
     note: "Không phải tư vấn pháp lý",
+    accountCheckScope:
+      "Nhập tên chủ tài khoản bạn đã tự kiểm tra trong ứng dụng ngân hàng để đối chiếu với chủ sở hữu trong hồ sơ đăng ký. Đây không phải tính năng tra cứu tài khoản.",
+    accountNamePrivacy:
+      "Tên chỉ được gửi khi bạn nhấn nút đối chiếu và không được lưu. Không nhập số tài khoản hay mật khẩu.",
+    accountNameMatched:
+      "Tên chủ tài khoản bạn nhập trùng với một trong các chủ sở hữu trong hồ sơ đăng ký",
+    accountMatchLimit:
+      "Đây chỉ là kết quả đối chiếu tên, chưa xác nhận ai thực sự sở hữu tài khoản hay người đại diện có được ủy quyền hay không. Nếu người đại diện đến, hãy kiểm tra cả giấy ủy quyền, giấy chứng nhận con dấu và gọi điện trực tiếp cho chủ nhà trước khi hoàn tất.",
   },
   agent: {
     title: "Kiểm tra đăng ký văn phòng môi giới",
@@ -493,7 +505,15 @@ const vi: Resource = {
     kakao: "Tiếp tục bằng Kakao",
     devLogin: "Đăng nhập thử nghiệm",
     later: "Để sau",
-    note: "Tùy cách đăng nhập, chúng tôi nhận biệt danh hoặc email. Không yêu cầu tên thật hay số điện thoại.",
+    note: "Chúng tôi chỉ nhận ID tài khoản để nhận diện thành viên. Không yêu cầu email, tên hay số điện thoại.",
+    google: "Tiếp tục với Google",
+    googlePrivacy: "Chúng tôi không nhận email hay tên trong tài khoản Google.",
+    externalBrowser:
+      "Hãy mở trang này bằng Chrome hoặc Safari để đăng nhập Google. Bạn có thể sao chép địa chỉ và dán vào trình duyệt.",
+    copyAddress: "Sao chép địa chỉ",
+    addressCopied: "Đã sao chép địa chỉ. Hãy dán vào Chrome hoặc Safari.",
+    copyManually: "Không thể tự sao chép. Nhấn giữ địa chỉ bên dưới để sao chép.",
+    appAddress: "Địa chỉ để mở trong trình duyệt",
   },
   checkResult: {
     NO_ISSUE: "Không có điểm đáng chú ý",
@@ -582,6 +602,7 @@ const vi: Resource = {
     },
   },
   task: {
+    REGISTRY_BEFORE_BALANCE: { title: "Kiểm tra hồ sơ đăng ký trước khi trả số tiền còn lại" },
     REGISTRY_BEFORE_CONTRACT: {
       title: "Kiểm tra địa chỉ và nợ qua hồ sơ đăng ký",
     },

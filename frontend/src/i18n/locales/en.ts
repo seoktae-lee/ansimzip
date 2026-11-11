@@ -49,29 +49,12 @@ const en: Resource = {
     discarded: "The pasted chat has already been deleted.",
     partial: "Only some dates were found. Add the rest under Edit dates.",
   },
-  emailLogin: {
-    title: "Continue with email",
-    intro: "No password needed. Sign in using a link sent to your email.",
-    label: "Email address",
-    invalid: "Check your email address.",
-    error: "Could not send the link. Try again shortly.",
-    sent: "Link sent to {{email}}.",
-    expires: "Open the email link within {{seconds}} seconds.",
-    expired: "The link expired. Request a new one.",
-    sending: "Sending link",
-    send: "Send sign-in link",
-    resend: "Resend link",
-    wait: "Resend in {{seconds}} seconds",
-    other: "Other sign-in options",
-    preview: "Development example. No email is sent.",
-    pending: "Email sign-in is not ready yet. No email will be sent.",
-    privacy: "Your email input is cleared when you close this sheet.",
-    spam: "If the email is missing, check your spam folder.",
-  },
   loginNotice: {
-    failed: "Kakao sign-in did not finish. Try again or choose email sign-in.",
+    failed: "Kakao sign-in did not finish. Try again or continue with Google.",
+    googleFailed: "Google sign-in did not finish. Try again or continue with Kakao.",
     cancelled: "Kakao sign-in was cancelled. Try again or choose another option.",
-    devFailed: "Developer sign-in failed. Check the backend connection and retry.",
+    googleCancelled: "Google sign-in was cancelled. Try again or choose another option.",
+    devFailed: "Developer sign-in failed. Check the backend connection and try again.",
   },
   extraSchedule: {
     title: "Add another event",
@@ -254,6 +237,7 @@ const en: Resource = {
       AGENT_LICENSE: "Check agent registration",
       CONTRACT_LEDGER_MATCH: "Compare contract and records",
     },
+    balanceRegistryNote: "Check the registry again before you send the balance payment",
   },
   identity: {
     title: "Check that you are signing with the landlord",
@@ -295,6 +279,25 @@ const en: Resource = {
       "For multiple owners, signing with all of them is recommended. For a company, check its corporate seal certificate and the representative’s ID.",
     proxy: "Go to task 2: Representative",
     note: "Not legal advice. If unsure, ask the agent directly.",
+    basisHelp: "Enter the name on the ID to compare it with the owner in your saved registry.",
+    basisId: "Compared with · Registry result #{{id}}",
+    issuedAt: "Issued · {{date}} (Korea time)",
+    issuedAtUnknown: "We couldn't read when the registry was issued. Check the original registry.",
+    basisCaution:
+      "We compare with the latest result where the owner's name was read. If you checked several homes, make sure the original is the registry of the home you are renting.",
+    nameLabel: "Name on the ID",
+    namePrivacy:
+      "The name is sent only when you tap Compare and is not saved. Do not enter a date of birth, ID number or photo.",
+    checkName: "Compare name",
+    checking: "Comparing the name",
+    loginToCheck: "Sign in to compare the name",
+    retryCheck: "Try comparing again",
+    checkFailed: "We couldn't compare. Check the name you entered and try again.",
+    noRegistryResult:
+      "There is no owner information to compare with. Upload the PDF in the pre-contract registry check.",
+    nameMatched: "The name you entered matches one of the owners in the registry",
+    matchLimit:
+      "This only compares names. Check the person, the contract and the ID in front of you yourself, and verify the ID below.",
   },
   proxy: {
     title: "Did someone come on the landlord’s behalf?",
@@ -334,6 +337,14 @@ const en: Resource = {
       "The account name differs from the registered owner’s name. Ask the agent why before sending money.",
     namePrivacy: "The name you enter is not stored",
     note: "Not legal advice",
+    accountCheckScope:
+      "Enter the account holder name you checked in your bank app to compare it with the owner in the registry. This does not look up the account.",
+    accountNamePrivacy:
+      "The name is sent only when you tap Compare and is not saved. Do not enter an account number or password.",
+    accountNameMatched:
+      "The account holder name you entered matches one of the owners in the registry",
+    accountMatchLimit:
+      "This only compares names. It does not confirm who owns the account or whether the representative is authorized. If a representative came, also check the power of attorney and seal certificate, and call the landlord directly before marking this done.",
   },
   agent: {
     title: "Check the agency’s registration",
@@ -493,11 +504,19 @@ const en: Resource = {
   },
   auth: {
     sheetTitle: "Sign in to save your schedule",
-    sheetDesc: "Continue on other devices and receive D-Day reminders.",
+    sheetDesc: "Continue on another device and get D-Day reminders.",
     kakao: "Continue with Kakao",
+    google: "Continue with Google",
+    googlePrivacy: "We do not request your Google account email or name.",
+    externalBrowser:
+      "Open this page in Chrome or Safari to sign in with Google. Copy the address and paste it into your browser.",
+    copyAddress: "Copy address",
+    addressCopied: "Address copied. Paste it into Chrome or Safari.",
+    copyManually: "Could not copy automatically. Press and hold the address below to copy it.",
+    appAddress: "Address to open in a browser",
     devLogin: "Developer sign-in",
-    later: "Later",
-    note: "Depending on the sign-in method, we receive a nickname or email address. We do not request your real name or phone number.",
+    later: "Maybe later",
+    note: "We only request an account ID. We do not request your email, name or phone number.",
   },
   checkResult: {
     NO_ISSUE: "No notable findings",
@@ -586,6 +605,7 @@ const en: Resource = {
     },
   },
   task: {
+    REGISTRY_BEFORE_BALANCE: { title: "Check the registry before the balance payment" },
     REGISTRY_BEFORE_CONTRACT: {
       title: "Check address and debts in the registry",
     },

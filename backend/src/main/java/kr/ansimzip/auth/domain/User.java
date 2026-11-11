@@ -25,6 +25,9 @@ public class User {
     /** 카카오 회원번호. dev-login 사용자는 null */
     private Long kakaoId;
 
+    @Column(length = 255)
+    private String googleSub;
+
     @Column(nullable = false, length = 20)
     private String nickname;
 
@@ -58,5 +61,25 @@ public class User {
     /** local 프로필 dev-login 전용 사용자 */
     public static User dev(String nickname, OffsetDateTime now) {
         return new User(null, nickname, now);
+    }
+
+    /**
+     * {@code PATCH /me}(동규 {@code user/}). null 인 값은 그대로 둔다. 언어나 외국인 여부가 처음 들어오면 온보딩을 마친 것으로
+     * 기록한다(API.md 8-1 온보딩 연결).
+     */
+    public void updateProfile(
+            String nickname,
+            Boolean isForeigner,
+            Language language,
+            Boolean notificationEnabled,
+            OffsetDateTime now) {
+        if (nickname != null) this.nickname = nickname;
+        if (isForeigner != null) this.isForeigner = isForeigner;
+        if (language != null) this.language = language;
+        if (notificationEnabled != null) this.notificationEnabled = notificationEnabled;
+        if (onboardedAt == null && (isForeigner != null || language != null)) {
+            this.onboardedAt = now;
+        }
+        this.updatedAt = now;
     }
 }
