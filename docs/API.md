@@ -1155,6 +1155,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-07 | v1.0.20 | 계약 중 2번 예금주 이름 대조에 기존 owner-match API 재사용 명시. 원문 이름의 브라우저 비교 대신 서버 해시 대조, 은행 조회/대리권 판정과 구분, 분기 변경 시 초안 폐기와 명시적 완료 저장. v1.0.19는 잔금 전 할 일 명세 PR #140에서 사용 |
 | 2026-11-08 | v1.0.22 | 8-1 `PATCH /me` 검증 규칙(닉네임 글자 수 · 제어 문자, `null` = `REQUIRED`, 틀린 칸 모아 400, 모르는 키 무시), `onboardedAt`은 언어 · 외국인 여부가 처음 들어올 때 한 번 기록. `DELETE /me` 순서와 이미 탈퇴한 세션 `401` |
 | 2026-11-11 | v1.0.25 | 8-6 표준 특약 응답에 `sourceUrl`(공식 출처 HTTPS URL) 추가, `source`를 표준계약서 개정일 · 쪽까지 구체화. 첫 범위 · 전사 기준은 표준 특약 목록 부록으로 연결 |
+| 2026-11-11 | v1.0.26 | 8-6 `POST /clause-checks` 결과를 세 특약 상태(`INCLUDED` · `MISSING` · `UNCLEAR`)로 고정하고 `requestMessage`는 빠진 항목 공식 원문만 서버가 조합(UNCLEAR가 있거나 빠진 게 없으면 빈 문자열). 10장 `TEXT_TOO_LONG`에 특약 3,000자 추가. 세부는 GPT 특약 대조 부록 |
 
 
 ## 수동 일정 편집 부록
