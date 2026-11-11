@@ -561,6 +561,7 @@ const ko = {
     AGENT_LICENSE: { title: "중개사 등록·영업 확인" },
     CONTRACT_LEDGER_MATCH: { title: "계약서·건축물대장 대조" },
     STANDARD_CLAUSE: { title: "표준 특약 대조" },
+    REGISTRY_BEFORE_BALANCE: { title: "잔금 보내기 전 등기부 확인" },
     MOVE_IN_REPORT: { title: "잔금 송금 후 전입신고" },
     LEASE_REPORT: { title: "주택 임대차 신고" },
     REGISTRY_AFTER_MOVE_IN: { title: "전입 다음 날 등기부 확인" },
@@ -737,6 +738,49 @@ const ko = {
     INTERNAL_ERROR: "잠시 후 다시 시도해 주세요",
     retry: "다시 시도",
   },
+  me: {
+    title: "내 정보",
+    loading: "내 정보를 불러오는 중이에요",
+    loadError: "내 정보를 불러오지 못했어요",
+    saveError: "저장하지 못했어요. 잠시 후 다시 시도해 주세요",
+    signedOutDesc:
+      "로그인하면 닉네임 · 언어 · 알림 설정이 저장되고, 다른 기기에서도 이어서 볼 수 있어요.",
+    login: "로그인하기",
+    greeting: "{{nickname}} 님",
+    editNickname: "닉네임 바꾸기",
+    nicknameLabel: "닉네임",
+    nicknameHint: "1~20글자. 실명이 아니어도 괜찮아요",
+    cancel: "취소",
+    save: "저장",
+    language: "언어",
+    foreigner: "외국인이에요",
+    foreignerDesc: "켜면 체류지 변경신고(15일 이내) 할 일이 타임라인에 들어가요",
+    notification: "알림",
+    notificationDesc: "기한 전날 20:00 · 당일 08:00에 알려 드려요",
+    notStoredTitle: "저장하지 않는 것",
+    notStoredDesc:
+      "등기부 PDF 원본과 카톡 대화 원문은 저장하지 않아요. 확인에 필요한 값만 남기고 원본은 바로 지워요.",
+    logout: "로그아웃",
+    withdraw: "내 데이터 모두 지우기",
+  },
+  withdraw: {
+    title: "내 데이터 모두 지우기",
+    desc: "탈퇴하면 아래 정보가 바로 지워지고 되돌릴 수 없어요.",
+    items: {
+      contract: "내 계약 정보 (주소 · 보증금 · 날짜)",
+      schedule: "내 일정과 타임라인",
+      tasks: "할 일 완료 표시",
+      registry: "등기부 확인 결과",
+      push: "알림 받는 기기 정보",
+    },
+    browser: "이 브라우저에 남은 안심집 기록도 같이 지워요.",
+    confirm: "모두 지워지는 걸 확인했어요",
+    submit: "모두 지우고 탈퇴하기",
+    back: "돌아가기",
+    note: "다시 로그인하면 새 계정으로 시작해요",
+    failed: "지우지 못했어요. 잠시 후 다시 시도해 주세요",
+    signedOut: "로그인한 상태에서만 지울 수 있어요.",
+  },
   after: {
     timeline: {
       title: "계약 후 타임라인",
@@ -806,6 +850,63 @@ const ko = {
       applyTitle: "기한 안에 신청하기",
       applyDesc:
         "계약 기간의 절반이 지나기 전에 신청해야 해요. 은행이나 보증기관 앱에서도 할 수 있어요.",
+    },
+    REGISTRY_BEFORE_BALANCE: {
+      title: "잔금 보내기 전에\n등기부를 다시 봐요",
+      intro:
+        "계약한 뒤 잔금을 보내기 전까지 집에 새 근저당(집을 담보로 한 빚)이 생기지 않았는지 봐요. 잔금을 보내는 날, 보내기 전에 뗀 등기부로 확인해요.",
+    },
+    REGISTRY_AFTER_MOVE_IN: {
+      title: "전입 다음 날\n등기부를 다시 봐요",
+      intro:
+        "전입신고 효력은 신고한 다음 날 0시부터, 은행 근저당은 설정한 그날부터 생겨요. 그 하루 사이에 새 근저당이 생기지 않았는지 다음 날 뗀 등기부로 확인해요.",
+    },
+    registry: {
+      when: {
+        REGISTRY_BEFORE_BALANCE: "{{date}} 잔금 보내기 전에 그날 뗀 등기부를 올려요",
+        REGISTRY_AFTER_MOVE_IN: "{{date}}에 그날 뗀 등기부를 올려요",
+      },
+      notYet: {
+        REGISTRY_BEFORE_BALANCE:
+          "잔금일({{date}})이 아직 안 왔어요. 지금 올려도 되지만 잔금 보내는 날 한 번 더 떼어 봐야 그 사이 기록까지 보여요.",
+        REGISTRY_AFTER_MOVE_IN:
+          "확인할 날({{date}})이 아직 안 왔어요. 지금 올려도 되지만 그날 한 번 더 떼어 봐야 전입 당일에 생긴 기록까지 보여요.",
+      },
+      lastResult: "지난 결과 다시 보기",
+      analyze: "등기부 분석하기",
+      pdfNote: "올린 PDF는 분석 후 바로 지워요",
+      freshFile: "오늘 뗀 등기부 올리기",
+      toTimeline: "타임라인으로",
+      ask: "중개사에게 물어볼 문구 만들기",
+      askSoon: "문구 만들기는 준비 중이에요",
+      failedKept: "타임라인과 지난 결과는 그대로 있어요",
+      guestTitle: "로그인하면 비교할 수 있어요",
+      guestDesc:
+        "계약 전에 올린 등기부와 비교해서 새로 생긴 대출을 찾아요. 비교하려면 결과를 저장해야 해서 로그인이 필요해요.",
+      login: "로그인하고 등기부 올리기",
+      result: {
+        needsCheckTitle: {
+          REGISTRY_BEFORE_BALANCE: "잔금 송금 전에 확인할 사항이 있어요",
+          REGISTRY_AFTER_MOVE_IN: "전입 다음 날 확인할 사항이 있어요",
+        },
+        noIssueTitle: "계약일 이후 접수된 대출은 없어요",
+        base: "비교 기준 · 계약일",
+        noBase:
+          "같은 집의 계약 전 등기부가 없어 비교하지 못했어요. 기록된 근저당이 있으면 확인 필요로 보여 드려요.",
+        stale:
+          "{{date}}에 뗀 등기부예요. 그 뒤에 생긴 기록은 보이지 않아요. 오늘 다시 떼서 올려 주세요.",
+        staleUnknown:
+          "언제 뗀 등기부인지 읽지 못했어요. 그 사이 기록을 보려면 오늘 다시 떼서 올려 주세요.",
+        loanTitle: "계약일 이후 접수된 대출 여부",
+        loanItem: "{{date}} 접수 · 채권최고액 {{amount}}",
+        loanAsk: {
+          REGISTRY_BEFORE_BALANCE:
+            "잔금 송금 전에 중개사·집주인에게 물어보세요. 판단은 직접 하세요.",
+          REGISTRY_AFTER_MOVE_IN:
+            "중개사·집주인에게 물어보고 등기부 원본을 직접 확인하세요. 판단은 직접 하세요.",
+        },
+        loanNone: "계약 전 등기부에 없던 근저당은 없어요",
+      },
     },
   },
   placeholder: {
