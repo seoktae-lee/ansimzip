@@ -11,6 +11,7 @@ import {
     getLoanCard,
     needsFreshCopy,
     shouldAutoFinish,
+    shouldOfferManualFinish,
 } from "../src/features/after/recheckModel.ts";
 
 const task = (taskCode, order, extra = {}) => ({
@@ -203,4 +204,19 @@ test("방금 올린 오늘 등기부일 때만 자동으로 할 일을 끝낸다
     assert.equal(shouldAutoFinish(true, recheck({ isStale: true })), false);
     // 지난 결과 다시 보기는 저장하지 않는다
     assert.equal(shouldAutoFinish(false, recheck()), false);
+});
+
+test("새 대출이 있으면(확인 필요) 자동으로 끝내지 않고 직접 끝내는 버튼을 준다", () => {
+    const needsCheck = recheck({ mortgage: mortgage("VIOLATION", [item("2", true)]) });
+    assert.equal(shouldAutoFinish(true, needsCheck), false);
+    assert.equal(shouldOfferManualFinish(needsCheck), true);
+    // 문제없으면 버튼 없이 자동 완료
+    assert.equal(shouldOfferManualFinish(recheck()), false);
+    // 예전 등기부면 먼저 오늘 뗀 등기부를 올리게 한다
+    assert.equal(
+        shouldOfferManualFinish(
+            recheck({ isStale: true, mortgage: mortgage("NEEDS_CHECK", [item("2", true)]) }),
+        ),
+        false,
+    );
 });

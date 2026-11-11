@@ -9,3 +9,5 @@ server:
 ansimzip:
   kakao:
     allow-http: true
+  google:
+    allow-http: true
