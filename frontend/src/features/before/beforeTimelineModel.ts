@@ -60,7 +60,7 @@ export function statusesFromServer(
 /** 비로그인 완료 저장(localStorage["ansimzip.tasks"]). 로그인 직후 POST /tasks/sync 가 이 값을 옮긴다 */
 export function withStoredStatus<T extends object>(
   stored: T | null,
-  taskCode: BeforeTaskCode,
+  taskCode: TaskCode,
   status: TaskStatus,
   now: Date,
 ) {

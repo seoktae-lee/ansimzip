@@ -173,8 +173,11 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            // 계약 후 할 일 상세. 그 밖의 코드는 이 화면이 준비 중 안내를 보여 준다
             path: "/tasks/:taskCode",
-            element: <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />,
+            lazy: async () => ({
+              Component: (await import("@/features/after/AfterTaskPage")).default,
+            }),
           },
           {
             path: "/schedule",
