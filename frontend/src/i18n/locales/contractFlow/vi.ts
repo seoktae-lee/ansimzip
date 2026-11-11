@@ -1,0 +1,384 @@
+// 계약 전 · 계약 후 · 내 정보 · 온보딩 화면 베트남어 문구. 설명은 contractFlow/en.ts 맨 위 참고.
+import type { Resource } from "@/i18n";
+
+const vi = {
+  onboarding: {
+    title: "Xin chào,\nchào mừng bạn",
+    who: "Chọn công dân Hàn Quốc hoặc người nước ngoài",
+    korean: "Công dân Hàn Quốc",
+    foreigner: "Người nước ngoài",
+    language: "Chọn ngôn ngữ",
+  },
+  before: {
+    toTimeline: "Về dòng thời gian",
+    address: {
+      label: "Địa chỉ nhà",
+      placeholder: "Tìm theo địa chỉ tên đường hoặc số lô",
+      change: "Đổi",
+      empty: "Không có kết quả",
+      dong: "Tòa (dong)",
+      ho: "Phòng (ho)",
+    },
+    price: {
+      title: "Xem tiền đặt cọc bằng bao nhiêu %\ngiá công bố chính thức",
+      desc: "Đặt giá do nhà nước công bố cạnh tiền đặt cọc của bạn và chỉ tính tỷ lệ",
+      houseTypeLabel: "Loại nhà",
+      houseType: {
+        VILLA: "Nhà nhiều hộ (villa)",
+        APARTMENT: "Căn hộ chung cư",
+        OFFICETEL: "Officetel",
+      },
+      officetelSoon: "Officetel đang được chuẩn bị",
+      depositLabel: "Tiền đặt cọc (đơn vị 10.000 won)",
+      depositPlaceholder: "Ví dụ: 20000",
+      depositPreview: "{{amount}} won",
+      areaLabel: "Diện tích sử dụng riêng (㎡, không bắt buộc)",
+      areaPlaceholder: "Diện tích ghi trong hợp đồng",
+      areaHint: "Nếu nhập, chỉ hiện các giao dịch có diện tích tương tự",
+      search: "Tính tỷ lệ",
+      searching: "Đang tải giá công bố và giá giao dịch thực tế",
+      privacyNote: "Chúng tôi không lưu địa chỉ và tiền đặt cọc bạn nhập",
+      ratioLabel: "Tiền đặt cọc ÷ {{priceName}}",
+      deposit: "Tiền đặt cọc của tôi",
+      baseYear: "{{priceName}} năm {{year}}",
+      priceName: {
+        PUBLIC_HOUSING_PRICE: "giá nhà chung cư công bố",
+        NTS_STANDARD_PRICE: "giá tiêu chuẩn của Cục Thuế Quốc gia",
+      },
+      priceNote:
+        "Giá công bố do nhà nước định và công bố mỗi năm nên khác với giá thị trường. Hãy xem tỷ lệ và tự quyết định.",
+      notFoundTitle: "Không tìm thấy giá công bố của căn nhà này",
+      notFoundDesc:
+        "Có thể tòa · phòng được ghi khác với dữ liệu công bố, hoặc là tòa nhà mới chưa được công bố giá. Hãy kiểm tra lại tòa · phòng, hoặc tự tìm trên trang tra cứu giá công bố bất động sản (realtyprice.kr).",
+      unavailableTitle: "Không tải được giá công bố",
+      unavailableDesc:
+        "Máy chủ của cơ quan không phản hồi. Điều này không có nghĩa là không có giá công bố.",
+      failedTitle: "Không tra cứu được",
+      failedKept: "Địa chỉ và tiền đặt cọc bạn nhập vẫn còn trên màn hình này",
+      tradesTitle: "Giao dịch mua bán trong cùng tòa nhà",
+      tradesPeriod: "{{from}} ~ {{to}} · Giá giao dịch thực tế của Bộ Đất đai",
+      tradesEmpty:
+        "Không có giao dịch mua bán nào được khai báo trong tòa nhà này trong thời gian này",
+      tradeFloor: "Tầng {{floor}}",
+      tradeBasement: "Tầng hầm {{floor}}",
+      tradeArea: "{{area}}㎡",
+      tradesNote:
+        "Đây là giá mua bán nhà, không phải tiền đặt cọc thuê nhà. Đã loại bỏ các giao dịch bị hủy.",
+      done: "Xong",
+      searchAnother: "Tra cứu nhà khác",
+    },
+    timeline: {
+      heading: "Cần xem trước khi ký",
+      first: "Làm việc này trước",
+      preparing: "Đang chuẩn bị",
+      laterTitle: "Sẽ hiện khi bạn nhập ngày ký và ngày trả nốt tiền",
+      laterDesc:
+        "D-Day trả nốt tiền · khai báo chuyển đến có hiệu lực (0 giờ ngày hôm sau) · xem lại sổ đăng ký · khai báo thay đổi nơi cư trú của người nước ngoài",
+    },
+    registry: {
+      title: "Tải sổ đăng ký lên để xem các khoản nợ",
+      desc: "Kiểm tra thế chấp và tịch biên được ghi trong sổ đăng ký bất động sản",
+      fileRequired: "Hãy chọn file PDF sổ đăng ký",
+      nameLabel: "Tên chủ nhà",
+      namePlaceholder: "Tên ghi trong hợp đồng",
+      nameHint: "Chỉ dùng để so sánh với tên chủ sở hữu trong sổ đăng ký",
+      analyze: "Phân tích sổ đăng ký",
+      privacyNote: "File PDF gốc và tên chủ nhà sẽ bị xóa ngay khi phân tích xong",
+      reading: "Đang đọc sổ đăng ký",
+      toDefaulter: "Đến tra cứu tên chủ nhà trong danh sách",
+      otherFile: "Tải file khác lên",
+      result: {
+        needsCheckTitle: "Có điều cần kiểm tra trước khi ký",
+        noIssueTitle: "Đã kiểm tra nội dung ghi trong sổ đăng ký",
+        needsCheckChip: "Cần kiểm tra {{count}} mục",
+        issuedAt: "Thời điểm xem · {{date}}",
+        pending:
+          "Sổ đăng ký này có hồ sơ đăng ký đang được xử lý. Hãy lấy bản mới sau khi xử lý xong và kiểm tra lại.",
+        sourceMismatch:
+          "Phần tóm tắt và nội dung chính không khớp. Hãy tự kiểm tra sổ đăng ký gốc.",
+        address: {
+          title: "Địa chỉ chi tiết có khớp không",
+          matched: "Địa chỉ trong sổ đăng ký khớp với địa chỉ chi tiết bạn nhập",
+          notMatched:
+            "Địa chỉ trong sổ đăng ký khác với địa chỉ bạn nhập, hoặc không xác nhận được tòa · phòng",
+        },
+        ownership: {
+          title: "Chủ nhà · quyền sở hữu",
+          MATCHED: "Chủ nhà trong hợp đồng trùng tên với chủ sở hữu trong sổ đăng ký",
+          NOT_MATCHED: "Chủ nhà trong hợp đồng khác tên với chủ sở hữu trong sổ đăng ký",
+          NOT_PROVIDED: "Bạn chưa nhập tên chủ nhà nên chưa so sánh",
+          NO_REGISTRY: "Không có sổ đăng ký để so sánh",
+          trust:
+            "Có ghi nhận ủy thác. Không thể cho thuê nếu không có sự đồng ý của công ty ủy thác",
+          noTrust: "Không có ghi nhận ủy thác",
+        },
+        mortgage: {
+          title: "Thế chấp · nợ được trả trước bạn",
+          none: "Không có thế chấp nào được ghi",
+          some: "{{count}} khoản thế chấp · tổng số tiền bảo đảm tối đa {{total}}",
+          item: "Thứ tự {{rank}} · tiếp nhận {{date}} · {{amount}}",
+          unknownAmount: "Cần kiểm tra số tiền",
+        },
+        restriction: {
+          title: "Tịch biên · tịch biên tạm thời",
+          none: "Không có tịch biên hay tịch biên tạm thời nào được ghi",
+          some: "Có {{count}} ghi nhận",
+          item: "{{type}} · tiếp nhận {{date}}",
+          ask: "Hãy hỏi môi giới và chủ nhà trước khi ký. Bạn tự quyết định.",
+          SEIZURE: "Tịch biên",
+          PROVISIONAL_SEIZURE: "Tịch biên tạm thời",
+          AUCTION: "Quyết định bắt đầu đấu giá",
+          LEASEHOLD_REGISTRATION: "Đăng ký quyền thuê",
+        },
+      },
+      failed: {
+        title: "Không đọc được sổ đăng ký",
+        kept: "Tên và địa chỉ bạn nhập vẫn còn trên màn hình này",
+        REGISTRY_NO_TEXT:
+          "File PDF này không có chữ (là ảnh quét). Hãy tải nguyên file PDF bạn đã xem trên Văn phòng Đăng ký Internet (iros.go.kr).",
+        REGISTRY_NOT_REGISTRY:
+          "Có vẻ đây không phải file PDF giấy chứng nhận toàn bộ nội dung đăng ký. Hãy chọn lại file.",
+        REGISTRY_PARSE_FAILED:
+          "Không đọc được định dạng sổ đăng ký. Hãy tự kiểm tra sổ đăng ký gốc.",
+        REGISTRY_NOT_PDF: "Chỉ có thể tải lên file PDF.",
+        FILE_TOO_LARGE: "Chỉ có thể tải lên file từ 10MB trở xuống.",
+        unknown: "Hãy thử lại sau giây lát.",
+      },
+    },
+  },
+  landlordTax: {
+    title: "Kiểm tra thuế\nchủ nhà còn nợ",
+    intro:
+      "Nếu nhà bị đấu giá khi chủ nhà còn nợ thuế, khoản thuế nợ có thể được trả trước tiền đặt cọc của bạn. Người thuê không thể tự xem thuế của chủ nhà, nên hãy yêu cầu xem giấy chứng nhận trước khi ký.",
+    dutyTitle: "Giấy tờ chủ nhà phải cho xem",
+    dutyChip: "Bắt buộc kiểm tra",
+    dutyDesc:
+      "Theo Luật Bảo vệ Thuê nhà ở (Điều 3-7), khi ký hợp đồng chủ nhà phải cho người thuê xem <em>giấy chứng nhận nộp thuế quốc gia</em> và <em>giấy chứng nhận nộp thuế địa phương</em> (giấy chứng nhận đã nộp đủ thuế).",
+    howTitle: "Cách kiểm tra",
+    askTitle: "Yêu cầu xem giấy chứng nhận đã nộp đủ thuế",
+    askDesc:
+      "Thông qua môi giới, hãy yêu cầu chủ nhà mang giấy chứng nhận đã nộp đủ thuế quốc gia · địa phương còn hiệu lực vào ngày ký.",
+    issueWhere: "Chủ nhà có thể lấy ngay tại đây",
+    issue: {
+      hometax: "Nơi chủ nhà lấy giấy chứng nhận nộp thuế quốc gia",
+      gov24: "Nơi chủ nhà lấy giấy chứng nhận nộp thuế quốc gia · địa phương",
+      wetax: "Nơi chủ nhà lấy giấy chứng nhận nộp thuế địa phương",
+    },
+    consentTitle: "Nhận sự đồng ý cho xem thay cho giấy chứng nhận",
+    consentDesc:
+      "Thay cho giấy chứng nhận, chủ nhà có thể đồng ý cho bạn xem thuế còn nợ. Khi đó bạn có thể đến cơ quan thuế hoặc ủy ban thành phố · huyện · quận để tự xem.",
+    unpaidTitle: "Nếu có thuế còn nợ",
+    unpaidDesc:
+      "Bạn có thể hỏi môi giới · chủ nhà số tiền và khi nào sẽ nộp, rồi yêu cầu ghi vào điều khoản đặc biệt của hợp đồng. Có ký hay không là do bạn quyết định.",
+    disclaimer: "※ Thông tin chỉ để tham khảo, không thay thế hiệu lực pháp lý.",
+    done: "Xong",
+    toTimeline: "Về dòng thời gian",
+  },
+  defaulter: {
+    done: "Xong",
+    title: "Tìm tên chủ nhà trong danh sách công khai",
+    desc: "So sánh tên với danh sách người thường xuyên không trả nợ do Tổng công ty Bảo lãnh Nhà ở và Đô thị Hàn Quốc (HUG) công bố.",
+    nameLabel: "Tên chủ nhà ghi trong hợp đồng",
+    namePlaceholder: "Tên người hoặc tên công ty",
+    search: "Tìm trong danh sách",
+    searching: "Đang kiểm tra danh sách. Thường mất 3–6 giây.",
+    privacy: "Chúng tôi không lưu tên bạn nhập",
+    matchedTitle: "Danh sách có người trùng tên",
+    sameName: "Có thể là người khác trùng tên",
+    corporation: "Pháp nhân",
+    age: "{{age}} tuổi",
+    notMatchedTitle: "Không tìm thấy người trùng tên trong danh sách",
+    notGuaranteed:
+      "Không có tên trong danh sách không bảo đảm chủ nhà có khả năng trả lại tiền đặt cọc",
+    baseDate: "Danh sách tính đến {{date}} · Tổng công ty Bảo lãnh Nhà ở và Đô thị Hàn Quốc (HUG)",
+    unavailableTitle: "Không kiểm tra được danh sách",
+    unavailableDesc:
+      "Máy chủ của cơ quan không phản hồi. Điều này không có nghĩa là tên không có trong danh sách.",
+    officialLink: "Tự kiểm tra trên trang web của HUG",
+    searchAnother: "Tìm tên khác",
+    toTimeline: "Về dòng thời gian",
+  },
+  me: {
+    title: "Thông tin của tôi",
+    loading: "Đang tải thông tin của bạn",
+    loadError: "Không tải được thông tin của bạn",
+    saveError: "Không lưu được. Hãy thử lại sau giây lát",
+    signedOutDesc:
+      "Đăng nhập để lưu biệt danh, ngôn ngữ, cài đặt thông báo và tiếp tục xem trên thiết bị khác.",
+    login: "Đăng nhập",
+    greeting: "{{nickname}}",
+    editNickname: "Đổi biệt danh",
+    nicknameLabel: "Biệt danh",
+    nicknameHint: "1–20 ký tự. Không cần là tên thật",
+    cancel: "Hủy",
+    save: "Lưu",
+    language: "Ngôn ngữ",
+    foreigner: "Tôi là người nước ngoài",
+    foreignerDesc:
+      "Bật lên để thêm việc khai báo thay đổi nơi cư trú (trong 15 ngày) vào dòng thời gian",
+    notification: "Thông báo",
+    notificationDesc: "Nhắc bạn lúc 20:00 ngày hôm trước và 08:00 ngày đến hạn",
+    notStoredTitle: "Những gì chúng tôi không lưu",
+    notStoredDesc:
+      "Chúng tôi không lưu file PDF sổ đăng ký gốc và nguyên văn cuộc trò chuyện KakaoTalk. Chỉ giữ các giá trị cần để kiểm tra và xóa bản gốc ngay.",
+    logout: "Đăng xuất",
+    withdraw: "Xóa toàn bộ dữ liệu của tôi",
+  },
+  withdraw: {
+    title: "Xóa toàn bộ dữ liệu của tôi",
+    desc: "Khi rời đi, thông tin dưới đây sẽ bị xóa ngay và không thể khôi phục.",
+    items: {
+      contract: "Thông tin hợp đồng (địa chỉ · tiền đặt cọc · ngày)",
+      schedule: "Lịch và dòng thời gian của tôi",
+      tasks: "Đánh dấu việc đã làm",
+      registry: "Kết quả kiểm tra sổ đăng ký",
+      push: "Thông tin thiết bị nhận thông báo",
+    },
+    browser: "Dữ liệu AnsimZip còn trong trình duyệt này cũng sẽ bị xóa.",
+    confirm: "Tôi hiểu mọi thứ sẽ bị xóa",
+    submit: "Xóa tất cả và rời đi",
+    back: "Quay lại",
+    note: "Nếu đăng nhập lại, bạn sẽ bắt đầu với tài khoản mới",
+    failed: "Không xóa được. Hãy thử lại sau giây lát",
+    signedOut: "Chỉ có thể xóa khi đang đăng nhập.",
+  },
+  after: {
+    timeline: {
+      title: "Dòng thời gian sau khi ký",
+      heading: "Việc cần làm sau khi trả nốt tiền",
+      now: "Việc cần làm ngay",
+      deadline: "Trước {{date}}",
+      emptyEvents: "Thêm lịch như ngày chuyển nhà, chúng sẽ hiện ở đây",
+    },
+    effective: {
+      title: "Khai báo chuyển đến có hiệu lực từ 0 giờ ngày hôm sau",
+      desc: "Thế chấp ngân hàng có hiệu lực ngay trong ngày được đăng ký. Vì khoảng trống một ngày đó, hãy khai báo ngay ngày trả nốt tiền và xem lại sổ đăng ký vào ngày hôm sau.",
+      from: "Hiệu lực của tôi bắt đầu: 0 giờ ngày {{date}}",
+    },
+    detail: {
+      deadline: "Hạn theo luật · trước {{date}}",
+      dateLabel: "Ngày đã khai báo",
+      dateGuest: "Đăng nhập để lưu ngày khai báo, chúng tôi sẽ tính ngày hiệu lực bắt đầu.",
+      dateFuture: "Không thể nhập ngày chưa đến. Hãy nhập ngày bạn đã khai báo xong.",
+      dateHint: "Ngày bạn thực sự khai báo xong. Không thể chọn ngày sau hôm nay.",
+      notYet:
+        "Ngày dự kiến ({{date}}) chưa đến. Sau khi khai báo xong, hãy nhập ngày đó và bấm 'Xong'.",
+      done: "Xong",
+      legal:
+        "Đây không phải tư vấn pháp lý. Nếu chưa rõ, hãy hỏi trung tâm hành chính phường hoặc cơ quan liên quan",
+    },
+    MOVE_IN_REPORT: {
+      title: "Khai báo chuyển đến ngay\nngày trả nốt tiền",
+      intro:
+        "Phải khai báo chuyển đến thì mới có quyền bảo vệ tiền đặt cọc (quyền đối kháng). Quyền này bắt đầu từ 0 giờ ngày hôm sau khi khai báo, nên càng sớm càng tốt.",
+      payTitle: "Trả nốt tiền và nhận chìa khóa",
+      payDesc: "Sau khi trả nốt tiền, kiểm tra bạn đã có thể vào ở chưa.",
+      reportTitle: "Khai báo chuyển đến",
+      reportDesc:
+        "Làm trực tuyến trên Government24 (gov.kr), hoặc mang giấy tờ tùy thân đến trung tâm hành chính phường nơi địa chỉ mới. Hạn theo luật là 14 ngày sau khi chuyển đến, nhưng hiệu lực bắt đầu từ ngày hôm sau khi khai báo, nên tốt nhất là làm ngay ngày trả nốt tiền.",
+      dateTitle: "Nhập ngày đã khai báo",
+      dateDesc:
+        "Nếu nhập, chúng tôi sẽ đặt ngày hiệu lực bắt đầu và ngày xem lại sổ đăng ký vào hôm sau ngày chuyển đến.",
+    },
+    RESIDENCE_CHANGE_REPORT: {
+      title: "Khai báo thay đổi nơi cư trú\ntrong 15 ngày sau khi chuyển",
+      intro:
+        "Người nước ngoài khai báo thay đổi nơi cư trú thay cho khai báo chuyển đến. Khai báo này có hiệu lực như khai báo chuyển đến (Luật Quản lý Xuất nhập cảnh, Điều 88-2). Hiệu lực bắt đầu từ 0 giờ ngày hôm sau khi khai báo.",
+      reportTitle: "Khai báo thay đổi nơi cư trú",
+      reportDesc:
+        "Làm trực tuyến trên HiKorea (hikorea.go.kr), hoặc mang thẻ đăng ký người nước ngoài đến trung tâm hành chính phường hoặc cơ quan xuất nhập cảnh · người nước ngoài nơi địa chỉ mới.",
+      dateTitle: "Nhập ngày đã khai báo",
+      dateDesc:
+        "Nếu nhập, chúng tôi sẽ đặt ngày hiệu lực bắt đầu và ngày xem lại sổ đăng ký vào hôm sau ngày chuyển đến.",
+    },
+    LEASE_REPORT: {
+      title: "Khai báo hợp đồng thuê\ntrong 30 ngày sau khi ký",
+      intro:
+        "Khi khai báo hợp đồng thuê, hợp đồng sẽ tự động được đóng dấu ngày xác nhận. Khi có cả khai báo chuyển đến và ngày xác nhận, dù nhà bị đấu giá bạn vẫn có quyền nhận lại tiền đặt cọc theo thứ tự ưu tiên.",
+      targetTitle: "Xem có phải khai báo không",
+      targetDesc:
+        "Hợp đồng có tiền đặt cọc trên 60 triệu won hoặc tiền thuê tháng trên 300.000 won phải khai báo. Nếu việc này hiện trên dòng thời gian, hợp đồng của bạn phải khai báo.",
+      reportTitle: "Khai báo hợp đồng thuê",
+      reportDesc:
+        "Làm trực tuyến trên Hệ thống Quản lý Giao dịch Bất động sản (rtms.molit.go.kr) hoặc tại trung tâm hành chính phường. Nếu nộp hợp đồng có chữ ký của cả bạn và chủ nhà thì chỉ cần một người khai báo.",
+      stampTitle: "Kiểm tra ngày xác nhận",
+      stampDesc:
+        "Sau khi khai báo, xem kết quả khai báo hoặc hợp đồng để chắc chắn đã có ngày xác nhận.",
+    },
+    DEPOSIT_GUARANTEE: {
+      title: "Tham gia bảo hiểm hoàn trả\nđể nhận lại tiền đặt cọc",
+      intro:
+        "Khi tham gia bảo hiểm hoàn trả tiền đặt cọc, nếu hết hợp đồng mà chủ nhà không trả được tiền đặt cọc, cơ quan bảo lãnh sẽ trả thay.",
+      conditionTitle: "Xem điều kiện tham gia",
+      conditionDesc:
+        "Mỗi cơ quan bảo lãnh (HUG · HF · SGI) có điều kiện khác nhau như loại nhà, tiền đặt cọc, tỷ lệ so với giá nhà. Hãy kiểm tra nhà của bạn có đủ điều kiện trước khi đăng ký.",
+      applyTitle: "Đăng ký trong thời hạn",
+      applyDesc:
+        "Phải đăng ký trước khi hết một nửa thời hạn hợp đồng. Bạn cũng có thể làm trên ứng dụng của ngân hàng hoặc cơ quan bảo lãnh.",
+    },
+    REGISTRY_BEFORE_BALANCE: {
+      title: "Xem lại sổ đăng ký\ntrước khi trả nốt tiền",
+      intro:
+        "Kiểm tra xem từ lúc ký đến trước khi trả nốt tiền, căn nhà có phát sinh thế chấp mới (khoản nợ lấy nhà làm tài sản bảo đảm) không. Vào ngày trả tiền, hãy kiểm tra bằng sổ đăng ký lấy trước khi chuyển tiền.",
+    },
+    REGISTRY_AFTER_MOVE_IN: {
+      title: "Xem lại sổ đăng ký\nvào hôm sau ngày chuyển đến",
+      intro:
+        "Khai báo chuyển đến có hiệu lực từ 0 giờ ngày hôm sau, còn thế chấp ngân hàng có hiệu lực ngay trong ngày đăng ký. Hãy kiểm tra bằng sổ đăng ký lấy vào hôm sau xem trong khoảng một ngày đó có phát sinh thế chấp mới không.",
+    },
+    registry: {
+      when: {
+        REGISTRY_BEFORE_BALANCE:
+          "Ngày {{date}}, trước khi trả nốt tiền, tải lên sổ đăng ký lấy trong ngày",
+        REGISTRY_AFTER_MOVE_IN: "Ngày {{date}}, tải lên sổ đăng ký lấy trong ngày",
+      },
+      notYet: {
+        REGISTRY_BEFORE_BALANCE:
+          "Ngày trả nốt tiền ({{date}}) chưa đến. Bạn có thể tải lên bây giờ, nhưng phải lấy lại một lần nữa vào ngày trả tiền mới thấy được các ghi nhận trong khoảng thời gian đó.",
+        REGISTRY_AFTER_MOVE_IN:
+          "Ngày kiểm tra ({{date}}) chưa đến. Bạn có thể tải lên bây giờ, nhưng phải lấy lại một lần nữa vào ngày đó mới thấy được các ghi nhận phát sinh trong ngày chuyển đến.",
+      },
+      lastResult: "Xem lại kết quả trước",
+      analyze: "Phân tích sổ đăng ký",
+      pdfNote: "File PDF đã tải lên sẽ bị xóa ngay sau khi phân tích",
+      freshFile: "Tải lên sổ đăng ký lấy hôm nay",
+      toTimeline: "Về dòng thời gian",
+      ask: "Soạn câu hỏi cho môi giới",
+      askSoon: "Tính năng soạn câu hỏi đang được chuẩn bị",
+      checkedDone: "Tôi đã hỏi môi giới · chủ nhà",
+      retryFinish: "Lưu hoàn thành lại",
+      autoFinishFailed:
+        "Bạn đã xem kết quả nhưng chưa lưu được trạng thái hoàn thành. Hãy bấm 'Lưu hoàn thành lại'.",
+      failedKept: "Dòng thời gian và kết quả trước vẫn còn",
+      guestTitle: "Đăng nhập để so sánh",
+      guestDesc:
+        "So sánh với sổ đăng ký bạn đã tải lên trước khi ký để tìm khoản vay mới. Để so sánh cần lưu kết quả, nên bạn cần đăng nhập.",
+      login: "Đăng nhập và tải sổ đăng ký lên",
+      result: {
+        needsCheckTitle: {
+          REGISTRY_BEFORE_BALANCE: "Có điều cần kiểm tra trước khi trả nốt tiền",
+          REGISTRY_AFTER_MOVE_IN: "Có điều cần kiểm tra vào hôm sau ngày chuyển đến",
+        },
+        noIssueTitle: "Không có khoản vay nào được tiếp nhận sau ngày ký",
+        base: "So sánh với · ngày ký",
+        noBase:
+          "Không so sánh được vì không có sổ đăng ký trước khi ký của cùng căn nhà. Nếu có thế chấp được ghi, chúng tôi sẽ hiện là cần kiểm tra.",
+        stale:
+          "Đây là sổ đăng ký lấy ngày {{date}}. Các ghi nhận sau ngày đó không hiện. Hãy lấy lại hôm nay và tải lên.",
+        staleUnknown:
+          "Không đọc được ngày lấy sổ đăng ký. Để xem các ghi nhận trong khoảng thời gian đó, hãy lấy lại hôm nay và tải lên.",
+        loanTitle: "Khoản vay được tiếp nhận sau ngày ký",
+        loanItem: "Tiếp nhận {{date}} · số tiền bảo đảm tối đa {{amount}}",
+        loanAsk: {
+          REGISTRY_BEFORE_BALANCE:
+            "Hãy hỏi môi giới · chủ nhà trước khi trả nốt tiền. Bạn tự quyết định.",
+          REGISTRY_AFTER_MOVE_IN:
+            "Hãy hỏi môi giới · chủ nhà và tự kiểm tra sổ đăng ký gốc. Bạn tự quyết định.",
+        },
+        loanNone: "Không có thế chấp mới nào chưa có trong sổ đăng ký trước khi ký",
+      },
+    },
+  },
+} satisfies Resource;
+
+export default vi;
