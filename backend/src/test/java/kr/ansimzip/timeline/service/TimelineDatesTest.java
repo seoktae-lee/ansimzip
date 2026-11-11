@@ -46,6 +46,7 @@ class TimelineDatesTest {
                         events,
                         statuses,
                         users,
+                        mock(RegistryTaskRepository.class),
                         JsonMapper.builder().build(),
                         Clock.fixed(Instant.parse("2026-10-31T14:59:59Z"), ZoneOffset.UTC));
         var after =
@@ -54,6 +55,7 @@ class TimelineDatesTest {
                         events,
                         statuses,
                         users,
+                        mock(RegistryTaskRepository.class),
                         JsonMapper.builder().build(),
                         Clock.fixed(Instant.parse("2026-10-31T15:00:00Z"), ZoneOffset.UTC));
         assertEquals("2026-10-31", before.during(null).today());
@@ -78,6 +80,7 @@ class TimelineDatesTest {
                 events,
                 statuses,
                 users,
+                mock(RegistryTaskRepository.class),
                 JsonMapper.builder().build(),
                 Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
     }
@@ -115,18 +118,24 @@ class TimelineDatesTest {
         TimelineResponse korean =
                 service("2026-11-27T03:00:00Z", false, small).read(1L, "AFTER", true);
         // 로그인 상태면 foreigner 쿼리는 무시하고 회원 값(내국인)을 쓴다.
-        assertEquals(3, korean.totalCount());
-        assertEquals(TaskCode.MOVE_IN_REPORT, korean.nextTask().taskCode());
+        // AFTER 6개 중 LEASE_REPORT, RESIDENCE_CHANGE_REPORT 비대상 -> totalCount 4
+        assertEquals(4, korean.totalCount());
+        assertEquals(TaskCode.REGISTRY_BEFORE_BALANCE, korean.nextTask().taskCode());
         assertEquals("AFTER", korean.nextTask().phase());
         var foreigner = service("2026-11-27T03:00:00Z", true, small);
         when(statuses.findAll(1L))
-                .thenReturn(List.of(status(TaskCode.MOVE_IN_REPORT, TaskStatus.DONE)));
+                .thenReturn(
+                        List.of(
+                                status(TaskCode.REGISTRY_BEFORE_BALANCE, TaskStatus.DONE),
+                                status(TaskCode.MOVE_IN_REPORT, TaskStatus.DONE)));
         var value = foreigner.read(1L, "AFTER", false);
-        assertEquals(3, value.totalCount());
-        assertEquals(0, value.doneCount());
+        // 외국인: MOVE_IN_REPORT, LEASE_REPORT 비대상 -> totalCount 4, DONE 1 (REGISTRY_BEFORE_BALANCE)
+        assertEquals(4, value.totalCount());
+        assertEquals(1, value.doneCount());
         assertEquals(TaskCode.REGISTRY_AFTER_MOVE_IN, value.nextTask().taskCode());
-        assertEquals(5, value.tasks().size());
-        assertEquals(List.of(1, 2, 3, 4, 5), value.tasks().stream().map(t -> t.order()).toList());
+        assertEquals(6, value.tasks().size());
+        assertEquals(
+                List.of(1, 2, 3, 4, 5, 6), value.tasks().stream().map(t -> t.order()).toList());
     }
 
     static TaskStatusResponse status(TaskCode code, TaskStatus value) {
@@ -143,7 +152,10 @@ class TimelineDatesTest {
         var visitor = service("2026-11-27T03:00:00Z", false, null).read(null, "AFTER", true);
         assertEquals("AFTER", visitor.phase());
         assertEquals("BEFORE", visitor.currentPhase());
-        assertFalse(visitor.tasks().getFirst().isApplicable());
+        assertTrue(visitor.tasks().getFirst().isApplicable());
+        assertEquals(TaskCode.REGISTRY_BEFORE_BALANCE, visitor.tasks().getFirst().taskCode());
+        assertFalse(visitor.tasks().get(1).isApplicable());
+        assertEquals(TaskCode.MOVE_IN_REPORT, visitor.tasks().get(1).taskCode());
         assertTrue(visitor.tasks().getLast().isApplicable());
         assertNull(visitor.tasks().getLast().dueDate());
         var before = service("2026-11-27T03:00:00Z", false, null).read(null, null, null);
@@ -195,17 +207,17 @@ class TimelineDatesTest {
                 "address",
                 "{\"roadAddress\":\"충청남도 예산군 예산읍 천변로 1\",\"jibunAddress\":\"x\"}");
         var value = service("2026-11-27T03:00:00Z", false, county).read(1L, "AFTER", null);
-        var lease = value.tasks().get(1);
+        var lease = value.tasks().get(2);
         assertEquals(TaskCode.LEASE_REPORT, lease.taskCode());
         assertFalse(lease.isApplicable());
-        assertEquals(3, value.totalCount());
+        assertEquals(4, value.totalCount());
         // 저장 형식이 깨졌으면 주소 없이 금액 기준만 쓴다.
         ReflectionTestUtils.setField(county, "address", "not json");
         assertTrue(
                 service("2026-11-27T03:00:00Z", false, county)
                         .read(1L, "AFTER", null)
                         .tasks()
-                        .get(1)
+                        .get(2)
                         .isApplicable());
     }
 }
