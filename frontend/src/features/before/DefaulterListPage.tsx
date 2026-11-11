@@ -8,8 +8,8 @@ import { LinkCard } from "@/components/app/LinkCard";
 import { StepHeader } from "@/components/app/StepHeader";
 import { fieldReason } from "@/lib/api";
 import { useDefaulters } from "@/lib/api/defaulters";
-import { readStorage, writeStorage } from "@/lib/storage";
 import { getBeforePosition } from "./beforeTimelineModel";
+import { useBeforeTaskFinish } from "./useBeforeTaskFinish";
 import type { DefaulterItem, DefaulterResponse, FieldErrorReason, IsoDate } from "@/types/api";
 
 const TIMELINE_PATH = "/timeline?phase=BEFORE";
@@ -61,14 +61,7 @@ export default function DefaulterListPage() {
 
   const toTimeline = () => navigate(TIMELINE_PATH);
 
-  /** PUT /tasks/{taskCode}/status 머지 전이라 비로그인 규칙(API.md 8-4)대로 브라우저에 남긴다 */
-  function finish() {
-    writeStorage("tasks", {
-      ...readStorage("tasks"),
-      DEFAULTER_LIST: { status: "DONE", updatedAt: new Date().toISOString() },
-    });
-    toTimeline();
-  }
+  const done = useBeforeTaskFinish("DEFAULTER_LIST", toTimeline);
 
   return (
     <>
@@ -123,8 +116,9 @@ export default function DefaulterListPage() {
         />
       ) : response ? (
         <BottomCTA
-          primary={{ label: t("defaulter.done"), onClick: finish }}
+          primary={{ label: t("defaulter.done"), onClick: done.finish, loading: done.saving }}
           secondary={{ label: t("defaulter.searchAnother"), onClick: reset }}
+          note={done.failed ? t("taskSave.failed") : undefined}
         />
       ) : (
         <BottomCTA

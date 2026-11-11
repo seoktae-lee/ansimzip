@@ -9,7 +9,6 @@ import { StepHeader } from "@/components/app/StepHeader";
 import { fieldReason, isApiError } from "@/lib/api";
 import { useHousingPrices } from "@/lib/api/housingPrices";
 import { formatKrw, toWon } from "@/lib/money";
-import { readStorage, writeStorage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import type {
   AddressItem,
@@ -19,6 +18,7 @@ import type {
 } from "@/types/api";
 import { AddressField, INPUT_CLASS } from "./AddressField";
 import { getBeforePosition } from "./beforeTimelineModel";
+import { useBeforeTaskFinish } from "./useBeforeTaskFinish";
 
 const TIMELINE_PATH = "/timeline?phase=BEFORE";
 type PriceHouseType = HousingPriceQuery["houseType"];
@@ -96,14 +96,7 @@ export default function HousingPricePage() {
     setQuery(null);
   }
 
-  /** PUT /tasks/{taskCode}/status 머지 전이라 비로그인 규칙(API.md 8-4)대로 브라우저에 남긴다 */
-  function finish() {
-    writeStorage("tasks", {
-      ...readStorage("tasks"),
-      DEPOSIT_RATIO: { status: "DONE", updatedAt: new Date().toISOString() },
-    });
-    toTimeline();
-  }
+  const done = useBeforeTaskFinish("DEPOSIT_RATIO", toTimeline);
 
   const isLoading = result.isFetching;
   const data = !isLoading ? result.data : undefined;
@@ -221,8 +214,9 @@ export default function HousingPricePage() {
         />
       ) : data ? (
         <BottomCTA
-          primary={{ label: t("before.price.done"), onClick: finish }}
+          primary={{ label: t("before.price.done"), onClick: done.finish, loading: done.saving }}
           secondary={{ label: t("before.price.searchAnother"), onClick: reset }}
+          note={done.failed ? t("taskSave.failed") : undefined}
         />
       ) : (
         <BottomCTA

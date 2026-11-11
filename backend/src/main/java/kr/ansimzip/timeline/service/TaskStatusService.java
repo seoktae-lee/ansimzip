@@ -2,7 +2,7 @@ package kr.ansimzip.timeline.service;
 
 import java.time.*;
 import java.time.temporal.ChronoUnit;
-import java.util.Objects;
+import java.util.*;
 import kr.ansimzip.auth.repository.UserRepository;
 import kr.ansimzip.common.error.*;
 import kr.ansimzip.common.error.FieldErrorDto.Reason;
@@ -72,6 +72,49 @@ public class TaskStatusService {
         var response = new TaskStatusResponse(code, input.status(), now);
         statuses.save(userId, response);
         return response;
+    }
+
+    /**
+     * 로그인 직후 브라우저 완료 상태를 합친다(API.md 8-4). 같은 항목은 updatedAt이 늦은 쪽이 이기고, 같으면 서버 값을 둔다. 브라우저 시계가 앞서
+     * 있으면 이후 서버 저장을 계속 이기므로 지금보다 늦은 시각은 지금으로 자른다. 알 수 없는 코드·상태·시각은 건너뛴다.
+     */
+    @Transactional
+    public int sync(long userId, TaskSyncRequest input) {
+        contracts.lockUser(userId).orElseThrow(() -> new ApiException(ErrorCode.AUTH_REQUIRED));
+        OffsetDateTime now =
+                OffsetDateTime.now(clock.withZone(ClockConfig.SEOUL))
+                        .truncatedTo(ChronoUnit.MICROS);
+        Map<TaskCode, TaskStatusResponse> latest = new EnumMap<>(TaskCode.class);
+        for (var item : input.statuses()) {
+            var value = parse(item, now);
+            if (value == null) continue;
+            latest.merge(
+                    value.taskCode(),
+                    value,
+                    (a, b) -> b.updatedAt().isAfter(a.updatedAt()) ? b : a);
+        }
+        Map<TaskCode, TaskStatusResponse> stored = new EnumMap<>(TaskCode.class);
+        for (var value : statuses.findAll(userId)) stored.put(value.taskCode(), value);
+        int saved = 0;
+        for (var value : latest.values()) {
+            var previous = stored.get(value.taskCode());
+            if (previous != null && !value.updatedAt().isAfter(previous.updatedAt())) continue;
+            statuses.save(userId, value);
+            saved++;
+        }
+        return saved;
+    }
+
+    private static TaskStatusResponse parse(TaskSyncRequest.Item item, OffsetDateTime now) {
+        if (item == null || item.taskCode() == null || item.status() == null) return null;
+        try {
+            var code = TaskCode.valueOf(item.taskCode());
+            var status = TaskStatus.valueOf(item.status());
+            var at = OffsetDateTime.parse(item.updatedAt()).truncatedTo(ChronoUnit.MICROS);
+            return new TaskStatusResponse(code, status, at.isAfter(now) ? now : at);
+        } catch (IllegalArgumentException | NullPointerException | DateTimeException e) {
+            return null;
+        }
     }
 
     // 외국인의 체류지 변경신고는 전입신고를 갈음해(출입국관리법 제88조의2) 같은 신고일 칸을 쓴다.
