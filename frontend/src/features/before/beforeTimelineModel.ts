@@ -6,7 +6,7 @@ const BEFORE_TASKS = [
   { taskCode: "DEPOSIT_RATIO", isReady: true },
   { taskCode: "RENT_CONVERSION", isReady: false },
   { taskCode: "DEFAULTER_LIST", isReady: true },
-  { taskCode: "LANDLORD_TAX", isReady: false },
+  { taskCode: "LANDLORD_TAX", isReady: true },
 ] as const satisfies readonly { taskCode: TaskCode; isReady: boolean }[];
 
 type BeforeTaskCode = (typeof BEFORE_TASKS)[number]["taskCode"];
@@ -60,7 +60,7 @@ export function statusesFromServer(
 /** 비로그인 완료 저장(localStorage["ansimzip.tasks"]). 로그인 직후 POST /tasks/sync 가 이 값을 옮긴다 */
 export function withStoredStatus<T extends object>(
   stored: T | null,
-  taskCode: BeforeTaskCode,
+  taskCode: TaskCode,
   status: TaskStatus,
   now: Date,
 ) {

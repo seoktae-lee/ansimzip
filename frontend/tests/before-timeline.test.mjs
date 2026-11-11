@@ -31,11 +31,11 @@ test("저장값이 없으면 정해진 순서의 5개이고 첫 항목이 현재
     assert.equal(rows[0].isCurrent, true);
 });
 
-test("등기부 · 명단 · 공시가 비율만 상세 화면으로 들어갈 수 있다", () => {
+test("전월세 전환율 말고는 상세 화면으로 들어갈 수 있다", () => {
     const ready = getBeforeTimeline(null).rows.filter((row) => row.isReady);
     assert.deepEqual(
         ready.map((row) => row.taskCode),
-        ["REGISTRY_BEFORE_CONTRACT", "DEPOSIT_RATIO", "DEFAULTER_LIST"],
+        ["REGISTRY_BEFORE_CONTRACT", "DEPOSIT_RATIO", "DEFAULTER_LIST", "LANDLORD_TAX"],
     );
 });
 

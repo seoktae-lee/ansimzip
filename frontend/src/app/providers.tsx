@@ -5,6 +5,7 @@ import { LoginSheet } from "@/components/app/LoginSheet";
 import { setAuthRequiredHandler } from "@/lib/api";
 import { LoginSheetContext } from "@/lib/loginSheet";
 import { queryClient } from "@/lib/queryClient";
+import { loginFailureNotice } from "@/features/auth/loginModel";
 
 export function QueryProvider({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
@@ -14,7 +15,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 export function LoginSheetProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [params, setParams] = useSearchParams();
-  const failedKakao = params.get("loginError") === "KAKAO_FAILED";
+  const failureNotice = loginFailureNotice(params.get("loginError"));
   const control = useMemo(
     () => ({
       open: () => {
@@ -36,11 +37,11 @@ export function LoginSheetProvider({ children }: { children: ReactNode }) {
     <LoginSheetContext.Provider value={control}>
       {children}
       <LoginSheet
-        open={open || failedKakao}
-        notice={failedKakao ? "failed" : undefined}
+        open={open || Boolean(failureNotice)}
+        notice={failureNotice}
         onOpenChange={(value) => {
           setOpen(value);
-          if (!value && failedKakao) {
+          if (!value && failureNotice) {
             const next = new URLSearchParams(params);
             next.delete("loginError");
             setParams(next, { replace: true });
