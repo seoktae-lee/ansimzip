@@ -640,7 +640,7 @@ const vi: Resource = {
       title: "Khai báo hợp đồng thuê nhà",
     },
     REGISTRY_AFTER_MOVE_IN: {
-      title: "Kiểm tra hồ sơ ngày sau khi khai báo chuyển đến",
+      title: "Kiểm tra lại hồ sơ đăng ký vào ngày sau khi khai báo chuyển đến",
     },
     DEPOSIT_GUARANTEE: {
       title: "Đăng ký bảo lãnh hoàn trả tiền bảo đảm",
