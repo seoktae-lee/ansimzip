@@ -83,7 +83,7 @@ class HousingPriceServiceTest {
         TradeCache cache = new TradeCache(null, JsonMapper.builder().build());
         AdmCodeMap codes = new AdmCodeMap(Map.of(NEW_ADM, List.of(OLD_ADM)));
         Clock clock = Clock.fixed(Instant.parse("2026-11-03T00:00:00Z"), ZoneId.of("Asia/Seoul"));
-        return new HousingPriceService(vworld, noTrades, cache, codes, clock);
+        return new HousingPriceService(vworld, noTrades, cache, codes, null, clock);
     }
 
     private static HousingPriceService.Query query() {
@@ -95,6 +95,8 @@ class HousingPriceServiceTest {
                 null,
                 "302",
                 150_000_000L,
+                null,
+                null,
                 null);
     }
 }
