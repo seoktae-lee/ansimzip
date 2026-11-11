@@ -905,6 +905,9 @@ const ko = {
       ask: "중개사에게 물어볼 문구 만들기",
       askSoon: "문구 만들기는 준비 중이에요",
       checkedDone: "중개사·집주인에게 확인했어요",
+      retryFinish: "완료 다시 저장하기",
+      autoFinishFailed:
+        "결과는 확인했지만 완료 상태를 저장하지 못했어요. ‘완료 다시 저장하기’를 눌러 주세요.",
       failedKept: "타임라인과 지난 결과는 그대로 있어요",
       guestTitle: "로그인하면 비교할 수 있어요",
       guestDesc:
