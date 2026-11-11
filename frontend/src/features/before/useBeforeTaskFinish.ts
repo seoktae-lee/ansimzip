@@ -6,7 +6,8 @@ import { beforeTimelineKey, putTaskStatus } from "@/lib/api/timeline";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { resolveTaskOwner, withStoredStatus } from "./beforeTimelineModel";
 
-type BeforeDetailCode = "REGISTRY_BEFORE_CONTRACT" | "DEPOSIT_RATIO" | "DEFAULTER_LIST";
+type BeforeDetailCode =
+  "REGISTRY_BEFORE_CONTRACT" | "DEPOSIT_RATIO" | "DEFAULTER_LIST" | "LANDLORD_TAX";
 
 /**
  * 계약 전 상세 화면의 "다 했어요" (API.md 8-4).

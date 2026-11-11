@@ -1,0 +1,24 @@
+/* 구글 브랜드 지침 예외: Google Sans와 버튼·로고의 지정 색상을 그대로 사용한다.
+   https://developers.google.com/identity/branding-guidelines */
+@font-face {
+  font-family: "Google Sans";
+  src: url("/fonts/google-sans-medium.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+.google-login-button {
+  background-color: #fff;
+  border: 1px solid #747775;
+  color: #1f1f1f;
+  font-family: "Google Sans", var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.google-login-button img {
+  width: 20px;
+  height: 20px;
+}
