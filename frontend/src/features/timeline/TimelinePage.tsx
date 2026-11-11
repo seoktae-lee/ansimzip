@@ -4,7 +4,7 @@ import { getDuringTimeline, timelineKey } from "@/lib/api/timeline";
 import { ActionButton } from "@/components/app/ActionButton";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { Placeholder } from "@/app/Placeholder";
+import { AfterTimeline } from "@/features/after/AfterTimeline";
 import { BeforeTimeline } from "@/features/before/BeforeTimeline";
 import type { MeResponse, Phase } from "@/types/api";
 import { DuringTimeline } from "./DuringTimeline";
@@ -80,7 +80,7 @@ export default function TimelinePage() {
           )}
         </div>
       ) : (
-        <Placeholder name={`${t(`phase.${phase}`)} ${t("tab.timeline")}`} owner="동규" />
+        <AfterTimeline />
       )}
     </>
   );

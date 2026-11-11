@@ -21,7 +21,8 @@ export type BeforeRow = {
 };
 
 /**
- * GET /timeline 의 BEFORE 가 연결되기 전까지 템플릿과 브라우저 완료 상태로 그린다 (API.md 8-4).
+ * 순서·상세 화면 여부는 이 템플릿이 정하고, 상태만 바깥에서 받는다 (API.md 8-4).
+ * 비로그인은 브라우저 완료 상태, 로그인은 GET /timeline?phase=BEFORE 의 tasks 를 statusesFromServer 로 바꿔 넣는다.
  * 알 수 없는 저장값은 완료로 보이지 않게 TODO 로 둔다.
  */
 export function getBeforeTimeline(stored: StoredStatuses) {
@@ -49,6 +50,36 @@ export function getBeforePosition(taskCode: BeforeTaskCode) {
   };
 }
 
+/** 서버 tasks 를 브라우저 저장값과 같은 모양으로. 템플릿에 없는 코드는 getBeforeTimeline 이 무시한다 */
+export function statusesFromServer(
+  tasks: readonly { taskCode: TaskCode; status: TaskStatus }[],
+): StoredStatuses {
+  return Object.fromEntries(tasks.map(({ taskCode, status }) => [taskCode, { status }]));
+}
+
+/** 비로그인 완료 저장(localStorage["ansimzip.tasks"]). 로그인 직후 POST /tasks/sync 가 이 값을 옮긴다 */
+export function withStoredStatus<T extends object>(
+  stored: T | null,
+  taskCode: TaskCode,
+  status: TaskStatus,
+  now: Date,
+) {
+  return { ...stored, [taskCode]: { status, updatedAt: now.toISOString() } };
+}
+
 function readStatus(status: unknown): TaskStatus {
   return status === "DONE" || status === "SKIPPED" ? status : "TODO";
+}
+
+/**
+ * 완료를 누를 때 저장할 계정. null 이면 비로그인이 확정된 것이라 브라우저에 남긴다.
+ * cached 가 undefined 면 /me 를 아직 모르는 것(조회 중·조회 실패)이라 비로그인으로 넘겨짚지 않고 load 로 확인한다.
+ * load 가 실패하면 그대로 던져서 화면이 "다시 시도"를 보여 주게 한다.
+ */
+export async function resolveTaskOwner(
+  cached: { id: number } | null | undefined,
+  load: () => Promise<{ id: number } | null>,
+): Promise<number | null> {
+  const me = cached === undefined ? await load() : cached;
+  return me === null ? null : me.id;
 }
