@@ -15,6 +15,8 @@ import type {
   FieldErrorReason,
   HousingPriceQuery,
   HousingPriceResponse,
+  OfficetelCandidate,
+  OfficialPriceType,
 } from "@/types/api";
 import { AddressField, INPUT_CLASS } from "./AddressField";
 import { getBeforePosition } from "./beforeTimelineModel";
@@ -22,12 +24,13 @@ import { useBeforeTaskFinish } from "./useBeforeTaskFinish";
 
 const TIMELINE_PATH = "/timeline?phase=BEFORE";
 type PriceHouseType = HousingPriceQuery["houseType"];
-/** 오피스텔은 국세청 기준시가 적재(V6)가 끝나야 서버가 받는다. 그전에는 고를 수 없게 둔다 */
-const HOUSE_TYPES: { value: PriceHouseType; isReady: boolean }[] = [
-  { value: "VILLA", isReady: true },
-  { value: "APARTMENT", isReady: true },
-  { value: "OFFICETEL", isReady: false },
-];
+const HOUSE_TYPES: PriceHouseType[] = ["VILLA", "APARTMENT", "OFFICETEL"];
+/** 브이월드는 숫자 호만 받는다. 오피스텔 기준시가 파일은 "A-101" 처럼 글자가 섞인 호가 있다 */
+const HO_PATTERN: Record<PriceHouseType, RegExp> = {
+  VILLA: /^\d{1,6}$/,
+  APARTMENT: /^\d{1,6}$/,
+  OFFICETEL: /^[0-9A-Za-z가-힣-]{1,20}$/,
+};
 
 type Errors = Partial<Record<"address" | "ho" | "deposit", FieldErrorReason>>;
 
@@ -69,7 +72,11 @@ export default function HousingPricePage() {
     const next: Errors = {
       // pnu 가 없는 주소(확정 전 지번 등)는 공시가격을 찾을 수 없다
       address: !address ? "REQUIRED" : address.pnu ? undefined : "INVALID_FORMAT",
-      ho: !hoValue ? "REQUIRED" : /^\d{1,6}$/.test(hoValue) ? undefined : "INVALID_FORMAT",
+      ho: !hoValue
+        ? "REQUIRED"
+        : HO_PATTERN[houseType].test(hoValue)
+          ? undefined
+          : "INVALID_FORMAT",
       deposit: depositWon ? undefined : "REQUIRED",
     };
     setErrors(next);
@@ -84,7 +91,14 @@ export default function HousingPricePage() {
       ho: hoValue,
       deposit: depositWon,
       exclusiveArea: area.trim() && areaValue > 0 ? areaValue : undefined,
+      // 오피스텔: 지번으로 건물을 못 찾으면 서버가 건물명으로 후보를 찾는다
+      buildingName: houseType === "OFFICETEL" ? (address.buildingName ?? undefined) : undefined,
     });
+  }
+
+  /** 후보를 고르면 그 행으로 다시 계산한다. 입력은 그대로 둔다 */
+  function pick(unitId: string) {
+    setQuery((current) => (current ? { ...current, unitId } : current));
   }
 
   function reset() {
@@ -128,15 +142,14 @@ export default function HousingPricePage() {
             {t("before.price.houseTypeLabel")}
           </legend>
           <div className="mt-2 flex flex-wrap gap-2">
-            {HOUSE_TYPES.map(({ value, isReady }) => (
+            {HOUSE_TYPES.map((value) => (
               <button
                 key={value}
                 type="button"
-                disabled={!isReady}
                 aria-pressed={houseType === value}
                 onClick={() => edit(setHouseType)(value)}
                 className={cn(
-                  "text-label h-11 rounded-full px-5 font-semibold disabled:opacity-40",
+                  "text-label h-11 rounded-full px-5 font-semibold",
                   houseType === value ? "bg-lime text-ink" : "bg-surface text-fg-muted",
                 )}
               >
@@ -144,7 +157,9 @@ export default function HousingPricePage() {
               </button>
             ))}
           </div>
-          <p className="text-caption text-fg-muted mt-1.5">{t("before.price.officetelSoon")}</p>
+          {houseType === "OFFICETEL" && (
+            <p className="text-caption text-fg-muted mt-1.5">{t("before.price.officetelHint")}</p>
+          )}
         </fieldset>
 
         <AddressField
@@ -157,7 +172,7 @@ export default function HousingPricePage() {
           onHo={edit(setHo)}
           addressError={errors.address ?? serverReason("pnu") ?? serverReason("lawdCd")}
           hoError={errors.ho ?? serverReason("ho")}
-          hoInputMode="numeric"
+          hoInputMode={houseType === "OFFICETEL" ? "text" : "numeric"}
         />
 
         <div>
@@ -203,7 +218,7 @@ export default function HousingPricePage() {
         <div ref={resultRef} aria-live="polite" className="flex scroll-mt-4 flex-col gap-3">
           {isLoading && <p className="text-body text-fg-muted">{t("before.price.searching")}</p>}
           {failed && <FailedResult />}
-          {data && <PriceResult data={data} />}
+          {data && <PriceResult data={data} onPick={pick} />}
         </div>
       </div>
 
@@ -228,17 +243,87 @@ export default function HousingPricePage() {
   );
 }
 
-function PriceResult({ data }: { data: HousingPriceResponse }) {
+function PriceResult({
+  data,
+  onPick,
+}: {
+  data: HousingPriceResponse;
+  onPick: (unitId: string) => void;
+}) {
+  const type = data.officialPriceType;
   return (
     <>
       {data.officialPriceStatus === "FOUND" && <RatioCard data={data} />}
-      {(data.officialPriceStatus === "NOT_FOUND" || data.officialPriceStatus === "AMBIGUOUS") && (
-        <NotFoundCard />
-      )}
-      {data.officialPriceStatus === "UNAVAILABLE" && <UnavailableCard />}
+      {data.officialPriceStatus === "AMBIGUOUS" &&
+        (data.candidates.length > 0 ? (
+          <CandidatesCard data={data} onPick={onPick} />
+        ) : (
+          <NotFoundCard type={type} />
+        ))}
+      {data.officialPriceStatus === "NOT_FOUND" && <NotFoundCard type={type} />}
+      {data.officialPriceStatus === "UNAVAILABLE" && <UnavailableCard type={type} />}
       <TradesCard trades={data.trades} />
     </>
   );
+}
+
+/**
+ * 오피스텔 기준시가 파일에 같은 호가 여러 줄이고 값이 달라 서버가 고르지 않았다 (API.md 8-9).
+ * 임의로 고르거나 평균을 내지 않고, 계약서의 층 · 면적과 맞는 줄을 사용자가 고른다.
+ */
+function CandidatesCard({
+  data,
+  onPick,
+}: {
+  data: HousingPriceResponse;
+  onPick: (unitId: string) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <section className="bg-surface flex flex-col gap-3 rounded-lg p-5">
+      <h2 className="text-heading text-fg font-bold">{t("before.price.candidatesTitle")}</h2>
+      <p className="text-body text-fg-muted">{t("before.price.candidatesDesc")}</p>
+      <ul className="flex flex-col gap-2">
+        {data.candidates.map((c) => (
+          <li key={c.unitId}>
+            <button
+              type="button"
+              onClick={() => onPick(c.unitId)}
+              className="bg-surface-2 flex min-h-11 w-full items-center justify-between gap-3 rounded-md p-4 text-left"
+            >
+              <span className="min-w-0">
+                <span className="text-label text-fg block font-semibold">
+                  {candidateTitle(c, t)}
+                </span>
+                <span className="text-caption text-fg-muted block">
+                  {t("before.price.candidateArea", {
+                    exclusive: String(c.exclusiveArea),
+                    shared: c.sharedArea === null ? "-" : String(c.sharedArea),
+                  })}
+                  {c.buildingName ? ` · ${c.buildingName}` : ""}
+                </span>
+              </span>
+              {c.officialPrice !== null && (
+                <span className="font-display text-figure text-fg shrink-0">
+                  {formatKrw(c.officialPrice)}
+                </span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function candidateTitle(c: OfficetelCandidate, t: TFunction) {
+  const ho = t("before.price.candidateHo", { ho: c.ho });
+  if (c.floor === null) return ho;
+  const floor =
+    c.floor < 0
+      ? t("before.price.tradeBasement", { floor: String(-c.floor) })
+      : t("before.price.tradeFloor", { floor: String(c.floor) });
+  return `${floor} · ${ho}`;
 }
 
 /** 비율은 판단이 아니라 값이라 신호색 없이 보여 준다. 위험 · 안전 기준선도 긋지 않는다 (AGENTS.md 표현 수위) */
@@ -268,7 +353,9 @@ function RatioCard({ data }: { data: HousingPriceResponse }) {
           />
         )}
       </dl>
-      <p className="text-caption text-fg-muted">{t("before.price.priceNote")}</p>
+      <p className="text-caption text-fg-muted">
+        {t(`before.price.priceNote.${data.officialPriceType}`)}
+      </p>
     </section>
   );
 }
@@ -282,29 +369,43 @@ function ValueRow({ label, won }: { label: string; won: number }) {
   );
 }
 
-function NotFoundCard() {
+/** 직접 찾는 곳: 공동주택가격은 부동산공시가격알리미, 오피스텔 기준시가는 홈택스 */
+function DirectLink({ type }: { type: OfficialPriceType }) {
+  const { t } = useTranslation();
+  return type === "NTS_STANDARD_PRICE" ? (
+    <LinkCard linkKey="hometax" description={t("before.price.hometaxStandardPrice")} />
+  ) : (
+    <LinkCard linkKey="realtyprice" />
+  );
+}
+
+function NotFoundCard({ type }: { type: OfficialPriceType }) {
   const { t } = useTranslation();
   return (
     <>
       <section className="bg-surface flex flex-col gap-3 rounded-lg p-5">
-        <h2 className="text-heading text-fg font-bold">{t("before.price.notFoundTitle")}</h2>
-        <p className="text-body text-fg">{t("before.price.notFoundDesc")}</p>
+        <h2 className="text-heading text-fg font-bold">
+          {t(`before.price.notFoundTitle.${type}`)}
+        </h2>
+        <p className="text-body text-fg">{t(`before.price.notFoundDesc.${type}`)}</p>
       </section>
-      <LinkCard linkKey="realtyprice" />
+      <DirectLink type={type} />
     </>
   );
 }
 
 /** 실패에는 신호색을 쓰지 않고, 공시가격이 없다는 뜻이 아님을 먼저 알린다 (디자인시스템 5-3) */
-function UnavailableCard() {
+function UnavailableCard({ type }: { type: OfficialPriceType }) {
   const { t } = useTranslation();
   return (
     <>
       <section className="bg-surface flex flex-col gap-3 rounded-lg p-5">
-        <h2 className="text-heading text-fg font-bold">{t("before.price.unavailableTitle")}</h2>
-        <p className="text-body text-fg">{t("before.price.unavailableDesc")}</p>
+        <h2 className="text-heading text-fg font-bold">
+          {t(`before.price.unavailableTitle.${type}`)}
+        </h2>
+        <p className="text-body text-fg">{t(`before.price.unavailableDesc.${type}`)}</p>
       </section>
-      <LinkCard linkKey="realtyprice" />
+      <DirectLink type={type} />
     </>
   );
 }

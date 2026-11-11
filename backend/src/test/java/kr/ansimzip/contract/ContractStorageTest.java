@@ -202,13 +202,13 @@ class ContractStorageTest {
         long id = user();
         schedules.put(id, schedule(0L, "2026-11-03", "2026-11-28"));
         var before = timeline.read(id, "AFTER", null);
-        assertEquals("2026-12-12", before.tasks().getFirst().deadline());
+        assertEquals("2026-12-12", before.tasks().get(1).deadline());
         contracts.patch(
                 id, body("{\"moveInDate\":\"2026-12-05\",\"deposit\":50000000,\"monthlyRent\":0}"));
         var after = timeline.read(id, "AFTER", null);
-        assertEquals("2026-12-19", after.tasks().getFirst().deadline());
-        assertFalse(after.tasks().get(1).isApplicable());
-        assertEquals(3, after.totalCount());
+        assertEquals("2026-12-19", after.tasks().get(1).deadline());
+        assertFalse(after.tasks().get(2).isApplicable());
+        assertEquals(4, after.totalCount());
     }
 
     @Test
