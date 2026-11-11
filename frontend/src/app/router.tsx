@@ -173,6 +173,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: "/tasks/LANDLORD_TAX",
+            lazy: async () => ({
+              Component: (await import("@/features/before/LandlordTaxPage")).default,
+            }),
+          },
+          {
             // 계약 후 할 일 상세. 그 밖의 코드는 이 화면이 준비 중 안내를 보여 준다
             path: "/tasks/:taskCode",
             lazy: async () => ({
