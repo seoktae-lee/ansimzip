@@ -19,5 +19,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
             nativeQuery = true)
     void createKakaoIfAbsent(@Param("kakaoId") long kakaoId, @Param("now") OffsetDateTime now);
 
-    Optional<User> findFirstByKakaoIdIsNullAndNicknameOrderByIdAsc(String nickname);
+    Optional<User> findByGoogleSub(String googleSub);
+
+    @Modifying
+    @Query(
+            value =
+                    "insert into users (google_sub, nickname, created_at, updated_at) values (:sub, '안심집 사용자', :now, :now) on conflict (google_sub) do nothing",
+            nativeQuery = true)
+    void createGoogleIfAbsent(@Param("sub") String sub, @Param("now") OffsetDateTime now);
+
+    Optional<User> findFirstByKakaoIdIsNullAndGoogleSubIsNullAndNicknameOrderByIdAsc(
+            String nickname);
 }

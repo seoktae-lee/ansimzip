@@ -40,8 +40,11 @@ spring:
 
   # 로그인 세션은 Redis 에 둔다 (API.md 2-2). 서버를 다시 띄워도 로그인이 풀리지 않게
   session:
-    redis:
-      namespace: ansimzip:session
+    data:
+      redis:
+        repository-type: indexed
+        # 이전 저장소에는 회원별 색인이 없다. 새 공간으로 전환해 기존 세션은 다시 로그인하게 한다.
+        namespace: ansimzip:session:indexed:v1
 
   jackson:
     time-zone: Asia/Seoul
@@ -74,6 +77,10 @@ ansimzip:
     client-id: ${KAKAO_CLIENT_ID:}
     client-secret: ${KAKAO_CLIENT_SECRET:}
     redirect-uri: ${KAKAO_REDIRECT_URI:}
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_REDIRECT_URI:}
   juso:
     api-key: ${JUSO_API_KEY:}           # 비면 가짜 주소 검색
   hug:

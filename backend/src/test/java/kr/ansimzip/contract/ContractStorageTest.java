@@ -9,6 +9,8 @@ import kr.ansimzip.auth.repository.UserRepository;
 import kr.ansimzip.common.error.*;
 import kr.ansimzip.common.error.FieldErrorDto.Reason;
 import kr.ansimzip.contract.service.ContractService;
+import kr.ansimzip.timeline.dto.ManualScheduleRequest;
+import kr.ansimzip.timeline.service.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.*;
@@ -30,6 +32,8 @@ class ContractStorageTest {
     }
 
     @Autowired ContractService contracts;
+    @Autowired ManualScheduleService schedules;
+    @Autowired TimelineService timeline;
     @Autowired UserRepository users;
     @Autowired JdbcTemplate jdbc;
     @Autowired JsonMapper json;
@@ -114,8 +118,11 @@ class ContractStorageTest {
     }
 
     @Test
-    void patchKeepsRevisionAndRetryKeepsTimestamp() {
+    void patchNeverInvalidatesOpenManualScheduleAndRetryKeepsTimestamp() {
         long id = user();
+        var opened = schedules.put(id, schedule(0L, "2026-11-03", "2026-11-28"));
+        assertEquals(1, opened.revision());
+        // 공시가 화면이 조회할 때마다 PATCH해도 열어 둔 일정 화면이 409가 되지 않는다.
         contracts.patch(
                 id,
                 body(
@@ -135,9 +142,12 @@ class ContractStorageTest {
                         "select updated_at from contract where user_id=?",
                         OffsetDateTime.class,
                         id));
-        // 공시가 화면이 조회할 때마다 PATCH해도 일정 화면의 revision을 건드리지 않는다.
-        contracts.patch(id, body("{\"deposit\":160000000}"));
-        assertEquals(1, revision(id));
+        assertEquals(2, schedules.put(id, schedule(1L, "2026-11-04", "2026-11-28")).revision());
+        // 일정 PUT은 PATCH가 저장한 칸을 덮지 않는다.
+        var after = contracts.get(id);
+        assertEquals("2026-11-04", after.contractDate());
+        assertEquals(150_000_000L, after.deposit());
+        assertEquals("2026-12-05", after.moveInDate());
     }
 
     @Test
@@ -185,6 +195,20 @@ class ContractStorageTest {
                 contracts
                         .patch(id, body("{\"leaseType\":\"MONTHLY\",\"monthlyRent\":400000}"))
                         .monthlyRent());
+    }
+
+    @Test
+    void movedInDateAndAmountsDriveAfterTimeline() {
+        long id = user();
+        schedules.put(id, schedule(0L, "2026-11-03", "2026-11-28"));
+        var before = timeline.read(id, "AFTER", null);
+        assertEquals("2026-12-12", before.tasks().getFirst().deadline());
+        contracts.patch(
+                id, body("{\"moveInDate\":\"2026-12-05\",\"deposit\":50000000,\"monthlyRent\":0}"));
+        var after = timeline.read(id, "AFTER", null);
+        assertEquals("2026-12-19", after.tasks().getFirst().deadline());
+        assertFalse(after.tasks().get(1).isApplicable());
+        assertEquals(3, after.totalCount());
     }
 
     @Test
@@ -268,7 +292,7 @@ class ContractStorageTest {
     @Test
     void leaseEndMustFollowContractDateEvenWithoutBalance() {
         long id = user();
-        dates(id, "2026-11-03", null);
+        schedules.put(id, schedule(0L, "2026-11-03", null));
         var error =
                 assertThrows(
                         ApiException.class,
@@ -287,7 +311,7 @@ class ContractStorageTest {
     @Test
     void leaseEndMustFollowBalanceOnlyWhenSent() {
         long id = user();
-        dates(id, "2026-11-03", "2026-11-28");
+        schedules.put(id, schedule(0L, "2026-11-03", "2026-11-28"));
         var error =
                 assertThrows(
                         ApiException.class,
@@ -316,13 +340,7 @@ class ContractStorageTest {
 
     record Case(String body, String field, Reason reason) {}
 
-    // 일정 저장 API는 아직 main에 없어 계약일·잔금일을 DB에 직접 넣는다.
-    void dates(long id, String contract, String balance) {
-        contracts.patch(id, body("{\"deposit\":1}"));
-        jdbc.update(
-                "update contract set contract_date = cast(? as date), balance_date = cast(? as date) where user_id=?",
-                contract,
-                balance,
-                id);
+    static ManualScheduleRequest schedule(long revision, String down, String balance) {
+        return new ManualScheduleRequest(revision, down, null, balance, null, null, List.of());
     }
 }
