@@ -6,6 +6,8 @@ export function createComparisonEvidence(view: string): LedgerEvidence {
     return { building: null, ownerMatch: "NO_REGISTRY", registryDate: null };
   return {
     building: {
+      checkedAt: "2026-11-01T15:00:00+09:00",
+      unitMatchStatus: view === "noUnit" ? "NOT_FOUND" : "MATCHED",
       buildingName: "개발 예시 건물",
       mainPurpose: "공동주택",
       detailPurpose: "다세대주택",

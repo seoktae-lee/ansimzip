@@ -4,11 +4,12 @@ import { Lock } from "lucide-react";
 import { BottomCTA } from "@/components/app/BottomCTA";
 import { chatInputIssue, MAX_CHAT_LENGTH } from "./pasteModel";
 type Props = {
+  live?: boolean;
   initial: { text: string; count: number };
   onBack: () => void;
   onFind?: (maskedText: string) => Promise<void>;
 };
-export function MaskedChatReview({ initial, onBack, onFind }: Props) {
+export function MaskedChatReview({ initial, onBack, onFind, live = false }: Props) {
   const { t } = useTranslation();
   const id = useId();
   const [text, setText] = useState(initial.text);
@@ -100,9 +101,14 @@ export function MaskedChatReview({ initial, onBack, onFind }: Props) {
           />
           {t("scheduleReview.approve")}
         </label>
+        {pending && live && (
+          <p role="status" className="text-label">
+            {t("scheduleReview.livePending")}
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-label">
-            {t("scheduleReview.error")}
+            {t(live ? "scheduleReview.liveError" : "scheduleReview.error")}
           </p>
         )}
       </section>
@@ -114,7 +120,13 @@ export function MaskedChatReview({ initial, onBack, onFind }: Props) {
           loading: pending,
         }}
         secondary={{ label: t("scheduleReview.restart"), onClick: onBack, disabled: pending }}
-        note={onFind ? t("scheduleReview.previewNote") : t("schedulePaste.pendingNote")}
+        note={
+          live
+            ? t("scheduleReview.liveNote")
+            : onFind
+              ? t("scheduleReview.previewNote")
+              : t("schedulePaste.pendingNote")
+        }
       />
     </>
   );

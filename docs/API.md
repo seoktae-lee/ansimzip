@@ -132,7 +132,7 @@ GET /api/v1/jobs/{jobId}   (1초 간격, 60초 지나면 프론트가 중단 →
 
 ### 2-5. 개인정보 [확정]
 
-- LLM으로 가는 모든 글은 `common/privacy/Masker`를 거친다: 전화번호 → `[전화]`, 이메일 → `[이메일]`, 주민번호 → `[주민번호]`, 계좌번호 → `[계좌]`. 사람 이름은 "○○님/씨" 패턴만 `[이름]`.
+- LLM으로 가는 모든 글은 `common/privacy/Masker`를 거친다: 전화번호 → `[전화]`, 이메일 → `[이메일]`, 주민번호 → `[주민번호]`, 계좌번호 → `[계좌]`. 사람 이름은 "○○님/씨" 패턴만 `[이름]`. 카톡 참여자 이름은 `[참여자]`: 말풍선 복사 `[홍길동] [오후 2:00]`, 휴대폰 대화 내보내기 `2026년 11월 1일 오후 2:00, 홍길동 :` · `2026. 11. 1. 오후 2:00, 홍길동 :` · 영어 `Nov 1, 2026 at 2:00 PM, Name :`, PC CSV `2026-11-01 14:00:00,"홍길동",`. 연도 없는 보통 메시지 `오후 2:00, 잔금 : 3억`은 남긴다.
 - **저장하지 않는 것**: 카톡 원문, 쉬운 말 입력·결과, 등기부 PDF(보관 없이 분석 직후 폐기, 8-7), 등기부의 이름·주소, 명단 조회한 이름, 송금 통장 예금주.
 - 등기부 소유자 이름은 HMAC-SHA256(서버 비밀키 `NAME_HASH_SECRET`)으로만 저장해서 계약 중 1번 대조에 쓴다.
 - 로그에 요청 본문을 남기지 않는다(이름·주소가 섞임).
@@ -633,6 +633,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 ### 8-5. 카톡 일정 추출 [확정] — 석태
 
+실제 GPT 첫 연결 범위·마스킹·실패·저장 경계는 [GPT 일정 추출 API](GPT일정추출_API.md)를 따른다. 첫 화면 연결은 계약금/잔금/중개보수 세 날짜와 계약금 시각을 추출해 사용자의 확인 후 기존 PUT /schedule/manual로 저장한다. 아래 일반 이벤트·confirm API는 후속 목표 명세다.
+
 #### `POST /schedule-extractions` → `202 { "jobId", "status" }`
 ```json
 { "text": "(카톡 대화 붙여넣기)" }
@@ -1065,7 +1067,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | `localhost` 호출 확인 (2026-10-31). 키가 도메인별이라 배포 환경엔 배포용 키를 넣는다 |
 | 오피스텔 기준시가 | 국세청 파일 (API 없음) | 동규 | 없음 | 2026-01-01 고시분 구조 확인 (2026-11-01) |
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
-| LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
+| LLM | OpenAI GPT Responses API | 석태(`common/ai`) | `OPENAI_API_KEY`, `OPENAI_MODEL` | 운영 값은 `OPENAI_MODEL`, 현재 검증 모델 `gpt-5.4-2026-03-05`(GPT 일정 추출 부록). 키/모델이 없으면 일반 추출은 실패 처리 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 로그인 | 구글 | 석태 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열. 소유자 이름 · 부동산 고유번호 해시에 쓴다. 비우면 `local` 프로필에서만 로컬용 키로 돌고, 그 밖(`prod` · `demo`)은 서버가 안 뜬다 |
@@ -1168,6 +1170,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-07 | v1.0.20 | 계약 중 2번 예금주 이름 대조에 기존 owner-match API 재사용 명시. 원문 이름의 브라우저 비교 대신 서버 해시 대조, 은행 조회/대리권 판정과 구분, 분기 변경 시 초안 폐기와 명시적 완료 저장. v1.0.19는 잔금 전 할 일 명세 PR #140에서 사용 |
 | 2026-11-11 | v1.0.23 | 오피스텔 기준시가 V6 → V13(6장, V12는 #170). 8-9: 층을 뺀 호 재조회, 적재 전 `UNAVAILABLE`, 고른 `unitId` 범위, `candidates` 필드 형식. 적재 명령은 부록 [오피스텔_기준시가_적재.md](오피스텔_기준시가_적재.md). v1.0.21은 #177 |
 | 2026-11-08 | v1.0.22 | 8-1 `PATCH /me` 검증 규칙(닉네임 글자 수 · 제어 문자, `null` = `REQUIRED`, 틀린 칸 모아 400, 모르는 키 무시), `onboardedAt`은 언어 · 외국인 여부가 처음 들어올 때 한 번 기록. `DELETE /me` 순서와 이미 탈퇴한 세션 `401` |
+| 2026-11-11 | v1.0.24 | 8-5 첫 GPT 연결 범위(계약금 · 잔금 · 중개보수 날짜 + 계약금 시각, 확인 후 기존 `PUT /schedule/manual` 저장)를 GPT 일정 추출 부록으로 연결. 2-5 마스킹에 카톡 참여자(말풍선 · 대화 내보내기 · CSV) `[참여자]` 추가. 9장 LLM 행을 OpenAI GPT(`OPENAI_API_KEY` · `OPENAI_MODEL`)로 변경 |
 
 
 ## 수동 일정 편집 부록

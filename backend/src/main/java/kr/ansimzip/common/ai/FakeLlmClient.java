@@ -4,7 +4,7 @@ import kr.ansimzip.common.privacy.Masker;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * {@code ANTHROPIC_API_KEY} 가 없을 때 쓰는 가짜. 화면 흐름만 확인할 수 있게 한다.
+ * 테스트에서 명시적으로 주입할 수 있는 가짜. 일반 API의 키 미설정 대체로 선택하지 않는다.
  *
  * <p>{@link #completeJson} 은 빈 객체 {@code {}} 를 그 타입으로 읽어 돌려준다(필드는 전부 null). 도메인 단위 테스트는 이 클래스 대신 각자
  * 목(mock)을 쓰는 게 낫다.

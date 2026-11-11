@@ -60,13 +60,13 @@ public class JusoApiClient implements JusoClient {
                             .retrieve()
                             .body(JusoResponse.class);
         } catch (ResourceAccessException e) {
+            // 기관 URI에는 승인키가 포함되므로 예외 원문·cause를 로그로 넘기지 않는다.
             boolean timeout = e.getCause() instanceof HttpTimeoutException;
             throw new ApiException(
                     timeout ? ErrorCode.EXTERNAL_API_TIMEOUT : ErrorCode.EXTERNAL_API_FAILED,
-                    "도로명주소 API 연결 실패",
-                    e);
+                    "도로명주소 API 연결 실패");
         } catch (RestClientException e) {
-            throw new ApiException(ErrorCode.EXTERNAL_API_FAILED, "도로명주소 API 오류", e);
+            throw new ApiException(ErrorCode.EXTERNAL_API_FAILED, "도로명주소 API 오류");
         }
         return toPage(response);
     }
@@ -80,9 +80,7 @@ public class JusoApiClient implements JusoClient {
             return new Page(0, List.of());
         }
         if (!"0".equals(common.errorCode())) {
-            throw new ApiException(
-                    ErrorCode.EXTERNAL_API_FAILED,
-                    "도로명주소 API 오류 " + common.errorCode() + " " + common.errorMessage());
+            throw new ApiException(ErrorCode.EXTERNAL_API_FAILED, "도로명주소 API 오류");
         }
         List<Row> rows = response.results().juso() == null ? List.of() : response.results().juso();
         return new Page(parseInt(common.totalCount()), rows);
