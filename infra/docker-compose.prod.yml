@@ -30,9 +30,9 @@ services:
       DB_USERNAME: ${DB_USERNAME:-ansimzip}
       DB_PASSWORD: ${DB_PASSWORD:-ansimzip}
       REDIS_HOST: redis
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      # .env.example의 빈 값이 application.yml의 기본 모델을 덮어쓰지 않게 한다.
-      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # 기본 모델이 없다(application.yml). 비우면 일정 추출 · 특약 대조가 실패로 끝난다
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
       KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
