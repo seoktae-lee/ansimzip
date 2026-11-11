@@ -317,6 +317,24 @@ class BuildingLedgerClientTest {
     }
 
     @Test
+    void largeComplexFiltersBothUnitSpellingsBeforeReadingEveryPage() {
+        response =
+                op -> {
+                    if (op.contains("Title")) return page(1, 1, title("101"));
+                    if (op.contains("hoNm=1204%ED%98%B8"))
+                        return page(1, 1, area("101", "1204호", "1", "49.93"));
+                    if (op.contains("hoNm=1204")) return page(1, 0, "");
+                    return page(1, 17767, area("101", "1204호", "1", "49.93"));
+                };
+
+        assertEquals(Match.MATCHED, client().lookup(PNU, "101", "1204").unitMatchStatus());
+        assertEquals(4, requests.size());
+        assertTrue(requests.get(2).contains("hoNm=1204"));
+        assertTrue(requests.get(3).contains("hoNm=1204%ED%98%B8"));
+        assertFalse(requests.get(1).contains("hoNm="));
+    }
+
+    @Test
     void changingPageSizeOrInvalidCapNeverBecomesPartialSuccess() {
         for (String cap : List.of("0", "1001")) {
             response =
