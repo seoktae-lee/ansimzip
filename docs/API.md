@@ -408,13 +408,20 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 ```
 | 필드 | 규칙 |
 | --- | --- |
-| `nickname` | 1~20자 |
-| `language` | `ko` `en` `zh` `vi` `ja` |
+| `nickname` | 앞뒤 공백을 뺀 뒤 1~20글자(이모지도 한 글자). 비면 `REQUIRED`, 넘치면 `TOO_LONG`, 줄바꿈 같은 제어 문자는 `INVALID_FORMAT` |
+| `isForeigner` · `notificationEnabled` | `true` · `false`만. 다른 타입은 `INVALID_FORMAT` |
+| `language` | `ko` `en` `zh` `vi` `ja`. 그 밖은 `INVALID_FORMAT` |
+
+- 키를 보냈는데 값이 `null`이면 그 칸 `REQUIRED`. 틀린 칸은 한 번에 모아 `400 VALIDATION_FAILED`로 주고 아무것도 바꾸지 않는다. 모르는 키는 무시한다.
+- `onboardedAt`이 `null`일 때 `isForeigner`나 `language`가 들어오면 그 시각을 기록한다(한 번만). 닉네임 · 알림만 바꾼 것은 온보딩으로 보지 않는다.
+- 세션은 있는데 회원이 없으면(다른 탭에서 탈퇴) `GET /me`처럼 `401 AUTH_REQUIRED`.
 
 - **온보딩 연결**: 로그인 전 온보딩 선택은 브라우저 `localStorage["ansimzip.profile"] = {"isForeigner":true,"language":"en"}`. 로그인 직후 `GET /me`의 `onboardedAt`이 `null`이면 이 값으로 `PATCH /me` 한 번(서버가 `onboardedAt` 기록).
 
 #### `DELETE /me` → `204`
 계약·일정·완료 상태·등기부 결과·알림 구독·세션 전부 삭제. 프론트는 `localStorage`의 `ansimzip.*`도 지우고 온보딩으로.
+- 순서는 [구글로그인 부록](구글로그인_API.md) 3장: 회원 행 삭제(커밋) → 그 회원의 모든 세션 → 지금 세션 무효화 · `SESSION` 쿠키 만료. 모든 세션 정리는 indexed 세션 저장소(#158)가 들어오면 동작하고, 그 전에는 지금 세션만 지운다(다른 기기 세션은 회원이 없어 `401`).
+- 이미 탈퇴한 세션이면 `401 AUTH_REQUIRED`. 프론트는 이때도 브라우저 정리 후 온보딩으로 간다.
 
 ---
 
@@ -1143,6 +1150,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-06 | v1.0.18 | 8-7 `POST /registry-checks/owner-match` 세부: 비교 기준은 소유자 이름을 읽은 가장 최근 결과(목적 무관), 비로그인 `401`, `name` 검증(`REQUIRED` · `TOO_LONG` 100자), `NO_REGISTRY`면 `registryCheckId` · `issuedAt` null, `no-store` |
 | 2026-11-07 | v1.0.20 | 계약 중 2번 예금주 이름 대조에 기존 owner-match API 재사용 명시. 원문 이름의 브라우저 비교 대신 서버 해시 대조, 은행 조회/대리권 판정과 구분, 분기 변경 시 초안 폐기와 명시적 완료 저장. v1.0.19는 잔금 전 할 일 명세 PR #140에서 사용 |
 | 2026-11-07 | v1.0.21 | 계약 중 4번 계약서 임대인 이름의 기존 owner-match API 재사용·비교 출처·같은 집 원본 확인·명시적 완료 조건 보정(요청/응답/DB 변경 없음) |
+| 2026-11-08 | v1.0.22 | 8-1 `PATCH /me` 검증 규칙(닉네임 글자 수 · 제어 문자, `null` = `REQUIRED`, 틀린 칸 모아 400, 모르는 키 무시), `onboardedAt`은 언어 · 외국인 여부가 처음 들어올 때 한 번 기록. `DELETE /me` 순서와 이미 탈퇴한 세션 `401` |
 
 
 ## 수동 일정 편집 부록
