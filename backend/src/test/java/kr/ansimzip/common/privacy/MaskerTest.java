@@ -44,4 +44,26 @@ class MaskerTest {
         String text = "사장님이 잔금일을 바꾸재요. 중개사님, 집주인님께 전해 주세요. 김사장님";
         assertThat(Masker.mask(text)).isEqualTo(text);
     }
+
+    @Test
+    void 휴대폰_대화_내보내기의_참여자를_가린다() {
+        assertThat(Masker.mask("2026년 11월 1일 오후 2:00, 홍길동 : 잔금은 11월 28일이에요"))
+                .isEqualTo("2026년 11월 1일 오후 2:00, [참여자] : 잔금은 11월 28일이에요");
+        assertThat(Masker.mask("2026. 11. 1. 오후 2:00, 김 안심 : 계약금 내일 보낼게요"))
+                .isEqualTo("2026. 11. 1. 오후 2:00, [참여자] : 계약금 내일 보낼게요");
+        assertThat(Masker.mask("Nov 1, 2026 at 2:00 PM, John Kim : balance on 11/28"))
+                .isEqualTo("Nov 1, 2026 at 2:00 PM, [참여자] : balance on 11/28");
+    }
+
+    @Test
+    void PC_CSV_내보내기의_참여자를_가린다() {
+        assertThat(Masker.mask("2026-11-01 14:00:00,\"홍길동\",\"잔금 11/28\""))
+                .isEqualTo("2026-11-01 14:00:00,\"[참여자]\",\"잔금 11/28\"");
+    }
+
+    @Test
+    void 연도_없는_보통_메시지의_콜론은_남긴다() {
+        String text = "오후 2:00, 잔금 : 3억\n11월 28일 10:00, 계약금 : 500만원";
+        assertThat(Masker.mask(text)).isEqualTo(text);
+    }
 }
