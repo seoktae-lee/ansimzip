@@ -66,7 +66,9 @@ public class ScheduleExtractionService {
                         """
                                                         .formatted(now, nextWeek),
                                                 masked,
-                                                2048),
+                                                // 추론 토큰도 이 한도에 들어간다. 대화가 길어도 incomplete 로 끝나지 않게
+                                                // 넉넉히 둔다
+                                                4096),
                                         RawResult.class);
                         return JobResult.body(result(raw, now.toLocalDate()));
                     } catch (Exception e) {
