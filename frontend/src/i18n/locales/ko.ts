@@ -554,6 +554,7 @@ const ko = {
     AGENT_LICENSE: { title: "중개사 등록·영업 확인" },
     CONTRACT_LEDGER_MATCH: { title: "계약서·건축물대장 대조" },
     STANDARD_CLAUSE: { title: "표준 특약 대조" },
+    REGISTRY_BEFORE_BALANCE: { title: "잔금 보내기 전 등기부 확인" },
     MOVE_IN_REPORT: { title: "잔금 송금 후 전입신고" },
     LEASE_REPORT: { title: "주택 임대차 신고" },
     REGISTRY_AFTER_MOVE_IN: { title: "전입 다음 날 등기부 확인" },
@@ -799,6 +800,63 @@ const ko = {
       applyTitle: "기한 안에 신청하기",
       applyDesc:
         "계약 기간의 절반이 지나기 전에 신청해야 해요. 은행이나 보증기관 앱에서도 할 수 있어요.",
+    },
+    REGISTRY_BEFORE_BALANCE: {
+      title: "잔금 보내기 전에\n등기부를 다시 봐요",
+      intro:
+        "계약한 뒤 잔금을 보내기 전까지 집에 새 근저당(집을 담보로 한 빚)이 생기지 않았는지 봐요. 잔금을 보내는 날, 보내기 전에 뗀 등기부로 확인해요.",
+    },
+    REGISTRY_AFTER_MOVE_IN: {
+      title: "전입 다음 날\n등기부를 다시 봐요",
+      intro:
+        "전입신고 효력은 신고한 다음 날 0시부터, 은행 근저당은 설정한 그날부터 생겨요. 그 하루 사이에 새 근저당이 생기지 않았는지 다음 날 뗀 등기부로 확인해요.",
+    },
+    registry: {
+      when: {
+        REGISTRY_BEFORE_BALANCE: "{{date}} 잔금 보내기 전에 그날 뗀 등기부를 올려요",
+        REGISTRY_AFTER_MOVE_IN: "{{date}}에 그날 뗀 등기부를 올려요",
+      },
+      notYet: {
+        REGISTRY_BEFORE_BALANCE:
+          "잔금일({{date}})이 아직 안 왔어요. 지금 올려도 되지만 잔금 보내는 날 한 번 더 떼어 봐야 그 사이 기록까지 보여요.",
+        REGISTRY_AFTER_MOVE_IN:
+          "확인할 날({{date}})이 아직 안 왔어요. 지금 올려도 되지만 그날 한 번 더 떼어 봐야 전입 당일에 생긴 기록까지 보여요.",
+      },
+      lastResult: "지난 결과 다시 보기",
+      analyze: "등기부 분석하기",
+      pdfNote: "올린 PDF는 분석 후 바로 지워요",
+      freshFile: "오늘 뗀 등기부 올리기",
+      toTimeline: "타임라인으로",
+      ask: "중개사에게 물어볼 문구 만들기",
+      askSoon: "문구 만들기는 준비 중이에요",
+      failedKept: "타임라인과 지난 결과는 그대로 있어요",
+      guestTitle: "로그인하면 비교할 수 있어요",
+      guestDesc:
+        "계약 전에 올린 등기부와 비교해서 새로 생긴 대출을 찾아요. 비교하려면 결과를 저장해야 해서 로그인이 필요해요.",
+      login: "로그인하고 등기부 올리기",
+      result: {
+        needsCheckTitle: {
+          REGISTRY_BEFORE_BALANCE: "잔금 송금 전에 확인할 사항이 있어요",
+          REGISTRY_AFTER_MOVE_IN: "전입 다음 날 확인할 사항이 있어요",
+        },
+        noIssueTitle: "계약일 이후 접수된 대출은 없어요",
+        base: "비교 기준 · 계약일",
+        noBase:
+          "같은 집의 계약 전 등기부가 없어 비교하지 못했어요. 기록된 근저당이 있으면 확인 필요로 보여 드려요.",
+        stale:
+          "{{date}}에 뗀 등기부예요. 그 뒤에 생긴 기록은 보이지 않아요. 오늘 다시 떼서 올려 주세요.",
+        staleUnknown:
+          "언제 뗀 등기부인지 읽지 못했어요. 그 사이 기록을 보려면 오늘 다시 떼서 올려 주세요.",
+        loanTitle: "계약일 이후 접수된 대출 여부",
+        loanItem: "{{date}} 접수 · 채권최고액 {{amount}}",
+        loanAsk: {
+          REGISTRY_BEFORE_BALANCE:
+            "잔금 송금 전에 중개사·집주인에게 물어보세요. 판단은 직접 하세요.",
+          REGISTRY_AFTER_MOVE_IN:
+            "중개사·집주인에게 물어보고 등기부 원본을 직접 확인하세요. 판단은 직접 하세요.",
+        },
+        loanNone: "계약 전 등기부에 없던 근저당은 없어요",
+      },
     },
   },
   placeholder: {

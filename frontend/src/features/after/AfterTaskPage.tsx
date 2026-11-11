@@ -14,11 +14,13 @@ import type { FieldErrorReason } from "@/types/api";
 import {
   checkDoneDate,
   isAfterTaskCode,
+  isRecheckCode,
   isReportCode,
   seoulToday,
   withYear,
-  type AfterTaskCode,
+  type LinkTaskCode,
 } from "./afterModel";
+import RegistryRecheckPage from "./RegistryRecheckPage";
 import { useAfterTaskFinish } from "./useAfterTaskFinish";
 import { useAfterTimeline } from "./useAfterTimeline";
 
@@ -31,7 +33,7 @@ type Step = { key: string; mode: Mode; links?: ExternalLinkKey[]; date?: true };
  * 할 일마다 단계만 다르다(시안 할 일 상세 틀: 쉬운 설명 한 줄 → 순서대로 할 일 → 다 했어요).
  * 문구는 i18n after.<code>.<step>Title / <step>Desc. 링크 주소는 constants/externalLinks.ts
  */
-const STEPS: Record<Exclude<AfterTaskCode, "REGISTRY_AFTER_MOVE_IN">, Step[]> = {
+const STEPS: Record<LinkTaskCode, Step[]> = {
   MOVE_IN_REPORT: [
     { key: "pay", mode: "manual" },
     { key: "report", mode: "link", links: ["gov24"] },
@@ -61,14 +63,16 @@ const MODE_LABEL: Record<Mode, "identity.inApp" | "identity.link" | "identity.ma
 /** 계약 후 링크형 할 일 상세 (단계 · 상세 화면, 디자인시스템 5-1) */
 export default function AfterTaskPage() {
   const { taskCode = "" } = useParams();
-  if (!isAfterTaskCode(taskCode) || taskCode === "REGISTRY_AFTER_MOVE_IN") {
-    // 아직 상세가 없는 할 일(계약 전 일부 · 전입 다음 날 등기부)은 지금처럼 준비 중 화면
+  if (!isAfterTaskCode(taskCode)) {
+    // 아직 상세가 없는 할 일(계약 전 일부)은 지금처럼 준비 중 화면
     return <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />;
   }
+  // 잔금 전 · 전입 다음 날 등기부는 링크형이 아니라 등기부를 올리는 화면
+  if (isRecheckCode(taskCode)) return <RegistryRecheckPage key={taskCode} taskCode={taskCode} />;
   return <Detail key={taskCode} taskCode={taskCode} />;
 }
 
-function Detail({ taskCode }: { taskCode: Exclude<AfterTaskCode, "REGISTRY_AFTER_MOVE_IN"> }) {
+function Detail({ taskCode }: { taskCode: LinkTaskCode }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { query, timeline, guest } = useAfterTimeline();
