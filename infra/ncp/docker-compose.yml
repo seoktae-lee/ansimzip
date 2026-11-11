@@ -1,0 +1,64 @@
+# NCP 서버 1대 구성: nginx(HTTPS) · Spring · Redis. DB 는 NCP Cloud DB for PostgreSQL (DB_URL).
+# 서버의 /opt/ansimzip 에 이 폴더 파일과 .env 를 두고 쓴다. 이미지는 GitHub Actions 가 ghcr.io 에 올린 것을 받는다.
+#   docker compose pull && docker compose up -d --wait
+# 순서·처음 설정은 docs/배포_NCP.md.
+name: ansimzip
+
+x-logging: &logging
+  # 서버 디스크가 로그로 차지 않게 컨테이너마다 10MB × 3개까지만 남긴다
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  frontend:
+    image: ghcr.io/seoktae-lee/ansimzip-frontend:${IMAGE_TAG:-latest}
+    container_name: ansimzip-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx-https.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./certbot-www:/var/www/certbot:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: *logging
+
+  backend:
+    image: ghcr.io/seoktae-lee/ansimzip-backend:${IMAGE_TAG:-latest}
+    container_name: ansimzip-backend
+    restart: unless-stopped
+    # 키 · DB 주소 · 비밀번호는 서버의 .env 에만 둔다 (env.ncp.example 참고). 저장소에 올리지 않는다
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      REDIS_HOST: redis
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    container_name: ansimzip-redis
+    restart: unless-stopped
+    # 로그인 세션이 여기 있다. 서버를 다시 띄워도 로그인이 풀리지 않게 디스크에도 쓴다
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    logging: *logging
+
+volumes:
+  redis-data:
