@@ -110,7 +110,10 @@ export const router = createBrowserRouter([
               ]
             : []),
           { path: "/easy", element: <Placeholder name="쉬운 말" owner="동규" /> },
-          { path: "/me", element: <Placeholder name="내 정보" owner="동규" /> },
+          {
+            path: "/me",
+            lazy: async () => ({ Component: (await import("@/features/me/MePage")).default }),
+          },
         ],
       },
       {
@@ -170,8 +173,11 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            // 계약 후 할 일 상세. 그 밖의 코드는 이 화면이 준비 중 안내를 보여 준다
             path: "/tasks/:taskCode",
-            element: <Placeholder name="할 일 상세" owner="석태(계약 중) · 동규(계약 전·후)" />,
+            lazy: async () => ({
+              Component: (await import("@/features/after/AfterTaskPage")).default,
+            }),
           },
           {
             path: "/schedule",
@@ -179,7 +185,12 @@ export const router = createBrowserRouter([
               Component: (await import("@/features/schedule/SchedulePage")).default,
             }),
           },
-          { path: "/me/withdraw", element: <Placeholder name="회원 탈퇴" owner="동규" /> },
+          {
+            path: "/me/withdraw",
+            lazy: async () => ({
+              Component: (await import("@/features/me/WithdrawPage")).default,
+            }),
+          },
           ...devRoutes,
         ],
       },
