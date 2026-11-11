@@ -70,7 +70,7 @@ public class BuildingLedgerClient {
         else if (title == null) status = Match.NOT_FOUND;
         else {
             var rows =
-                    fetch("getBrExposPubuseAreaInfo", pnu, deadline).stream()
+                    fetch("getBrExposPubuseAreaInfo", pnu, deadline, ho, null).stream()
                             .filter(
                                     r ->
                                             "1".equals(r.text("exposPubuseGbCd"))
@@ -129,6 +129,11 @@ public class BuildingLedgerClient {
     }
 
     private List<Row> fetch(String operation, String pnu, long deadline) {
+        return fetch(operation, pnu, deadline, null, null);
+    }
+
+    private List<Row> fetch(
+            String operation, String pnu, long deadline, String requestedHo, String filterHo) {
         List<Row> all = new ArrayList<>();
         Integer total = null;
         Integer pageSize = null;
@@ -152,7 +157,11 @@ public class BuildingLedgerClient {
                             + PAGE_SIZE
                             + "&pageNo="
                             + page
-                            + "&_type=json";
+                            + "&_type=json"
+                            + (filterHo == null
+                                    ? ""
+                                    : "&hoNm="
+                                            + URLEncoder.encode(filterHo, StandardCharsets.UTF_8));
             String body;
             try {
                 var response =
@@ -176,6 +185,15 @@ public class BuildingLedgerClient {
             }
             if (System.nanoTime() > deadline) throw timedOut();
             Page result = parse(body, page);
+            // 기관은 호수 문자열을 정확히 비교한다. 큰 필지에서 전 행을 읽기 전에 두 표기를
+            // 각각 조회하고, 아래 기존 서버 검증으로 동·호와 전유행을 다시 확인한다.
+            if (requestedHo != null && filterHo == null && result.total() > PAGE_SIZE) {
+                String number = part(requestedHo, "호");
+                List<Row> filtered = new ArrayList<>(fetch(operation, pnu, deadline, null, number));
+                filtered.addAll(fetch(operation, pnu, deadline, null, number + "호"));
+                if (filtered.size() > MAX_ROWS) throw failed();
+                return filtered;
+            }
             if (total == null) total = result.total();
             if (pageSize == null) pageSize = result.size();
             if (pageSize != result.size()) throw failed();
@@ -191,6 +209,7 @@ public class BuildingLedgerClient {
                 if (!Set.of("0", "1").contains(row.text("mainAtchGbCd"))) throw failed();
                 if (operation.equals("getBrExposPubuseAreaInfo")
                         && !Set.of("1", "2").contains(row.text("exposPubuseGbCd"))) throw failed();
+                if (filterHo != null && !filterHo.equals(row.text("hoNm"))) throw failed();
             }
             all.addAll(result.rows());
             if (all.size() == total) return all;

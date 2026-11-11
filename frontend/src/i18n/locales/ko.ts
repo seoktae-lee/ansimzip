@@ -285,6 +285,25 @@ const ko = {
     inApp: "앱에서",
     manual: "직접 확인",
     link: "링크",
+    basisHelp: "신분증에 적힌 이름을 입력하면 저장된 등기부 소유자와 대조해요.",
+    basisId: "비교 기준 · 등기부 결과 #{{id}}",
+    issuedAt: "열람 일시 · {{date}} (한국 시간)",
+    issuedAtUnknown: "열람 일시를 읽지 못했어요. 등기부 원본에서 확인해 주세요.",
+    basisCaution:
+      "소유자 이름을 읽은 가장 최근 결과와 비교해요. 여러 집을 확인했다면 계약할 집의 등기부인지 원본을 확인해 주세요.",
+    nameLabel: "신분증에 적힌 성명",
+    namePrivacy:
+      "이름은 대조 버튼을 누를 때만 전송하며 저장하지 않아요. 생년월일·신분증 번호·사진은 입력하지 마세요.",
+    checkName: "이름 대조하기",
+    checking: "이름을 대조하고 있어요",
+    loginToCheck: "로그인하고 이름 대조하기",
+    retryCheck: "이름 대조 다시 시도",
+    checkFailed: "대조하지 못했어요. 입력한 이름을 확인하고 다시 시도해 주세요.",
+    noRegistryResult:
+      "대조할 소유자 정보가 없어요. 위의 계약 전 등기부 확인에서 PDF를 올려 주세요.",
+    nameMatched: "입력한 이름이 등기부 소유자 중 한 명과 같아요",
+    matchLimit:
+      "이름만 대조한 결과예요. 눈앞의 사람·계약서·신분증을 직접 확인하고 아래에서 신분증 진위도 확인해 주세요.",
     ownerSummary: "{{name}} · {{count}}명",
     ownerSection: "갑구 소유자",
     registrySource: "{{date}} 올린 등기부에서 읽었어요",
@@ -566,6 +585,7 @@ const ko = {
     AGENT_LICENSE: { title: "중개사 등록·영업 확인" },
     CONTRACT_LEDGER_MATCH: { title: "계약서·건축물대장 대조" },
     STANDARD_CLAUSE: { title: "표준 특약 대조" },
+    REGISTRY_BEFORE_BALANCE: { title: "잔금 보내기 전 등기부 확인" },
     MOVE_IN_REPORT: { title: "잔금 송금 후 전입신고" },
     LEASE_REPORT: { title: "주택 임대차 신고" },
     REGISTRY_AFTER_MOVE_IN: { title: "전입 다음 날 등기부 확인" },
@@ -741,6 +761,177 @@ const ko = {
     RATE_LIMITED: "잠시 후 다시 시도해 주세요",
     INTERNAL_ERROR: "잠시 후 다시 시도해 주세요",
     retry: "다시 시도",
+  },
+  me: {
+    title: "내 정보",
+    loading: "내 정보를 불러오는 중이에요",
+    loadError: "내 정보를 불러오지 못했어요",
+    saveError: "저장하지 못했어요. 잠시 후 다시 시도해 주세요",
+    signedOutDesc:
+      "로그인하면 닉네임 · 언어 · 알림 설정이 저장되고, 다른 기기에서도 이어서 볼 수 있어요.",
+    login: "로그인하기",
+    greeting: "{{nickname}} 님",
+    editNickname: "닉네임 바꾸기",
+    nicknameLabel: "닉네임",
+    nicknameHint: "1~20글자. 실명이 아니어도 괜찮아요",
+    cancel: "취소",
+    save: "저장",
+    language: "언어",
+    foreigner: "외국인이에요",
+    foreignerDesc: "켜면 체류지 변경신고(15일 이내) 할 일이 타임라인에 들어가요",
+    notification: "알림",
+    notificationDesc: "기한 전날 20:00 · 당일 08:00에 알려 드려요",
+    notStoredTitle: "저장하지 않는 것",
+    notStoredDesc:
+      "등기부 PDF 원본과 카톡 대화 원문은 저장하지 않아요. 확인에 필요한 값만 남기고 원본은 바로 지워요.",
+    logout: "로그아웃",
+    withdraw: "내 데이터 모두 지우기",
+  },
+  withdraw: {
+    title: "내 데이터 모두 지우기",
+    desc: "탈퇴하면 아래 정보가 바로 지워지고 되돌릴 수 없어요.",
+    items: {
+      contract: "내 계약 정보 (주소 · 보증금 · 날짜)",
+      schedule: "내 일정과 타임라인",
+      tasks: "할 일 완료 표시",
+      registry: "등기부 확인 결과",
+      push: "알림 받는 기기 정보",
+    },
+    browser: "이 브라우저에 남은 안심집 기록도 같이 지워요.",
+    confirm: "모두 지워지는 걸 확인했어요",
+    submit: "모두 지우고 탈퇴하기",
+    back: "돌아가기",
+    note: "다시 로그인하면 새 계정으로 시작해요",
+    failed: "지우지 못했어요. 잠시 후 다시 시도해 주세요",
+    signedOut: "로그인한 상태에서만 지울 수 있어요.",
+  },
+  after: {
+    timeline: {
+      title: "계약 후 타임라인",
+      heading: "잔금 치른 뒤 할 것",
+      now: "지금 할 일",
+      deadline: "{{date}}까지",
+      emptyEvents: "이사 · 짐 옮기기 같은 일정을 넣으면 여기에 떠요",
+    },
+    effective: {
+      title: "전입신고 효력은 신고한 다음 날 0시부터예요",
+      desc: "은행 근저당은 설정한 그날 효력이 생겨요. 그 하루 틈 때문에 잔금 날 바로 신고하고, 다음 날 등기부를 다시 봐요.",
+      from: "내 효력 시작: {{date}} 0시",
+    },
+    detail: {
+      deadline: "법정 기한 · {{date}}까지",
+      dateLabel: "신고한 날",
+      dateGuest: "로그인하면 신고한 날을 저장해서 효력이 시작되는 날을 계산해 드려요.",
+      dateFuture: "아직 오지 않은 날은 넣을 수 없어요. 신고를 마친 날을 넣어 주세요.",
+      dateHint: "실제로 신고를 마친 날이에요. 오늘 뒤 날짜는 고를 수 없어요.",
+      notYet:
+        "할 날({{date}})이 아직 안 왔어요. 신고를 마친 뒤 그날을 적고 '다 했어요'를 눌러 주세요.",
+      done: "다 했어요",
+      legal: "법률 자문이 아니에요. 헷갈리면 주민센터나 해당 기관에 물어보세요",
+    },
+    MOVE_IN_REPORT: {
+      title: "잔금 보낸 날\n바로 전입신고해요",
+      intro:
+        "전입신고를 해야 보증금을 지킬 힘(대항력)이 생겨요. 이 힘은 신고한 다음 날 0시부터 생겨서 하루라도 빨리 하는 게 좋아요.",
+      payTitle: "잔금 보내고 열쇠 받기",
+      payDesc: "잔금을 보낸 뒤 집에 들어갈 수 있게 됐는지 확인해요.",
+      reportTitle: "전입신고 하기",
+      reportDesc:
+        "정부24에서 온라인으로 하거나, 새 주소의 주민센터에 신분증을 들고 가요. 법정 기한은 이사 온 날부터 14일이지만 효력은 신고 다음 날부터라 잔금 날 바로 하는 게 좋아요.",
+      dateTitle: "신고한 날 적기",
+      dateDesc: "적어 두면 효력이 시작되는 날과 전입 다음 날 등기부 확인 날짜를 맞춰 드려요.",
+    },
+    RESIDENCE_CHANGE_REPORT: {
+      title: "이사 온 뒤 15일 안에\n체류지 변경신고해요",
+      intro:
+        "외국인은 전입신고 대신 체류지 변경신고를 해요. 이 신고가 전입신고와 같은 효력을 가져요(출입국관리법 제88조의2). 효력은 신고한 다음 날 0시부터예요.",
+      reportTitle: "체류지 변경신고 하기",
+      reportDesc:
+        "하이코리아에서 온라인으로 하거나, 새 주소의 주민센터 또는 출입국·외국인관서에 외국인등록증을 들고 가요.",
+      dateTitle: "신고한 날 적기",
+      dateDesc: "적어 두면 효력이 시작되는 날과 전입 다음 날 등기부 확인 날짜를 맞춰 드려요.",
+    },
+    LEASE_REPORT: {
+      title: "계약하고 30일 안에\n임대차 신고해요",
+      intro:
+        "임대차 신고를 하면 계약서에 확정일자가 자동으로 붙어요. 전입신고와 확정일자를 같이 갖추면 집이 경매로 넘어가도 순서에 따라 보증금을 돌려받을 권리가 생겨요.",
+      targetTitle: "신고 대상인지 보기",
+      targetDesc:
+        "보증금 6천만 원 초과 또는 월세 30만 원 초과 계약이 대상이에요. 이 할 일이 타임라인에 보인다면 내 계약이 대상이에요.",
+      reportTitle: "임대차 신고 하기",
+      reportDesc:
+        "부동산거래관리시스템에서 온라인으로 하거나 주민센터에서 해요. 집주인과 같이 서명한 계약서를 내면 한 사람만 신고해도 돼요.",
+      stampTitle: "확정일자 확인",
+      stampDesc: "신고가 끝나면 확정일자가 붙었는지 신고 결과나 계약서에서 봐요.",
+    },
+    DEPOSIT_GUARANTEE: {
+      title: "보증금을 돌려받게\n반환보증에 들어요",
+      intro:
+        "반환보증에 들면 계약이 끝났는데 집주인이 보증금을 돌려주지 못할 때 보증기관이 대신 돌려줘요.",
+      conditionTitle: "가입 조건 보기",
+      conditionDesc:
+        "보증기관(HUG · HF · SGI)마다 집 종류, 보증금, 집값 대비 비율 같은 조건이 달라요. 신청 전에 내 집이 되는지 확인해요.",
+      applyTitle: "기한 안에 신청하기",
+      applyDesc:
+        "계약 기간의 절반이 지나기 전에 신청해야 해요. 은행이나 보증기관 앱에서도 할 수 있어요.",
+    },
+    REGISTRY_BEFORE_BALANCE: {
+      title: "잔금 보내기 전에\n등기부를 다시 봐요",
+      intro:
+        "계약한 뒤 잔금을 보내기 전까지 집에 새 근저당(집을 담보로 한 빚)이 생기지 않았는지 봐요. 잔금을 보내는 날, 보내기 전에 뗀 등기부로 확인해요.",
+    },
+    REGISTRY_AFTER_MOVE_IN: {
+      title: "전입 다음 날\n등기부를 다시 봐요",
+      intro:
+        "전입신고 효력은 신고한 다음 날 0시부터, 은행 근저당은 설정한 그날부터 생겨요. 그 하루 사이에 새 근저당이 생기지 않았는지 다음 날 뗀 등기부로 확인해요.",
+    },
+    registry: {
+      when: {
+        REGISTRY_BEFORE_BALANCE: "{{date}} 잔금 보내기 전에 그날 뗀 등기부를 올려요",
+        REGISTRY_AFTER_MOVE_IN: "{{date}}에 그날 뗀 등기부를 올려요",
+      },
+      notYet: {
+        REGISTRY_BEFORE_BALANCE:
+          "잔금일({{date}})이 아직 안 왔어요. 지금 올려도 되지만 잔금 보내는 날 한 번 더 떼어 봐야 그 사이 기록까지 보여요.",
+        REGISTRY_AFTER_MOVE_IN:
+          "확인할 날({{date}})이 아직 안 왔어요. 지금 올려도 되지만 그날 한 번 더 떼어 봐야 전입 당일에 생긴 기록까지 보여요.",
+      },
+      lastResult: "지난 결과 다시 보기",
+      analyze: "등기부 분석하기",
+      pdfNote: "올린 PDF는 분석 후 바로 지워요",
+      freshFile: "오늘 뗀 등기부 올리기",
+      toTimeline: "타임라인으로",
+      ask: "중개사에게 물어볼 문구 만들기",
+      askSoon: "문구 만들기는 준비 중이에요",
+      failedKept: "타임라인과 지난 결과는 그대로 있어요",
+      guestTitle: "로그인하면 비교할 수 있어요",
+      guestDesc:
+        "계약 전에 올린 등기부와 비교해서 새로 생긴 대출을 찾아요. 비교하려면 결과를 저장해야 해서 로그인이 필요해요.",
+      login: "로그인하고 등기부 올리기",
+      result: {
+        needsCheckTitle: {
+          REGISTRY_BEFORE_BALANCE: "잔금 송금 전에 확인할 사항이 있어요",
+          REGISTRY_AFTER_MOVE_IN: "전입 다음 날 확인할 사항이 있어요",
+        },
+        noIssueTitle: "계약일 이후 접수된 대출은 없어요",
+        base: "비교 기준 · 계약일",
+        noBase:
+          "같은 집의 계약 전 등기부가 없어 비교하지 못했어요. 기록된 근저당이 있으면 확인 필요로 보여 드려요.",
+        stale:
+          "{{date}}에 뗀 등기부예요. 그 뒤에 생긴 기록은 보이지 않아요. 오늘 다시 떼서 올려 주세요.",
+        staleUnknown:
+          "언제 뗀 등기부인지 읽지 못했어요. 그 사이 기록을 보려면 오늘 다시 떼서 올려 주세요.",
+        loanTitle: "계약일 이후 접수된 대출 여부",
+        loanItem: "{{date}} 접수 · 채권최고액 {{amount}}",
+        loanAsk: {
+          REGISTRY_BEFORE_BALANCE:
+            "잔금 송금 전에 중개사·집주인에게 물어보세요. 판단은 직접 하세요.",
+          REGISTRY_AFTER_MOVE_IN:
+            "중개사·집주인에게 물어보고 등기부 원본을 직접 확인하세요. 판단은 직접 하세요.",
+        },
+        loanNone: "계약 전 등기부에 없던 근저당은 없어요",
+      },
+    },
   },
   placeholder: {
     title: "{{name}} 화면",
