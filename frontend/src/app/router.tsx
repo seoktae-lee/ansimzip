@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import { AppShell, DetailLayout, TabLayout } from "./AppShell";
 import { Placeholder } from "./Placeholder";
 import TimelinePage from "@/features/timeline/TimelinePage";
+import { FirstRunRedirect } from "@/features/onboarding/FirstRunRedirect";
 import LandlordIdentityPage from "@/features/tasks/LandlordIdentityPage";
 import ProxyCheckPage from "@/features/tasks/ProxyCheckPage";
 
@@ -94,7 +95,8 @@ export const router = createBrowserRouter([
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <Navigate to="/timeline" replace /> },
+      // 처음 온 사람은 온보딩, 그 밖은 타임라인 (동규 onboarding/)
+      { index: true, element: <FirstRunRedirect /> },
       {
         element: <TabLayout />,
         children: [
@@ -119,7 +121,12 @@ export const router = createBrowserRouter([
       {
         element: <DetailLayout />,
         children: [
-          { path: "/onboarding", element: <Placeholder name="온보딩" owner="동규" /> },
+          {
+            path: "/onboarding",
+            lazy: async () => ({
+              Component: (await import("@/features/onboarding/OnboardingPage")).default,
+            }),
+          },
           { path: "/tasks/LANDLORD_IDENTITY", element: <LandlordIdentityPage /> },
           { path: "/tasks/PROXY_CHECK", element: <ProxyCheckPage /> },
           {
@@ -170,6 +177,12 @@ export const router = createBrowserRouter([
             path: "/tasks/DEFAULTER_LIST",
             lazy: async () => ({
               Component: (await import("@/features/before/DefaulterListPage")).default,
+            }),
+          },
+          {
+            path: "/tasks/LANDLORD_TAX",
+            lazy: async () => ({
+              Component: (await import("@/features/before/LandlordTaxPage")).default,
             }),
           },
           {

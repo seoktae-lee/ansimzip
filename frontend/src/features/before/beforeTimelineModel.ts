@@ -6,7 +6,7 @@ const BEFORE_TASKS = [
   { taskCode: "DEPOSIT_RATIO", isReady: true },
   { taskCode: "RENT_CONVERSION", isReady: false },
   { taskCode: "DEFAULTER_LIST", isReady: true },
-  { taskCode: "LANDLORD_TAX", isReady: false },
+  { taskCode: "LANDLORD_TAX", isReady: true },
 ] as const satisfies readonly { taskCode: TaskCode; isReady: boolean }[];
 
 type BeforeTaskCode = (typeof BEFORE_TASKS)[number]["taskCode"];
