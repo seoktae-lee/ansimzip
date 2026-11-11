@@ -2,7 +2,12 @@
 // 비로그인은 job.result 가 결과(저장 안 함), 로그인은 저장한 뒤 job.resultId → GET /registry-checks/{id}.
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { JobAcceptedResponse, RegistryCheckPurpose, RegistryCheckResponse } from "@/types/api";
+import type {
+  JobAcceptedResponse,
+  OwnerMatchResponse,
+  RegistryCheckPurpose,
+  RegistryCheckResponse,
+} from "@/types/api";
 
 export type RegistryCheckRequest = {
   file: File;
@@ -41,5 +46,15 @@ export function useSavedRegistryCheck(id: number | null) {
     queryFn: () => getRegistryCheck(id!),
     enabled: id !== null,
     retry: false,
+  });
+}
+
+/** 이름은 명시적 클릭 때만 전송한다. 쿼리 키·캐시·저장소에는 넣지 않는다. */
+export function postOwnerMatch(name: string, signal: AbortSignal) {
+  return api<OwnerMatchResponse>("/registry-checks/owner-match", {
+    method: "POST",
+    json: { name },
+    signal,
+    cache: "no-store",
   });
 }

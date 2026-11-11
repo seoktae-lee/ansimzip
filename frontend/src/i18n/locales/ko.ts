@@ -259,6 +259,25 @@ const ko = {
     inApp: "앱에서",
     manual: "직접 확인",
     link: "링크",
+    basisHelp: "신분증에 적힌 이름을 입력하면 저장된 등기부 소유자와 대조해요.",
+    basisId: "비교 기준 · 등기부 결과 #{{id}}",
+    issuedAt: "열람 일시 · {{date}} (한국 시간)",
+    issuedAtUnknown: "열람 일시를 읽지 못했어요. 등기부 원본에서 확인해 주세요.",
+    basisCaution:
+      "소유자 이름을 읽은 가장 최근 결과와 비교해요. 여러 집을 확인했다면 계약할 집의 등기부인지 원본을 확인해 주세요.",
+    nameLabel: "신분증에 적힌 성명",
+    namePrivacy:
+      "이름은 대조 버튼을 누를 때만 전송하며 저장하지 않아요. 생년월일·신분증 번호·사진은 입력하지 마세요.",
+    checkName: "이름 대조하기",
+    checking: "이름을 대조하고 있어요",
+    loginToCheck: "로그인하고 이름 대조하기",
+    retryCheck: "이름 대조 다시 시도",
+    checkFailed: "대조하지 못했어요. 입력한 이름을 확인하고 다시 시도해 주세요.",
+    noRegistryResult:
+      "대조할 소유자 정보가 없어요. 위의 계약 전 등기부 확인에서 PDF를 올려 주세요.",
+    nameMatched: "입력한 이름이 등기부 소유자 중 한 명과 같아요",
+    matchLimit:
+      "이름만 대조한 결과예요. 눈앞의 사람·계약서·신분증을 직접 확인하고 아래에서 신분증 진위도 확인해 주세요.",
     ownerSummary: "{{name}} · {{count}}명",
     ownerSection: "갑구 소유자",
     registrySource: "{{date}} 올린 등기부에서 읽었어요",
