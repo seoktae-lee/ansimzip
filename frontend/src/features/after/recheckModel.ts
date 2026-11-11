@@ -41,8 +41,14 @@ export function needsFreshCopy(result: RegistryCheckResponse): boolean {
 
 /**
  * 결과를 보면 할 일을 자동으로 끝낸다(시안에 "다 했어요"가 없음, 2026-11-11 결정).
- * 방금 올린 결과일 때만, 그리고 오늘 뗀 등기부일 때만. 예전 등기부로는 확인한 것이 아니다.
+ * 방금 올린 결과일 때만, 오늘 뗀 등기부일 때만, 그리고 새 대출이 없을 때만.
+ * 확인 필요인데 끝난 일로 보이면 그냥 넘어가기 쉬워서, 그때는 사용자가 직접 끝낸다(shouldOfferManualFinish).
  */
 export function shouldAutoFinish(fromUpload: boolean, result: RegistryCheckResponse): boolean {
-  return fromUpload && !needsFreshCopy(result);
+  return fromUpload && !needsFreshCopy(result) && getLoanCard(result).result === "NO_ISSUE";
+}
+
+/** 확인 필요 결과에서 중개사 · 집주인에게 물어본 뒤 직접 끝내는 버튼. 예전 등기부면 먼저 다시 떼게 한다 */
+export function shouldOfferManualFinish(result: RegistryCheckResponse): boolean {
+  return !needsFreshCopy(result) && getLoanCard(result).result === "NEEDS_CHECK";
 }
