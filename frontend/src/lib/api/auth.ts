@@ -25,6 +25,10 @@ export function kakaoLoginUrl(redirect: string) {
   return `/api/v1/auth/kakao/login?redirect=${encodeURIComponent(redirect)}`;
 }
 
+export function googleLoginUrl(redirect: string) {
+  return `/api/v1/auth/google/login?redirect=${encodeURIComponent(redirect)}`;
+}
+
 /** local 프로필 백엔드에서만 된다 */
 export function devLogin(body: DevLoginRequest) {
   return api<void>("/auth/dev-login", { method: "POST", json: body });

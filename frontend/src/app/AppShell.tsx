@@ -2,6 +2,8 @@ import { Outlet } from "react-router";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomTabBar } from "@/components/app/BottomTabBar";
 import { LoginSheetProvider } from "./providers";
+import { LanguageSync } from "./LanguageSync";
+import { TaskSync } from "./TaskSync";
 import { PushResync } from "./PushResync";
 
 /**
@@ -11,6 +13,8 @@ import { PushResync } from "./PushResync";
 export function AppShell() {
   return (
     <LoginSheetProvider>
+      <LanguageSync />
+      <TaskSync />
       <PushResync />
       <div className="bg-ink mx-auto flex h-dvh max-w-[480px] flex-col">
         <Outlet />

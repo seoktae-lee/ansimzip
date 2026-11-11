@@ -12,6 +12,7 @@ import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.session.data.redis.RedisIndexedSessionRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** 실제 HTTP·Redis 세션·PostgreSQL은 유지하고 카카오 외부 통신만 대체한다. */
@@ -26,6 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class KakaoLoginFlowTest {
     @LocalServerPort int port;
     @Autowired UserRepository users;
+    @Autowired RedisIndexedSessionRepository sessions;
     @MockitoBean KakaoClient kakao;
     final List<Long> created = new ArrayList<>();
     CookieManager cookies;
@@ -89,6 +91,7 @@ class KakaoLoginFlowTest {
         assertNotEquals(before, session());
         long uid = users.findByKakaoId(id).orElseThrow().getId();
         created.add(uid);
+        assertEquals(1, sessions.findByPrincipalName(Long.toString(uid)).size());
         var me = get("/api/v1/me");
         assertEquals(200, me.statusCode());
         assertTrue(me.body().contains("\"id\":" + uid));
@@ -104,6 +107,7 @@ class KakaoLoginFlowTest {
         String next = state("/timeline?phase=DURING");
         get("/api/v1/auth/kakao/callback?state=" + next + "&code=again");
         assertEquals(uid, users.findByKakaoId(id).orElseThrow().getId());
+        assertEquals(1, sessions.findByPrincipalName(Long.toString(uid)).size());
         assertEquals(200, get("/api/v1/schedule/manual").statusCode());
         var logout =
                 client.send(
@@ -114,6 +118,7 @@ class KakaoLoginFlowTest {
                                 .build(),
                         HttpResponse.BodyHandlers.ofString());
         assertEquals(204, logout.statusCode());
+        assertTrue(sessions.findByPrincipalName(Long.toString(uid)).isEmpty());
         assertEquals(401, get("/api/v1/me").statusCode());
     }
 

@@ -236,7 +236,10 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
           onLogin={login.open}
           onRetry={() => {
             if (me.isError) void me.refetch();
-            else void query.refetch();
+            else {
+              if (query.isError) void query.refetch();
+              if (withConditions && contract.isError) void contract.refetch();
+            }
           }}
           saveNote={
             me.data
