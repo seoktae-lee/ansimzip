@@ -4,8 +4,14 @@ import {
     checkDoneDate,
     effectiveDate,
     getAfterTimeline,
+    isRecheckCode,
     seoulToday,
 } from "../src/features/after/afterModel.ts";
+import {
+    getLoanCard,
+    needsFreshCopy,
+    shouldAutoFinish,
+} from "../src/features/after/recheckModel.ts";
 
 const task = (taskCode, order, extra = {}) => ({
     taskCode,
@@ -43,13 +49,13 @@ test("비대상은 숨기고 order 순으로 세운 뒤 적용 대상 안에서 
     assert.equal(totalCount, 4);
 });
 
-test("지금 할 일은 상세 화면이 있는 첫 TODO. 준비 중인 등기부는 건너뛴다", () => {
+test("지금 할 일은 첫 TODO. 전입 다음 날 등기부도 이제 누를 수 있다", () => {
     const tasks = native.map((t) =>
         ["MOVE_IN_REPORT", "LEASE_REPORT"].includes(t.taskCode) ? { ...t, status: "DONE" } : t,
     );
     const { rows, doneCount } = getAfterTimeline(tasks);
     assert.equal(doneCount, 2);
-    assert.equal(rows.find((r) => r.isCurrent).taskCode, "DEPOSIT_GUARANTEE");
+    assert.equal(rows.find((r) => r.isCurrent).taskCode, "REGISTRY_AFTER_MOVE_IN");
 });
 
 test("비로그인은 브라우저 완료 상태로 덮고, 모르는 값은 TODO", () => {
@@ -100,7 +106,7 @@ test("올해가 아닌 날짜에만 연도를 붙인다", async () => {
     assert.equal(withYear("2027-11-08", "2026-11-28", "11.8(월)"), "2027.11.8(월)");
 });
 
-test("템플릿에 없는 계약 후 코드(#170 잔금 전 등기부)도 order 대로 보이고 준비 중이다", () => {
+test("서버가 더한 잔금 전 등기부(#170)는 계약 후 1번이고 지금 할 일이다", () => {
     const tasks = [
         task("REGISTRY_BEFORE_BALANCE", 1),
         ...native.map((t) => ({ ...t, order: t.order + 1 })),
@@ -108,7 +114,93 @@ test("템플릿에 없는 계약 후 코드(#170 잔금 전 등기부)도 order 
     const { rows, totalCount } = getAfterTimeline(tasks);
     assert.equal(totalCount, 5);
     assert.equal(rows[0].taskCode, "REGISTRY_BEFORE_BALANCE");
-    assert.equal(rows[0].isReady, false);
-    // 지금 할 일은 누를 수 있는 첫 할 일(전입신고)
-    assert.equal(rows.find((r) => r.isCurrent).taskCode, "MOVE_IN_REPORT");
+    assert.equal(rows[0].isReady, true);
+    assert.equal(rows.find((r) => r.isCurrent).taskCode, "REGISTRY_BEFORE_BALANCE");
+});
+
+// ---- 잔금 전 · 전입 다음 날 등기부 다시 보기 ----
+
+const recheck = (extra = {}) => ({
+    id: 41,
+    purpose: "AFTER_MOVE_IN",
+    issuedAt: "2026-11-29T08:12:00+09:00",
+    isStale: false,
+    pendingApplication: false,
+    base: { id: 33, purpose: "BEFORE_CONTRACT", issuedAt: "2026-10-18T14:00:00+09:00" },
+    summary: { needsCheckCount: 0, violationCount: 0 },
+    address: { result: "NO_ISSUE", isMatched: true },
+    ownership: {
+        result: "NO_ISSUE",
+        ownerNameMatch: "MATCHED",
+        hasTrust: false,
+        isOwnerChanged: false,
+    },
+    mortgage: {
+        result: "NO_ISSUE",
+        count: 0,
+        maxClaimTotal: 0,
+        newCount: 0,
+        isSourceMismatch: false,
+        items: [],
+    },
+    restriction: { result: "NO_ISSUE", newCount: 0, isSourceMismatch: false, items: [] },
+    createdAt: "2026-11-29T08:13:00+09:00",
+    ...extra,
+});
+
+test("등기부 다시 보기 할 일은 잔금 전과 전입 다음 날 두 개다", () => {
+    assert.equal(isRecheckCode("REGISTRY_BEFORE_BALANCE"), true);
+    assert.equal(isRecheckCode("REGISTRY_AFTER_MOVE_IN"), true);
+    assert.equal(isRecheckCode("REGISTRY_BEFORE_CONTRACT"), false);
+    assert.equal(isRecheckCode("MOVE_IN_REPORT"), false);
+});
+
+const mortgage = (result, items = []) => ({
+    result,
+    count: items.length,
+    maxClaimTotal: 0,
+    newCount: items.filter((i) => i.isNew).length,
+    isSourceMismatch: false,
+    items,
+});
+const item = (receiptNo, isNew) => ({
+    rankNo: receiptNo,
+    receiptDate: "2026-11-05",
+    receiptNo,
+    maxClaimAmount: 60000000,
+    isNew,
+});
+
+test("계약일 뒤 새 근저당(서버 VIOLATION)도 시안대로 노랑 확인 필요 카드 하나로 보인다", () => {
+    const card = getLoanCard(
+        recheck({ mortgage: mortgage("VIOLATION", [item("1", false), item("2", true)]) }),
+    );
+    assert.equal(card.result, "NEEDS_CHECK");
+    assert.deepEqual(
+        card.newItems.map((i) => i.receiptNo),
+        ["2"],
+    );
+});
+
+test("대출 카드는 근저당만 본다. 압류가 있어도 카드는 근저당 판정 그대로", () => {
+    const card = getLoanCard(
+        recheck({
+            restriction: { result: "NEEDS_CHECK", newCount: 1, isSourceMismatch: false, items: [] },
+        }),
+    );
+    assert.equal(card.result, "NO_ISSUE");
+    assert.deepEqual(card.newItems, []);
+});
+
+test("오늘 뗀 등기부가 아니면 다시 떼라고 한다. 계약 전 결과에는 묻지 않는다", () => {
+    assert.equal(needsFreshCopy(recheck({ isStale: true })), true);
+    assert.equal(needsFreshCopy(recheck()), false);
+    assert.equal(needsFreshCopy(recheck({ purpose: "BEFORE_CONTRACT", isStale: true })), false);
+});
+
+test("방금 올린 오늘 등기부일 때만 자동으로 할 일을 끝낸다", () => {
+    assert.equal(shouldAutoFinish(true, recheck()), true);
+    assert.equal(shouldAutoFinish(true, recheck({ isStale: true })), false);
+    // 지난 결과 다시 보기는 저장하지 않는다
+    assert.equal(shouldAutoFinish(false, recheck()), false);
 });

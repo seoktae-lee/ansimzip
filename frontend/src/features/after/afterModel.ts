@@ -3,6 +3,7 @@
 import type { IsoDate, IsoDateTime, TaskCode, TaskStatus, TimelineTask } from "@/types/api";
 
 export const AFTER_TASK_CODES = [
+  "REGISTRY_BEFORE_BALANCE",
   "MOVE_IN_REPORT",
   "LEASE_REPORT",
   "REGISTRY_AFTER_MOVE_IN",
@@ -12,13 +13,17 @@ export const AFTER_TASK_CODES = [
 
 export type AfterTaskCode = (typeof AFTER_TASK_CODES)[number];
 
-/** 상세 화면이 있는 할 일. 전입 다음 날 등기부는 화면을 따로 만든다 */
-const READY: ReadonlySet<AfterTaskCode> = new Set([
-  "MOVE_IN_REPORT",
-  "LEASE_REPORT",
-  "DEPOSIT_GUARANTEE",
-  "RESIDENCE_CHANGE_REPORT",
-]);
+/** 등기부를 다시 올리는 할 일(잔금 전 · 전입 다음 날). 링크형 상세가 아니라 등기부 화면(RegistryRecheckPage)을 쓴다 */
+export const RECHECK_CODES = ["REGISTRY_BEFORE_BALANCE", "REGISTRY_AFTER_MOVE_IN"] as const;
+export type RecheckCode = (typeof RECHECK_CODES)[number];
+export type LinkTaskCode = Exclude<AfterTaskCode, RecheckCode>;
+
+export function isRecheckCode(code: string): code is RecheckCode {
+  return (RECHECK_CODES as readonly string[]).includes(code);
+}
+
+/** 상세 화면이 있는 할 일 */
+const READY: ReadonlySet<AfterTaskCode> = new Set(AFTER_TASK_CODES);
 
 /** 신고한 날(doneDate)을 같이 보낼 수 있는 할 일. 외국인은 체류지 변경신고가 전입신고를 갈음한다 */
 export const REPORT_CODES = ["MOVE_IN_REPORT", "RESIDENCE_CHANGE_REPORT"] as const;
