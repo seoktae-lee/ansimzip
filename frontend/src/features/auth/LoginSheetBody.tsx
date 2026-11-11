@@ -8,6 +8,7 @@ import { devLogin, kakaoLoginUrl, googleLoginUrl } from "@/lib/api/auth";
 import { ActionButton } from "@/components/app/ActionButton";
 import { LogoIcon } from "@/components/app/Logo";
 import { isEmbeddedBrowser, loginReturnPath } from "./loginModel";
+import { KakaoSymbol } from "./KakaoSymbol";
 import "./google-button.css";
 export type LoginNotice = "failed" | "googleFailed" | "cancelled" | "googleCancelled" | "devFailed";
 export type KakaoAction = () => Promise<"cancelled" | void>;
@@ -128,6 +129,7 @@ export function LoginSheetBody({
           disabled={pending !== null}
           onClick={() => void oauth("kakao")}
         >
+          {pending !== "kakao" && <KakaoSymbol />}
           {t("auth.kakao")}
         </ActionButton>
         {inApp ? (

@@ -11,6 +11,7 @@ import {
     getLoanCard,
     needsFreshCopy,
     shouldAutoFinish,
+    shouldOfferFinishRetry,
     shouldOfferManualFinish,
 } from "../src/features/after/recheckModel.ts";
 
@@ -219,4 +220,14 @@ test("새 대출이 있으면(확인 필요) 자동으로 끝내지 않고 직�
         ),
         false,
     );
+});
+
+test("자동 완료 저장이 실패했을 때만 다시 저장 버튼을 준다", () => {
+    assert.equal(shouldOfferFinishRetry(true, recheck(), true), true);
+    assert.equal(shouldOfferFinishRetry(true, recheck(), false), false);
+    // 자동 완료 대상이 아니면(지난 결과 · 예전 등기부 · 확인 필요) 실패 버튼을 주지 않는다
+    assert.equal(shouldOfferFinishRetry(false, recheck(), true), false);
+    assert.equal(shouldOfferFinishRetry(true, recheck({ isStale: true }), true), false);
+    const needsCheck = recheck({ mortgage: mortgage("VIOLATION", [item("2", true)]) });
+    assert.equal(shouldOfferFinishRetry(true, needsCheck, true), false);
 });

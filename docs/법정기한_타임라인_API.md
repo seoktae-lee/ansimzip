@@ -20,7 +20,7 @@ API.md 5-1·8-4의 후속 부록이다. 계약 중 부록([계약중타임라인
 ## 조회 범위
 
 - `phase`는 BEFORE·DURING·AFTER 모두 지원한다. 생략하면 `currentPhase`(8-3 판정)로 조회한다. 그 밖의 값만 `400 VALIDATION_FAILED`, `errors[].field: phase`.
-- BEFORE tasks는 5장의 BEFORE 5개, AFTER tasks는 5장의 AFTER 5개를 order 순서로 낸다. 비대상 항목도 응답에는 넣는다(`isApplicable: false`). 응답의 `phase`는 요청한(또는 자동 선택된) 단계다.
+- BEFORE tasks는 5장의 BEFORE 5개, AFTER tasks는 5장의 AFTER 6개를 order 순서로 낸다. 비대상 항목도 응답에는 넣는다(`isApplicable: false`). 응답의 `phase`는 요청한(또는 자동 선택된) 단계다.
 
 ### events 기간
 
@@ -55,6 +55,7 @@ API.md 5-1·8-4의 후속 부록이다. 계약 중 부록([계약중타임라인
 | `MOVE_IN_REPORT` | dueDate=`entry`, deadline=`entry`+14일 |
 | `RESIDENCE_CHANGE_REPORT` | dueDate=`entry`, deadline=`entry`+15일 |
 | `LEASE_REPORT` | deadline=`contractDate`+30일, dueDate=`balanceDate`와 deadline 중 **빠른 날**(한쪽만 있으면 그 값) |
+| `REGISTRY_BEFORE_BALANCE` | dueDate=`balanceDate`, deadline=null |
 | `REGISTRY_AFTER_MOVE_IN` | dueDate=`base`+1일, deadline=null |
 | `DEPOSIT_GUARANTEE` | dueDate=`base`+1일, deadline=`contractDate`와 `leaseEndDate`의 중간 날짜(일수 차이를 2로 나눈 몫을 `contractDate`에 더함). `leaseEndDate`가 `contractDate` 이하이면(일정 PUT으로 계약일이 뒤로 간 경우) null |
 | BEFORE·DURING 항목 | dueDate=`contractDate`, deadline=null (5-1 그대로) |
@@ -80,7 +81,7 @@ API.md 5-1·8-4의 후속 부록이다. 계약 중 부록([계약중타임라인
 
 ## 적용 대상 (`isApplicable`)
 
-- `MOVE_IN_REPORT`: 외국인이면 false. `RESIDENCE_CHANGE_REPORT`: 내국인이면 false(5장). 계약 후 단계에서는 둘 중 하나가 늘 비대상이라 AFTER의 적용 대상은 최대 4개다.
+- `MOVE_IN_REPORT`: 외국인이면 false. `RESIDENCE_CHANGE_REPORT`: 내국인이면 false(5장). 계약 후 단계에서는 둘 중 하나가 늘 비대상이라 AFTER의 적용 대상은 최대 5개다. `REGISTRY_BEFORE_BALANCE`는 항상 적용 대상이다.
 - `RESIDENCE_CHANGE_REPORT` 상세 화면에는 "등록외국인 기준 15일입니다. 외국국적동포 국내거소신고는 기한이 다를 수 있어 출입국·외국인관서에 확인하세요" 안내를 넣는다. 입력이 `is_foreigner` 하나뿐이라 체류 자격을 나누지 않기 때문이다.
 - `LEASE_REPORT`는 금액과 지역을 모두 본다. 하나라도 "대상 아님"이면 false.
   - 금액: `deposit`이 null이면 판단할 수 없으므로 통과(true 쪽). `deposit`이 있으면 `deposit` > 60,000,000 **또는** `monthlyRent`(null은 0, `leaseType`이 `JEONSE`면 0) > 300,000일 때만 통과.
@@ -92,7 +93,18 @@ API.md 5-1·8-4의 후속 부록이다. 계약 중 부록([계약중타임라인
 
 - `totalCount` = 그 단계 tasks 중 `isApplicable: true`인 개수. `doneCount` = 그중 DONE. SKIPPED(사용자가 나중에 하기를 고른 것)는 doneCount에 넣지 않는다.
 - `nextTask` = 적용 대상이면서 TODO인 것 중 order가 가장 빠른 것. 없으면 null. 비대상은 후보가 아니다.
-- 화면은 `isApplicable: false` 항목을 목록에서 숨긴다. "계약 후 · 2/4"의 앞 숫자는 적용 대상 안에서의 순번(order 순), 뒤 숫자는 `totalCount`다. 한 화면에서 5 기준과 4 기준을 섞지 않는다. 응답 필드는 추가하지 않고 프론트가 계산한다. `order` 값 자체는 바꾸지 않는다.
+- 화면은 `isApplicable: false` 항목을 목록에서 숨긴다. "계약 후 · 2/5"의 앞 숫자는 적용 대상 안에서의 순번(order 순), 뒤 숫자는 `totalCount`다. 한 화면에서 6 기준과 5 기준을 섞지 않는다. 응답 필드는 추가하지 않고 프론트가 계산한다. `order` 값 자체는 바꾸지 않는다.
+
+## 잔금 전 등기부 확인 (`REGISTRY_BEFORE_BALANCE`)
+
+8-7의 확인 3회 중 두 번째다. 계약 뒤 잔금 전까지 새로 생긴 근저당을 돈을 보내기 전에 보게 한다.
+
+- **단계와 순서**: 계약 후 1번이다. 단계 경계(잔금일부터 AFTER)는 바꾸지 않는다. 잔금 전에도 `/timeline?phase=AFTER`에서 보이고 눌러서 할 수 있다.
+- **계약 중 화면 연결**: 잔금일 전에는 계약 중 탭이 먼저 열리고, 알림을 안 켠 사람은 이 할 일을 못 본다. 그래서 계약 중 화면의 잔금 줄에 "잔금 보내기 전에 등기부를 다시 확인하세요"와 `/tasks/REGISTRY_BEFORE_BALANCE` 연결을 둔다(구현 석태).
+- **날짜**: `dueDate`는 잔금일이다. 잔금일이 없으면 `null`이고 화면은 "날짜 미정"이다. 다른 날짜로 대신 채우지 않는다.
+- **알림**: 별도 규칙이 없다. `dueDate` 기준이라 잔금 전날 20:00과 당일 08:00에 가고, 대표 할 일은 단계 · `order` 순서라 이 할 일이 된다([알림 부록](알림_API.md)). 잔금 뒤 할 일이 같은 슬롯에 묶여도 알림을 누르면 이 할 일이 맨 위에 있다.
+- **상태**: 다른 할 일과 같다. 등기부 화면(동규)이 `BEFORE_BALANCE` 결과를 저장해도 자동으로 완료되지 않고, 결과를 본 사용자가 "다 했어요"를 눌러야 `DONE`이다(8-4). 응답의 `registryCheckId`는 `REGISTRY_AFTER_MOVE_IN`과 같은 규칙으로 그 목적의 최근 결과 id다. 최근 결과가 계약한 집이 아닐 수 있지만 다시 열어 보는 용도라 이대로 두고, 문제가 되면 계약 주소와 맞는 결과로 좁힌다.
+- **재확인 안내**: 잔금일이 바뀌면 `dueDate`와 알림이 따라간다. 이미 `DONE`이면 자동으로 되돌리지 않는다.
 
 ## 필수 단위 테스트
 
@@ -101,12 +113,13 @@ D-Day 계산은 CLAUDE.md 규칙상 테스트가 필수다. 아래를 순수 계
 1. 익일 0시: 11-28 신고 → `2026-11-29T00:00:00+09:00`, 11-30 → 12-01, 12-31 → 다음 해 01-01, 2028-02-28 → 02-29. 신고한 날이 없으면(TODO, 잔금일 있음) `effectiveAt` null.
 2. Clock이 23:59:59 KST와 00:00:00 KST일 때 `today`와 `dDay`가 하루 바뀐다(UTC 기준 아님).
 3. `entry`: `moveInDate` 없음 → `balanceDate`, 둘 다 없음 → null, 있으면 그 값 우선. 잔금 11-28·입주 12-05 → 전입신고 dueDate 12-05, deadline 12-19.
-4. `base`: 신고일 입력 → `REGISTRY_AFTER_MOVE_IN`·`DEPOSIT_GUARANTEE`가 그 +1일로 이동, 지우면 `entry`+1일로 복귀. 잔금 11-28·입주 12-05·신고 전 → 12-06.
+4. `REGISTRY_BEFORE_BALANCE`: 내국인 · 외국인 모두 `isApplicable: true`, `dueDate`는 잔금일, 잔금일 없으면 `null`, 잔금일을 고치면 따라간다. AFTER 첫 항목이고 `nextTask`가 된다. 저장값이 없으면 TODO, `PUT /tasks/REGISTRY_BEFORE_BALANCE/status`로 DONE 저장.
+4-1. `base`: 신고일 입력 → `REGISTRY_AFTER_MOVE_IN`·`DEPOSIT_GUARANTEE`가 그 +1일로 이동, 지우면 `entry`+1일로 복귀. 잔금 11-28·입주 12-05·신고 전 → 12-06.
 5. 외국인: `RESIDENCE_CHANGE_REPORT` DONE + doneDate 12-05 → `effectiveAt` 12-06 0시, 등기부 재확인 dueDate 12-06. 같은 사용자의 `MOVE_IN_REPORT`에 doneDate → 400. 내국인의 `RESIDENCE_CHANGE_REPORT`에 doneDate → 400.
 6. 임대차 신고 금액 경계: 보증금 60,000,000(비대상)·60,000,001(대상), 월세 300,000(비대상)·300,001(대상), 한쪽만 초과, `deposit` null, 월세 null.
 7. 임대차 신고 지역: "충청남도 예산군"(비대상), "부산광역시 기장군"·"경기도 양평군"(대상), "충청남도 천안시 동남구"(대상), "세종특별자치시 …"(대상), 주소 없음(통과). 금액은 대상이고 지역이 비대상이면 false.
 8. 임대차 신고 dueDate: 계약 11-01·잔금 12-20 → 12-01, 계약 11-01·잔금 11-20 → 11-20, 계약일 없음 → 잔금일, 잔금일 없음 → deadline.
-9. 외국인/내국인에 따라 `MOVE_IN_REPORT`·`RESIDENCE_CHANGE_REPORT`의 `isApplicable`·SKIPPED가 갈리고, `totalCount`·`doneCount`·`nextTask`가 비대상 항목을 제외한다(AFTER 최대 4).
+9. 외국인/내국인에 따라 `MOVE_IN_REPORT`·`RESIDENCE_CHANGE_REPORT`의 `isApplicable`·SKIPPED가 갈리고, `totalCount`·`doneCount`·`nextTask`가 비대상 항목을 제외한다(AFTER 최대 5).
 10. events 경계: 계약일·잔금일이 같은 날 일정이 한 단계에만 나온다(BEFORE <, DURING [계약, 잔금), AFTER ≥). 계약일 null·잔금 12-01이면 12-01 일정은 AFTER에만, 11-30 일정은 BEFORE(와 DURING)에만. 두 날짜 모두 null이면 AFTER 빈 목록. 계약 행 없음 → `events: []`.
 11. `DEPOSIT_GUARANTEE` 중간 날짜: 홀수·짝수 일수, `leaseEndDate` 없음 → null.
 12. 컨트롤러: phase 생략·BEFORE·AFTER 200, 알 수 없는 phase 400. 비로그인: `dueDate`·`effectiveAt` null, `foreigner` 생략 → 내국인(`RESIDENCE_CHANGE_REPORT` SKIPPED), `foreigner=true` → `MOVE_IN_REPORT` SKIPPED, `foreigner=abc` → 400.
@@ -115,5 +128,6 @@ D-Day 계산은 CLAUDE.md 규칙상 테스트가 필수다. 아래를 순수 계
 
 - `contract` 엔티티에 `move_in_date`·`deposit`·`monthly_rent`·`lease_type`·`address`(jsonb의 `roadAddress`) 읽기 매핑이 필요하다. 이 컬럼은 V3(#77)에 있으므로 **구현 선행 조건에 #77을 포함**한다. 값을 쓰는 입력 경로(`PATCH /contracts/current`, #97·#99)가 머지되기 전에는 `moveInDate`가 null일 수 있다 → 위 규칙대로 `balanceDate`로 계산된다.
 - 신규 마이그레이션은 필요하지 않다. 상태 저장 API는 `RESIDENCE_CHANGE_REPORT`의 `doneDate` 허용만 늘어난다(8-4).
+- 스키마: `task_status`의 `task_code` 제약에 `REGISTRY_BEFORE_BALANCE`를 넣는 새 마이그레이션(V12 제안). V8 · V9를 고치지 않는다. 구현은 V9가 있는 #95 위에서 하고, 번호는 머지 직전 main에 맞춘다.
 - 프론트: 응답 모양은 그대로다. BEFORE/AFTER 화면(동규)은 비대상 숨김과 "순번/totalCount" 표기를 적용한다. `frontend/src/mocks/timeline.ts`의 예시는 8-4 예시와 같이 맞춘다.
 - 구현 선행: #77 → 계약 중 조회·상태 저장 스택(#65 → #71). 그 위에 올리고 머지 순서를 PR 본문에 적는다.

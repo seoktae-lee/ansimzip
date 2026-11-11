@@ -31,29 +31,48 @@ public class HousingPriceController {
             @RequestParam(required = false) String dong,
             @RequestParam String ho,
             @RequestParam long deposit,
-            @RequestParam(required = false) BigDecimal exclusiveArea) {
+            @RequestParam(required = false) BigDecimal exclusiveArea,
+            @RequestParam(required = false) String buildingName,
+            @RequestParam(required = false) String unitId) {
         HouseType type = parseType(houseType);
-        // 오피스텔은 국세청 기준시가 파일(V6) 적재가 먼저라 다음 PR 에서 연다
-        if (type == HouseType.OFFICETEL) {
-            throw ApiException.invalid("houseType", FieldErrorDto.Reason.INVALID_FORMAT);
-        }
         if (!pnu.matches("\\d{19}")) {
             throw ApiException.invalid("pnu", FieldErrorDto.Reason.INVALID_FORMAT);
         }
         if (!lawdCd.matches("\\d{5}")) {
             throw ApiException.invalid("lawdCd", FieldErrorDto.Reason.INVALID_FORMAT);
         }
-        // 브이월드 hoNm 은 숫자만 받는다 ("1103호"는 0건)
-        String hoDigits = ho.trim().replaceAll("호$", "");
-        if (!hoDigits.matches("\\d{1,6}")) {
+        String hoValue = ho.trim().replaceAll("호$", "");
+        // 브이월드 hoNm 은 숫자만 받는다 ("1103호"는 0건). 오피스텔 기준시가 파일은 "A-101"처럼 글자가 섞인 호가 있다
+        String hoPattern = type == HouseType.OFFICETEL ? "[0-9A-Za-z가-힣\\-]{1,20}" : "\\d{1,6}";
+        if (!hoValue.matches(hoPattern)) {
             throw ApiException.invalid("ho", FieldErrorDto.Reason.INVALID_FORMAT);
         }
         if (deposit <= 0) {
             throw ApiException.invalid("deposit", FieldErrorDto.Reason.OUT_OF_RANGE);
         }
+        if (buildingName != null && buildingName.length() > 200) {
+            throw ApiException.invalid("buildingName", FieldErrorDto.Reason.INVALID_FORMAT);
+        }
+        Long unit = null;
+        if (unitId != null && !unitId.isBlank()) {
+            // 오피스텔 후보(candidates)에서 고른 값만 받는다
+            if (type != HouseType.OFFICETEL || !unitId.matches("\\d{1,18}")) {
+                throw ApiException.invalid("unitId", FieldErrorDto.Reason.INVALID_FORMAT);
+            }
+            unit = Long.parseLong(unitId);
+        }
         return service.lookup(
                 new HousingPriceService.Query(
-                        type, pnu, lawdCd, jibunAddress, dong, hoDigits, deposit, exclusiveArea));
+                        type,
+                        pnu,
+                        lawdCd,
+                        jibunAddress,
+                        dong,
+                        hoValue,
+                        deposit,
+                        exclusiveArea,
+                        buildingName,
+                        unit));
     }
 
     private static HouseType parseType(String value) {
