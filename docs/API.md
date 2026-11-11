@@ -223,7 +223,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 
 ## 5. 할 일 코드 (`taskCode`) [확정]
 
-제목·설명은 프론트 i18n 키 `task.<taskCode>.title` / `.desc`. 순서는 서버가 `order`로 보낸다. 상세 화면 상단 "계약 후 · 3/5"의 숫자는 `order` / 단계별 개수.
+제목·설명은 프론트 i18n 키 `task.<taskCode>.title` / `.desc`. 순서는 서버가 `order`로 보낸다. 상세 화면 상단 "계약 후 · 3/5"의 숫자는 적용 대상 안의 순번 / `totalCount`(8-4).
 
 | phase | order | taskCode | 화면 이름 | 담당 | 상세에서 쓰는 API |
 | --- | --- | --- | --- | --- | --- |
@@ -237,13 +237,14 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | DURING | 3 | `AGENT_LICENSE` | 중개사 등록·영업 확인 | 석태 | `POST /business-status` |
 | DURING | 4 | `CONTRACT_LEDGER_MATCH` | 계약서·건축물대장 대조 | 석태 | `GET /building-ledgers` |
 | DURING | 5 | `STANDARD_CLAUSE` | 표준 특약 대조 | 석태 | `POST /clause-checks` |
-| AFTER | 1 | `MOVE_IN_REPORT` | 잔금 송금 후 전입신고 | 동규 | 없음(링크) |
-| AFTER | 2 | `LEASE_REPORT` | 주택 임대차 신고(확정일자 자동) | 동규 | 없음(링크) |
-| AFTER | 3 | `REGISTRY_AFTER_MOVE_IN` | 전입 다음 날 등기부 확인 | 동규 | `POST /registry-checks` |
-| AFTER | 4 | `DEPOSIT_GUARANTEE` | 반환보증 가입 | 동규 | 없음(링크) |
-| AFTER | 5 | `RESIDENCE_CHANGE_REPORT` | 체류지 변경신고 (외국인만) | 동규 | 없음(링크) |
+| AFTER | 1 | `REGISTRY_BEFORE_BALANCE` | 잔금 보내기 전 등기부 확인 | 동규 | `POST /registry-checks` |
+| AFTER | 2 | `MOVE_IN_REPORT` | 잔금 송금 후 전입신고 | 동규 | 없음(링크) |
+| AFTER | 3 | `LEASE_REPORT` | 주택 임대차 신고(확정일자 자동) | 동규 | 없음(링크) |
+| AFTER | 4 | `REGISTRY_AFTER_MOVE_IN` | 전입 다음 날 등기부 확인 | 동규 | `POST /registry-checks` |
+| AFTER | 5 | `DEPOSIT_GUARANTEE` | 반환보증 가입 | 동규 | 없음(링크) |
+| AFTER | 6 | `RESIDENCE_CHANGE_REPORT` | 체류지 변경신고 (외국인만) | 동규 | 없음(링크) |
 
-- AFTER는 동규형 시안대로 5개. 내국인이면 `RESIDENCE_CHANGE_REPORT`는 `isApplicable: false`(목록 표시 방식은 동규형이 정함), 외국인이면 `MOVE_IN_REPORT`가 `isApplicable: false`.
+- AFTER는 6개(동규형 시안 5개 + 잔금 전 등기부 확인). `REGISTRY_BEFORE_BALANCE`는 돈을 보내기 전에 봐야 해서 1번이다. 내국인이면 `RESIDENCE_CHANGE_REPORT`는 `isApplicable: false`(목록 표시 방식은 동규형이 정함), 외국인이면 `MOVE_IN_REPORT`가 `isApplicable: false`.
 
 ### 5-1. 할 일 날짜 규칙 (서버 `timeline/` 계산)
 
@@ -251,6 +252,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | --- | --- | --- | --- |
 | BEFORE 5개 | `contractDate` | 없음 | `contractDate` |
 | DURING 5개 | `contractDate` | 없음 | `contractDate` |
+| `REGISTRY_BEFORE_BALANCE` | `balanceDate` | 없음 | `balanceDate` |
 | `MOVE_IN_REPORT` | `entry` | `entry` + 14일 | `entry` |
 | `LEASE_REPORT` | `balanceDate`와 deadline 중 빠른 날 | `contractDate` + 30일 | `contractDate` 또는 `balanceDate` |
 | `REGISTRY_AFTER_MOVE_IN` | `base` + 1일 | 없음 | `base` |
@@ -522,12 +524,23 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
   "currentPhase": "DURING",
   "phase": "AFTER",
   "doneCount": 1,
-  "totalCount": 4,
-  "nextTask": { "taskCode": "MOVE_IN_REPORT", "phase": "AFTER", "dDay": 1 },
+  "totalCount": 5,
+  "nextTask": { "taskCode": "REGISTRY_BEFORE_BALANCE", "phase": "AFTER", "dDay": 1 },
   "tasks": [
     {
-      "taskCode": "MOVE_IN_REPORT",
+      "taskCode": "REGISTRY_BEFORE_BALANCE",
       "order": 1,
+      "status": "TODO",
+      "isApplicable": true,
+      "dueDate": "2026-11-28",
+      "dDay": 1,
+      "deadline": null,
+      "effectiveAt": null,
+      "registryCheckId": null
+    },
+    {
+      "taskCode": "MOVE_IN_REPORT",
+      "order": 2,
       "status": "TODO",
       "isApplicable": true,
       "dueDate": "2026-11-28",
@@ -538,7 +551,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
     },
     {
       "taskCode": "REGISTRY_AFTER_MOVE_IN",
-      "order": 3,
+      "order": 4,
       "status": "TODO",
       "isApplicable": true,
       "dueDate": "2026-11-29",
@@ -576,7 +589,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- |
 | `dDay` | `dueDate − today` (일). `3` → "D-3", `0` → "D-Day", `-2` → "D+2". 날짜 없으면 `null` |
 | `status` | 비로그인이면 서버는 적용 대상은 `TODO`, 비대상은 `SKIPPED` → 프론트가 적용 대상만 `localStorage["ansimzip.tasks"]` 값으로 덮어 그린다 |
-| `isApplicable` | `false`면 화면 목록에서 숨긴다. 진행 표기 "2/4"는 적용 대상 안의 순번 / `totalCount` |
+| `isApplicable` | `false`면 화면 목록에서 숨긴다. 진행 표기 "2/5"는 적용 대상 안의 순번 / `totalCount` |
 | `effectiveAt` | 신고한 다음 날 0시. 실제 신고한 날이 있을 때만 값, 신고 전에는 `null`(예정일로 계산하지 않음) |
 | `events` | 해당 phase 기간의 내 일정(타임라인 왼쪽 핑크). `title: null`이면 프론트가 `eventType`으로 이름 표시 |
 | `events[].id` | `CONTRACT:<eventType>`(계약 날짜에서 나온 것, 수정은 그 키를 소유한 경로: 네 일정 날짜는 수동 일정 PUT, 입주일·계약 종료일은 `PATCH /contracts/current`, 신고한 날은 할 일 완료. [내계약 부록](내계약_API.md) 키 소유 표) 또는 `EVENT:<id>`(직접 추가, 수정은 `/events/{id}`) |
@@ -599,7 +612,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - `doneDate`는 위 조합에서만 허용하는 선택 필드다. 생략·`null`은 기존 날짜 유지, 값이 있으면 연도 0001~9999의 유효한 `YYYY-MM-DD`여야 한다. 다른 할 일이나 `TODO`·`SKIPPED`와 함께 값이 오면 `400 VALIDATION_FAILED`다. 오늘(서울)보다 미래 날짜는 `400`(`OUT_OF_RANGE`)이다. 상태를 되돌려도 기존 신고일은 지우지 않지만, `DONE`이 아니면 `effectiveAt`과 `base` 계산에 쓰지 않는다.
 - 상태·신고일은 한 트랜잭션으로 저장한다. 신고일이 실제로 바뀌면 계약 `revision`도 올려 기존 수동 일정 화면의 오래된 저장을 `409 SCHEDULE_CHANGED`로 막는다([수동 일정 API 명세 PR #45](https://github.com/seoktae-lee/ansimzip/pull/45)). 계약이 없으면 신고일을 담는 계약을 만들되 다른 날짜는 채우지 않는다. 상태만 바꾸면 계약을 만들거나 `revision`을 올리지 않는다.
 - 조회 API는 저장된 날짜를 기준으로 다시 계산하고, 이 요청에서 알림 발송·기관 조회·AI 호출은 하지 않는다. `task_status`는 사용자당 코드별 한 행이며 탈퇴 시 함께 삭제한다. 구현 PR #67은 V8로 추가하며 기존 V4는 수정하지 않는다. 머지 전 최신 main과 부모 브랜치의 번호 충돌을 다시 확인한다.
-- 등기부 할 일은 결과가 저장되면 서버가 자동으로 `DONE` 처리(프론트가 따로 부를 필요 없음).
+- 등기부 할 일도 다른 할 일과 같다. 결과 저장만으로 `DONE`이 되지 않고, 결과 화면에서 사용자가 "다 했어요"를 눌러야 `PUT /tasks/{taskCode}/status`로 `DONE`이 된다. 올리기만 하고 결과를 안 본 사람이 완료로 보이지 않게 한다.
 
 #### `POST /tasks/sync` → `200` (`GET /timeline`과 같은 본문, `phase` = 현재 단계)
 로그인 직후 한 번. 브라우저에 쌓인 완료 상태를 서버로 합친다(같은 항목은 `updatedAt`이 늦은 쪽).
@@ -742,7 +755,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `BEFORE_BALANCE` | `REGISTRY_BEFORE_BALANCE` | 계약 후 1번째, 마감일 = 잔금일 (송금 전에) | 계약 뒤 잔금 전까지 새로 생긴 근저당 확인 |
 | `AFTER_MOVE_IN` | `REGISTRY_AFTER_MOVE_IN` | 계약 후, (전입신고일 ?? 입주일) + 1일 | 대항력이 전입신고 다음 날 0시에 생기므로 그 사이의 새 근저당 확인 |
 
-  타임라인 쪽(TaskCode · 5장 표 · 법정 기한 부록 · `task_status` 제약)은 석태가 추가한다.
+  타임라인 쪽은 5장 표 · 5-1 · [법정 기한 부록](법정기한_타임라인_API.md)에 있다.
 - 실패: `400 REGISTRY_NOT_PDF` · `413 FILE_TOO_LARGE`(접수 시) / job `FAILED` + `REGISTRY_NOT_REGISTRY`(등기부가 아님, 100쪽 초과 포함) · `REGISTRY_NO_TEXT`(스캔 이미지라 글자 없음) · `REGISTRY_PARSE_FAILED`(열람 암호가 걸린 PDF 포함).
 
 #### 결과 — `GET /registry-checks/{id}` → `200` (비로그인은 job `result`에 같은 모양)
@@ -1146,6 +1159,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-05 | v1.0.16 | 구글 로그인 추가(`/auth/google/*`, `loginError=GOOGLE_FAILED`, V11 `users.google_sub`, 9장 `GOOGLE_*`). 메일 링크 방식은 쓰지 않는다. 세부는 구글로그인 부록 |
 | 2026-11-05 | v1.0.17 | 등기부 저장(V5): 6장 `registry_check`에 `owner_name_hashes`(공동 소유) · `owner_name_match` · 요약/본문 불일치 2개 컬럼 추가, `registry_entry.sort_order`. 8-7 잔금 전 · 전입 다음 날 비로그인 `401`, 로그인 시 저장 후 `resultId`, `base`는 같은 집(고유번호 해시 `property_key_hash`)의 계약 전 결과만 · 없을 때 규칙, 접수번호 못 읽은 근저당은 확인 필요, `isStale`은 올린 날 기준, `isOwnerChanged` 판단 순서(접수번호 빈 목록 = 모름), 결과 조회 `404` · `no-store` |
 | 2026-11-06 | v1.0.18 | 8-7 `POST /registry-checks/owner-match` 세부: 비교 기준은 소유자 이름을 읽은 가장 최근 결과(목적 무관), 비로그인 `401`, `name` 검증(`REQUIRED` · `TOO_LONG` 100자), `NO_REGISTRY`면 `registryCheckId` · `issuedAt` null, `no-store` |
+| 2026-11-07 | v1.0.19 | 잔금 전 등기부 확인 `REGISTRY_BEFORE_BALANCE`를 계약 후 1번으로 추가(AFTER 6개·적용 대상 5개), 잔금일 기한·계약 중 잔금 줄 연결 명시. 등기부 할 일 3개 모두 결과 화면에서 사용자가 완료하며 자동 DONE 처리하지 않음. 새 제약 마이그레이션 번호는 구현 시 최신 main 다음으로 확정 |
 | 2026-11-07 | v1.0.20 | 계약 중 2번 예금주 이름 대조에 기존 owner-match API 재사용 명시. 원문 이름의 브라우저 비교 대신 서버 해시 대조, 은행 조회/대리권 판정과 구분, 분기 변경 시 초안 폐기와 명시적 완료 저장. v1.0.19는 잔금 전 할 일 명세 PR #140에서 사용 |
 | 2026-11-08 | v1.0.22 | 8-1 `PATCH /me` 검증 규칙(닉네임 글자 수 · 제어 문자, `null` = `REQUIRED`, 틀린 칸 모아 400, 모르는 키 무시), `onboardedAt`은 언어 · 외국인 여부가 처음 들어올 때 한 번 기록. `DELETE /me` 순서와 이미 탈퇴한 세션 `401` |
 
