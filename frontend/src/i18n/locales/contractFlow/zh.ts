@@ -92,7 +92,7 @@ const zh = {
       first: "先做这件事",
       preparing: "准备中",
       laterTitle: "填写签约日和尾款日后出现",
-      laterDesc: "尾款日 D-Day · 迁入申报生效（次日0点）· 再次查看登记簿 · 外国人滞留地变更申报",
+      laterDesc: "尾款日 D-Day · 迁入申报生效（次日0点）· 再次查看登记簿 · 外国人居住地变更申报",
     },
     registry: {
       title: "上传登记簿查看债务",
@@ -222,7 +222,7 @@ const zh = {
     save: "保存",
     language: "语言",
     foreigner: "我是外国人",
-    foreignerDesc: "开启后，滞留地变更申报（15天内）会加入时间线",
+    foreignerDesc: "开启后，居住地变更申报（15天内）会加入时间线",
     notification: "通知",
     notificationDesc: "会在截止日前一天 20:00 和当天 08:00 提醒您",
     notStoredTitle: "我们不保存的内容",
@@ -285,10 +285,10 @@ const zh = {
       dateDesc: "填写后会为您设定效力开始日期和迁入次日查看登记簿的日期。",
     },
     RESIDENCE_CHANGE_REPORT: {
-      title: "搬家后15天内\n办理滞留地变更申报",
+      title: "搬家后15天内\n办理居住地变更申报",
       intro:
-        "外国人办理滞留地变更申报，代替迁入申报。这项申报与迁入申报具有同等效力（《出入境管理法》第88条之2）。效力从申报次日0点开始。",
-      reportTitle: "办理滞留地变更申报",
+        "外国人办理居住地变更申报，代替迁入申报。这项申报与迁入申报具有同等效力（《出入境管理法》第88条之2）。效力从申报次日0点开始。",
+      reportTitle: "办理居住地变更申报",
       reportDesc:
         "可在 HiKorea（hikorea.go.kr）网上办理，或携带外国人登录证到新地址的居民中心或出入境·外国人管理机关办理。",
       dateTitle: "填写申报日期",

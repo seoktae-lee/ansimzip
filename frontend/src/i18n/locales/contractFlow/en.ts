@@ -99,43 +99,43 @@ const en = {
       preparing: "Coming soon",
       laterTitle: "Appears once you add your contract and balance dates",
       laterDesc:
-        "Balance payment D-Day · move-in report takes effect (00:00 the next day) · registry recheck · foreign residents' change of address report",
+        "Balance payment D-Day · move-in report takes effect (00:00 the next day) · registry recheck · foreign residents' change of residence report",
     },
     registry: {
-      title: "Upload the property register to check debts",
-      desc: "We check mortgages and seizures recorded on the property register",
-      fileRequired: "Please choose the property register PDF",
+      title: "Upload the property registry to check debts",
+      desc: "We check mortgages and seizures recorded on the property registry",
+      fileRequired: "Please choose the property registry PDF",
       nameLabel: "Landlord's name",
       namePlaceholder: "Name written in the contract",
-      nameHint: "Used only to compare with the owner's name on the register",
-      analyze: "Analyze register",
+      nameHint: "Used only to compare with the owner's name on the registry",
+      analyze: "Analyze registry",
       privacyNote:
         "The original PDF and the landlord's name are deleted as soon as the analysis ends",
-      reading: "Reading the property register",
+      reading: "Reading the property registry",
       toDefaulter: "Go to landlord name list check",
       otherFile: "Upload another file",
       result: {
         needsCheckTitle: "There are things to check before you sign",
-        noIssueTitle: "We checked what is recorded on the register",
+        noIssueTitle: "We checked what is recorded on the registry",
         needsCheckChip: "{{count}} to check",
         issuedAt: "Viewed at · {{date}}",
         pending:
-          "A registration application is still being processed on this register. Get a new copy after it is done and check again.",
+          "A registration application is still being processed on this registry. Get a new copy after it is done and check again.",
         sourceMismatch:
-          "The summary and the main record don't match. Check the original register yourself.",
+          "The summary and the main record don't match. Check the original registry yourself.",
         address: {
           title: "Detailed address match",
-          matched: "The register address matches the detailed address you entered",
+          matched: "The registry address matches the detailed address you entered",
           notMatched:
-            "The register address differs from what you entered, or we couldn't confirm the building and unit",
+            "The registry address differs from what you entered, or we couldn't confirm the building and unit",
         },
         ownership: {
           title: "Landlord · ownership",
-          MATCHED: "The landlord in the contract has the same name as the owner on the register",
+          MATCHED: "The landlord in the contract has the same name as the owner on the registry",
           NOT_MATCHED:
-            "The landlord in the contract has a different name from the owner on the register",
+            "The landlord in the contract has a different name from the owner on the registry",
           NOT_PROVIDED: "You didn't enter the landlord's name, so we didn't compare",
-          NO_REGISTRY: "There is no register to compare with",
+          NO_REGISTRY: "There is no registry to compare with",
           trust:
             "There is a trust record. The home can't be rented out without the trust company's consent",
           noTrust: "No trust record",
@@ -160,14 +160,14 @@ const en = {
         },
       },
       failed: {
-        title: "We couldn't read the register",
+        title: "We couldn't read the registry",
         kept: "The name and address you entered are still on this screen",
         REGISTRY_NO_TEXT:
           "This PDF has no text (it's a scanned image). Upload the PDF you viewed on the Internet Registry Office (iros.go.kr) as it is.",
         REGISTRY_NOT_REGISTRY:
           "This doesn't look like a full certificate of registered matters PDF. Please choose the file again.",
         REGISTRY_PARSE_FAILED:
-          "We couldn't read the register format. Please check the original register yourself.",
+          "We couldn't read the registry format. Please check the original registry yourself.",
         REGISTRY_NOT_PDF: "You can only upload PDF files.",
         FILE_TOO_LARGE: "You can only upload files of 10 MB or less.",
         unknown: "Please try again in a moment.",
@@ -242,12 +242,13 @@ const en = {
     save: "Save",
     language: "Language",
     foreigner: "I'm a foreign resident",
-    foreignerDesc: "Turn on to add the change of address report (within 15 days) to your timeline",
+    foreignerDesc:
+      "Turn on to add the change of residence report (within 15 days) to your timeline",
     notification: "Notifications",
     notificationDesc: "We'll remind you at 20:00 the day before and 08:00 on the due date",
     notStoredTitle: "What we don't save",
     notStoredDesc:
-      "We don't save original property register PDFs or the original KakaoTalk chats. We keep only the values needed for the check and delete the originals right away.",
+      "We don't save original property registry PDFs or the original KakaoTalk chats. We keep only the values needed for the check and delete the originals right away.",
     logout: "Sign out",
     withdraw: "Delete all my data",
   },
@@ -258,7 +259,7 @@ const en = {
       contract: "My contract info (address · deposit · dates)",
       schedule: "My schedule and timeline",
       tasks: "Completed task marks",
-      registry: "Property register check results",
+      registry: "Property registry check results",
       push: "Devices that receive notifications",
     },
     browser: "AnsimZip records left in this browser are deleted too.",
@@ -279,7 +280,7 @@ const en = {
     },
     effective: {
       title: "Your move-in report takes effect at 00:00 the next day",
-      desc: "A bank mortgage takes effect on the day it's registered. Because of that one-day gap, report on the day you pay the balance and check the register again the next day.",
+      desc: "A bank mortgage takes effect on the day it's registered. Because of that one-day gap, report on the day you pay the balance and check the registry again the next day.",
       from: "My protection starts: {{date}} 00:00",
     },
     detail: {
@@ -307,18 +308,18 @@ const en = {
         "Do it online on Government24 (gov.kr), or bring your ID to the community service center at your new address. The legal deadline is 14 days after moving in, but protection starts the day after you report, so it's best to do it on the day you pay the balance.",
       dateTitle: "Enter the date you reported",
       dateDesc:
-        "If you enter it, we'll set when your protection starts and the date to recheck the register the day after moving in.",
+        "If you enter it, we'll set when your protection starts and the date to recheck the registry the day after moving in.",
     },
     RESIDENCE_CHANGE_REPORT: {
-      title: "Report your change of address\nwithin 15 days of moving",
+      title: "Report your change of residence\nwithin 15 days of moving",
       intro:
-        "Foreign residents file a change of address report instead of a move-in report. It has the same effect as a move-in report (Immigration Act, Article 88-2). It takes effect at 00:00 the day after you report.",
-      reportTitle: "Report your change of address",
+        "Foreign residents file a change of residence report instead of a move-in report. It has the same effect as a move-in report (Immigration Act, Article 88-2). It takes effect at 00:00 the day after you report.",
+      reportTitle: "Report your change of residence",
       reportDesc:
         "Do it online on HiKorea (hikorea.go.kr), or bring your residence card to the community service center or the immigration office for your new address.",
       dateTitle: "Enter the date you reported",
       dateDesc:
-        "If you enter it, we'll set when your protection starts and the date to recheck the register the day after moving in.",
+        "If you enter it, we'll set when your protection starts and the date to recheck the registry the day after moving in.",
     },
     LEASE_REPORT: {
       title: "Report your lease within\n30 days of signing",
@@ -335,9 +336,9 @@ const en = {
         "After reporting, check the report result or your contract to see that the fixed date was added.",
     },
     DEPOSIT_GUARANTEE: {
-      title: "Get deposit return insurance\nto get your deposit back",
+      title: "Get deposit return guarantee\nto get your deposit back",
       intro:
-        "With deposit return insurance, if the landlord can't return your deposit when the lease ends, the guarantee agency pays it back instead.",
+        "With deposit return guarantee, if the landlord can't return your deposit when the lease ends, the guarantee agency pays it back instead.",
       conditionTitle: "Check the conditions",
       conditionDesc:
         "Each guarantee agency (HUG · HF · SGI) has different conditions, such as home type, deposit and the ratio to the home price. Check whether your home qualifies before applying.",
@@ -346,20 +347,20 @@ const en = {
         "You must apply before half of the lease period has passed. You can also do it in a bank or guarantee agency app.",
     },
     REGISTRY_BEFORE_BALANCE: {
-      title: "Check the register again\nbefore paying the balance",
+      title: "Check the registry again\nbefore paying the balance",
       intro:
-        "Check that no new mortgage (a debt secured by the home) was added between signing and paying the balance. On the day you pay, check with a register copy taken before you send the money.",
+        "Check that no new mortgage (a debt secured by the home) was added between signing and paying the balance. On the day you pay, check with a registry copy taken before you send the money.",
     },
     REGISTRY_AFTER_MOVE_IN: {
-      title: "Check the register again\nthe day after moving in",
+      title: "Check the registry again\nthe day after moving in",
       intro:
-        "A move-in report takes effect at 00:00 the next day, but a bank mortgage takes effect the day it's registered. Check with a register copy taken the next day that no new mortgage was added in between.",
+        "A move-in report takes effect at 00:00 the next day, but a bank mortgage takes effect the day it's registered. Check with a registry copy taken the next day that no new mortgage was added in between.",
     },
     registry: {
       when: {
         REGISTRY_BEFORE_BALANCE:
-          "On {{date}}, before paying the balance, upload a register copy taken that day",
-        REGISTRY_AFTER_MOVE_IN: "On {{date}}, upload a register copy taken that day",
+          "On {{date}}, before paying the balance, upload a registry copy taken that day",
+        REGISTRY_AFTER_MOVE_IN: "On {{date}}, upload a registry copy taken that day",
       },
       notYet: {
         REGISTRY_BEFORE_BALANCE:
@@ -368,9 +369,9 @@ const en = {
           "The check date ({{date}}) hasn't come yet. You can upload now, but you'll only see records made on your move-in day if you get a new copy on that day.",
       },
       lastResult: "See last result again",
-      analyze: "Analyze register",
+      analyze: "Analyze registry",
       pdfNote: "The uploaded PDF is deleted right after the analysis",
-      freshFile: "Upload a register taken today",
+      freshFile: "Upload a registry copy taken today",
       toTimeline: "Back to timeline",
       ask: "Write a question for the agent",
       askSoon: "Writing questions is coming soon",
@@ -381,8 +382,8 @@ const en = {
       failedKept: "Your timeline and last results are still there",
       guestTitle: "Sign in to compare",
       guestDesc:
-        "We compare with the register you uploaded before signing to find new loans. To compare, we need to save the result, so you need to sign in.",
-      login: "Sign in and upload register",
+        "We compare with the registry you uploaded before signing to find new loans. To compare, we need to save the result, so you need to sign in.",
+      login: "Sign in and upload registry",
       result: {
         needsCheckTitle: {
           REGISTRY_BEFORE_BALANCE: "There are things to check before paying the balance",
@@ -391,20 +392,20 @@ const en = {
         noIssueTitle: "No loans were filed after the contract date",
         base: "Compared with · contract date",
         noBase:
-          "We couldn't compare because there is no pre-contract register for the same home. If any mortgages are recorded, we show them as needing a check.",
+          "We couldn't compare because there is no pre-contract registry for the same home. If any mortgages are recorded, we show them as needing a check.",
         stale:
-          "This register was taken on {{date}}. Records made after that aren't shown. Get a new copy today and upload it.",
+          "This registry was taken on {{date}}. Records made after that aren't shown. Get a new copy today and upload it.",
         staleUnknown:
-          "We couldn't read when this register was taken. To see records made in between, get a new copy today and upload it.",
+          "We couldn't read when this registry was taken. To see records made in between, get a new copy today and upload it.",
         loanTitle: "Loans filed after the contract date",
         loanItem: "Filed {{date}} · maximum secured amount {{amount}}",
         loanAsk: {
           REGISTRY_BEFORE_BALANCE:
             "Ask the agent and the landlord before paying the balance. The decision is yours.",
           REGISTRY_AFTER_MOVE_IN:
-            "Ask the agent and the landlord, and check the original register yourself. The decision is yours.",
+            "Ask the agent and the landlord, and check the original registry yourself. The decision is yours.",
         },
-        loanNone: "No new mortgages that weren't on the pre-contract register",
+        loanNone: "No new mortgages that weren't on the pre-contract registry",
       },
     },
   },
