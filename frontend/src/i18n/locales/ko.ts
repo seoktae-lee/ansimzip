@@ -230,6 +230,7 @@ const ko = {
     today: "오늘",
     finished: "끝",
     emptyEvents: "날짜를 넣으면 내 일정이 여기에 떠요",
+    balanceRegistryNote: "잔금 보내기 전에 등기부를 다시 확인하세요",
     balanceNote: "잔금일에 할 일은 계약 후 탭에서 이어져요",
     complete: "계약하는 날 할 일 {{count}}개 끝",
     nextTask: "다음은 {{order}} · {{title}}이에요",
