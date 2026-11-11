@@ -37,6 +37,7 @@ public class TimelineService {
                     TaskCode.STANDARD_CLAUSE);
     public static final List<TaskCode> AFTER =
             List.of(
+                    TaskCode.REGISTRY_BEFORE_BALANCE,
                     TaskCode.MOVE_IN_REPORT,
                     TaskCode.LEASE_REPORT,
                     TaskCode.REGISTRY_AFTER_MOVE_IN,
@@ -47,6 +48,7 @@ public class TimelineService {
     private final TimelineEventRepository events;
     private final TaskStatusRepository statuses;
     private final UserRepository users;
+    private final RegistryTaskRepository registryTasks;
     private final JsonMapper json;
     private final Clock clock;
 
@@ -55,12 +57,14 @@ public class TimelineService {
             TimelineEventRepository events,
             TaskStatusRepository statuses,
             UserRepository users,
+            RegistryTaskRepository registryTasks,
             JsonMapper json,
             Clock clock) {
         this.contracts = contracts;
         this.events = events;
         this.statuses = statuses;
         this.users = users;
+        this.registryTasks = registryTasks;
         this.json = json;
         this.clock = clock;
     }
@@ -79,11 +83,13 @@ public class TimelineService {
         boolean isForeigner = Boolean.TRUE.equals(foreigner);
         Map<TaskCode, TaskStatus> stored = new EnumMap<>(TaskCode.class);
         List<TimelineEvent> rows = List.of();
+        Map<TaskCode, Long> registryIds = Map.of();
         if (userId != null) {
             var user =
                     users.findById(userId)
                             .orElseThrow(() -> new ApiException(ErrorCode.AUTH_REQUIRED));
             isForeigner = user.isForeigner();
+            registryIds = registryTasks.latestIds(userId);
             contract = contracts.findByUserId(userId).orElse(null);
             for (var value : statuses.findAll(userId)) stored.put(value.taskCode(), value.status());
             // 계약 행이 없으면 일정도 보여 주지 않는다(8-4 "계약 없음: events []").
@@ -103,14 +109,23 @@ public class TimelineService {
                         stored.get(reportTask) == TaskStatus.DONE);
         var codes = codes(phase);
         var tasks = new ArrayList<Task>();
-        for (int i = 0; i < codes.size(); i++)
-            tasks.add(
+        for (int i = 0; i < codes.size(); i++) {
+            var code = codes.get(i);
+            var task =
                     TaskDates.task(
-                            codes.get(i),
-                            i + 1,
-                            stored.getOrDefault(codes.get(i), TaskStatus.TODO),
-                            facts,
-                            today));
+                            code, i + 1, stored.getOrDefault(code, TaskStatus.TODO), facts, today);
+            tasks.add(
+                    new Task(
+                            task.taskCode(),
+                            task.order(),
+                            task.status(),
+                            task.isApplicable(),
+                            task.dueDate(),
+                            task.dDay(),
+                            task.deadline(),
+                            task.effectiveAt(),
+                            registryIds.get(code)));
+        }
         // 비대상 항목은 분모·다음 할 일에서 뺀다(사용자가 고른 SKIPPED와 구분).
         var applicable = tasks.stream().filter(Task::isApplicable).toList();
         int done = (int) applicable.stream().filter(t -> t.status() == TaskStatus.DONE).count();

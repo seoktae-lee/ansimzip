@@ -24,7 +24,7 @@
 
 | 패키지 (`kr.ansimzip.*`) | 내용 | 담당 |
 | --- | --- | --- |
-| `auth/` | 카카오 로그인 · 로그아웃 · `GET /me` · users 테이블 | 석태 |
+| `auth/` | 카카오 · 구글 로그인 · 로그아웃 · `GET /me` · users 테이블 | 석태 |
 | `user/` | `PATCH /me` · `DELETE /me` (내 정보 · 탈퇴) | 동규 |
 | `contract/` | 내 계약(주소·금액·날짜) | 석태 |
 | `timeline/` | 계약 전·중·후 할 일, 내 일정, D-Day, 완료 상태, 카톡 일정 추출, 알림 | 석태 |
@@ -66,7 +66,7 @@
 
 ### 2-2. 로그인 (세션 쿠키)
 
-- 카카오 로그인만. 서버 세션(Spring Session + Redis), 쿠키 이름 `SESSION`, httpOnly · Secure · SameSite=Lax, 30일.
+- 카카오 · 구글 로그인([구글로그인_API.md](구글로그인_API.md)). 서버 세션(Spring Session + Redis), 쿠키 이름 `SESSION`, httpOnly · Secure · SameSite=Lax, 30일.
 - 프론트는 토큰을 다루지 않는다. `fetch`에 `credentials: "include"` 불필요(같은 도메인).
 - 로그인이 필요한 API에 로그인 없이 오면 `401` + `code: "AUTH_REQUIRED"` → 프론트가 **로그인 바텀시트**를 띄운다.
 - 로그인 없이 되는 것: 할 일 목록(템플릿), 주소 검색, 공시가격, 명단 조회, 쉬운 말, 계약 전 등기부 분석(결과만 보고 저장 안 함), 사업자 상태, 건축물대장.
@@ -223,7 +223,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 
 ## 5. 할 일 코드 (`taskCode`) [확정]
 
-제목·설명은 프론트 i18n 키 `task.<taskCode>.title` / `.desc`. 순서는 서버가 `order`로 보낸다. 상세 화면 상단 "계약 후 · 3/5"의 숫자는 `order` / 단계별 개수.
+제목·설명은 프론트 i18n 키 `task.<taskCode>.title` / `.desc`. 순서는 서버가 `order`로 보낸다. 상세 화면 상단 "계약 후 · 3/5"의 숫자는 적용 대상 안의 순번 / `totalCount`(8-4).
 
 | phase | order | taskCode | 화면 이름 | 담당 | 상세에서 쓰는 API |
 | --- | --- | --- | --- | --- | --- |
@@ -233,17 +233,18 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | BEFORE | 4 | `DEFAULTER_LIST` | 집주인 이름 공개 명단 조회 | 동규 | `GET /defaulters` |
 | BEFORE | 5 | `LANDLORD_TAX` | 집주인 밀린 세금 확인 | 동규 | 없음(안내 + 링크) |
 | DURING | 1 | `LANDLORD_IDENTITY` | 집주인 본인 확인 | 석태 | `POST /registry-checks/owner-match` |
-| DURING | 2 | `PROXY_CHECK` | 대리인 위임 확인 | 석태 | 없음(예금주 비교는 브라우저에서) |
+| DURING | 2 | `PROXY_CHECK` | 대리인 위임 확인 | 석태 | `POST /registry-checks/owner-match` (입력한 예금주 이름 대조) |
 | DURING | 3 | `AGENT_LICENSE` | 중개사 등록·영업 확인 | 석태 | `POST /business-status` |
 | DURING | 4 | `CONTRACT_LEDGER_MATCH` | 계약서·건축물대장 대조 | 석태 | `GET /building-ledgers` |
 | DURING | 5 | `STANDARD_CLAUSE` | 표준 특약 대조 | 석태 | `POST /clause-checks` |
-| AFTER | 1 | `MOVE_IN_REPORT` | 잔금 송금 후 전입신고 | 동규 | 없음(링크) |
-| AFTER | 2 | `LEASE_REPORT` | 주택 임대차 신고(확정일자 자동) | 동규 | 없음(링크) |
-| AFTER | 3 | `REGISTRY_AFTER_MOVE_IN` | 전입 다음 날 등기부 확인 | 동규 | `POST /registry-checks` |
-| AFTER | 4 | `DEPOSIT_GUARANTEE` | 반환보증 가입 | 동규 | 없음(링크) |
-| AFTER | 5 | `RESIDENCE_CHANGE_REPORT` | 체류지 변경신고 (외국인만) | 동규 | 없음(링크) |
+| AFTER | 1 | `REGISTRY_BEFORE_BALANCE` | 잔금 보내기 전 등기부 확인 | 동규 | `POST /registry-checks` |
+| AFTER | 2 | `MOVE_IN_REPORT` | 잔금 송금 후 전입신고 | 동규 | 없음(링크) |
+| AFTER | 3 | `LEASE_REPORT` | 주택 임대차 신고(확정일자 자동) | 동규 | 없음(링크) |
+| AFTER | 4 | `REGISTRY_AFTER_MOVE_IN` | 전입 다음 날 등기부 확인 | 동규 | `POST /registry-checks` |
+| AFTER | 5 | `DEPOSIT_GUARANTEE` | 반환보증 가입 | 동규 | 없음(링크) |
+| AFTER | 6 | `RESIDENCE_CHANGE_REPORT` | 체류지 변경신고 (외국인만) | 동규 | 없음(링크) |
 
-- AFTER는 동규형 시안대로 5개. 내국인이면 `RESIDENCE_CHANGE_REPORT`는 `isApplicable: false`(목록 표시 방식은 동규형이 정함), 외국인이면 `MOVE_IN_REPORT`가 `isApplicable: false`.
+- AFTER는 6개(동규형 시안 5개 + 잔금 전 등기부 확인). `REGISTRY_BEFORE_BALANCE`는 돈을 보내기 전에 봐야 해서 1번이다. 내국인이면 `RESIDENCE_CHANGE_REPORT`는 `isApplicable: false`(목록 표시 방식은 동규형이 정함), 외국인이면 `MOVE_IN_REPORT`가 `isApplicable: false`.
 
 ### 5-1. 할 일 날짜 규칙 (서버 `timeline/` 계산)
 
@@ -251,6 +252,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | --- | --- | --- | --- |
 | BEFORE 5개 | `contractDate` | 없음 | `contractDate` |
 | DURING 5개 | `contractDate` | 없음 | `contractDate` |
+| `REGISTRY_BEFORE_BALANCE` | `balanceDate` | 없음 | `balanceDate` |
 | `MOVE_IN_REPORT` | `entry` | `entry` + 14일 | `entry` |
 | `LEASE_REPORT` | `balanceDate`와 deadline 중 빠른 날 | `contractDate` + 30일 | `contractDate` 또는 `balanceDate` |
 | `REGISTRY_AFTER_MOVE_IN` | `base` + 1일 | 없음 | `base` |
@@ -275,15 +277,18 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | V3 | `contract` | 석태 | 사용자당 1건(시연 범위) |
 | V4 | `timeline_event` | 석태 | `task_status`는 V8로 분리 |
 | V5 | `registry_check`, `registry_entry` | 동규 | 원본·실명 없음 |
-| V6 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 별도 적재 명령으로 넣는다. 매년 1월 1일 고시분으로 갱신 |
+| V6 | (비움) | | 오피스텔 기준시가를 처음 V6으로 정했지만 V8 · V9가 먼저 적용되어 V13으로 옮김 |
 | V7 | (비움) | | V8을 먼저 적용한 DB가 있어 쓰지 않음 |
 | V8 | `task_status` | 석태 | 구현 PR #67. 기존 V4는 수정하지 않는다 |
 | V9 | `task_status` 제약 갱신 | 석태 | 계약 전 `RENT_CONVERSION` 추가(#95) |
 | V10 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
-| V11~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
+| V11 | `users.google_sub` | 석태 | [구글로그인_API.md](구글로그인_API.md) |
+| V12 | `task_status` 제약 갱신 | 석태 | 계약 후 `REGISTRY_BEFORE_BALANCE` 추가(#170) |
+| V13 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 적재 명령으로 넣는다([오피스텔_기준시가_적재.md](오피스텔_기준시가_적재.md)). 매년 1월 1일 고시분으로 갱신 |
+| V14~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
 ```
-users            id, kakao_id(unique), nickname, is_foreigner, language, notification_enabled,
+users            id, kakao_id(unique), google_sub(unique), nickname, is_foreigner, language, notification_enabled,
                  onboarded_at, created_at, updated_at
 contract         id, user_id(unique, FK), house_type, lease_type, deposit, monthly_rent,
                  address(jsonb: roadAddress, jibunAddress, dong, ho, admCd, pnu),
@@ -327,6 +332,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- | --- | --- | --- |
 | GET | `/auth/kakao/login?redirect=` | — | 석태 | 로그인 바텀시트 |
 | GET | `/auth/kakao/callback` | — | 석태 | (카카오가 호출) |
+| GET | `/auth/google/login?redirect=` | — | 석태 | 로그인 바텀시트 |
+| GET | `/auth/google/callback` | — | 석태 | (구글이 호출) |
 | POST | `/auth/logout` | 필요 | 석태 | 내 정보 |
 | POST | `/auth/dev-login` | — | 석태 | local 프로필 전용 |
 | GET | `/me` | 필요 | 석태 | 앱 시작, 내 정보 |
@@ -373,6 +380,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 카카오가 부른다. 가입 또는 로그인 처리 → `SESSION` 쿠키 → `redirect` 경로로 `302`.
 실패하면 `/timeline?loginError=KAKAO_FAILED`로 `302`(프론트가 토스트).
 
+#### `GET /auth/google/login` · `GET /auth/google/callback`
+카카오와 같은 흐름이다. 실패하면 `loginError=GOOGLE_FAILED`. 세부는 [구글로그인_API.md](구글로그인_API.md).
+
 #### `POST /auth/logout` → `204`
 
 #### `POST /auth/dev-login` (local 프로필만)
@@ -402,13 +412,20 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 ```
 | 필드 | 규칙 |
 | --- | --- |
-| `nickname` | 1~20자 |
-| `language` | `ko` `en` `zh` `vi` `ja` |
+| `nickname` | 앞뒤 공백을 뺀 뒤 1~20글자(이모지도 한 글자). 비면 `REQUIRED`, 넘치면 `TOO_LONG`, 줄바꿈 같은 제어 문자는 `INVALID_FORMAT` |
+| `isForeigner` · `notificationEnabled` | `true` · `false`만. 다른 타입은 `INVALID_FORMAT` |
+| `language` | `ko` `en` `zh` `vi` `ja`. 그 밖은 `INVALID_FORMAT` |
+
+- 키를 보냈는데 값이 `null`이면 그 칸 `REQUIRED`. 틀린 칸은 한 번에 모아 `400 VALIDATION_FAILED`로 주고 아무것도 바꾸지 않는다. 모르는 키는 무시한다.
+- `onboardedAt`이 `null`일 때 `isForeigner`나 `language`가 들어오면 그 시각을 기록한다(한 번만). 닉네임 · 알림만 바꾼 것은 온보딩으로 보지 않는다.
+- 세션은 있는데 회원이 없으면(다른 탭에서 탈퇴) `GET /me`처럼 `401 AUTH_REQUIRED`.
 
 - **온보딩 연결**: 로그인 전 온보딩 선택은 브라우저 `localStorage["ansimzip.profile"] = {"isForeigner":true,"language":"en"}`. 로그인 직후 `GET /me`의 `onboardedAt`이 `null`이면 이 값으로 `PATCH /me` 한 번(서버가 `onboardedAt` 기록).
 
 #### `DELETE /me` → `204`
 계약·일정·완료 상태·등기부 결과·알림 구독·세션 전부 삭제. 프론트는 `localStorage`의 `ansimzip.*`도 지우고 온보딩으로.
+- 순서는 [구글로그인 부록](구글로그인_API.md) 3장: 회원 행 삭제(커밋) → 그 회원의 모든 세션 → 지금 세션 무효화 · `SESSION` 쿠키 만료. 모든 세션 정리는 indexed 세션 저장소(#158)가 들어오면 동작하고, 그 전에는 지금 세션만 지운다(다른 기기 세션은 회원이 없어 `401`).
+- 이미 탈퇴한 세션이면 `401 AUTH_REQUIRED`. 프론트는 이때도 브라우저 정리 후 온보딩으로 간다.
 
 ---
 
@@ -509,12 +526,23 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
   "currentPhase": "DURING",
   "phase": "AFTER",
   "doneCount": 1,
-  "totalCount": 4,
-  "nextTask": { "taskCode": "MOVE_IN_REPORT", "phase": "AFTER", "dDay": 1 },
+  "totalCount": 5,
+  "nextTask": { "taskCode": "REGISTRY_BEFORE_BALANCE", "phase": "AFTER", "dDay": 1 },
   "tasks": [
     {
-      "taskCode": "MOVE_IN_REPORT",
+      "taskCode": "REGISTRY_BEFORE_BALANCE",
       "order": 1,
+      "status": "TODO",
+      "isApplicable": true,
+      "dueDate": "2026-11-28",
+      "dDay": 1,
+      "deadline": null,
+      "effectiveAt": null,
+      "registryCheckId": null
+    },
+    {
+      "taskCode": "MOVE_IN_REPORT",
+      "order": 2,
       "status": "TODO",
       "isApplicable": true,
       "dueDate": "2026-11-28",
@@ -525,7 +553,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
     },
     {
       "taskCode": "REGISTRY_AFTER_MOVE_IN",
-      "order": 3,
+      "order": 4,
       "status": "TODO",
       "isApplicable": true,
       "dueDate": "2026-11-29",
@@ -563,7 +591,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | --- | --- |
 | `dDay` | `dueDate − today` (일). `3` → "D-3", `0` → "D-Day", `-2` → "D+2". 날짜 없으면 `null` |
 | `status` | 비로그인이면 서버는 적용 대상은 `TODO`, 비대상은 `SKIPPED` → 프론트가 적용 대상만 `localStorage["ansimzip.tasks"]` 값으로 덮어 그린다 |
-| `isApplicable` | `false`면 화면 목록에서 숨긴다. 진행 표기 "2/4"는 적용 대상 안의 순번 / `totalCount` |
+| `isApplicable` | `false`면 화면 목록에서 숨긴다. 진행 표기 "2/5"는 적용 대상 안의 순번 / `totalCount` |
 | `effectiveAt` | 신고한 다음 날 0시. 실제 신고한 날이 있을 때만 값, 신고 전에는 `null`(예정일로 계산하지 않음) |
 | `events` | 해당 phase 기간의 내 일정(타임라인 왼쪽 핑크). `title: null`이면 프론트가 `eventType`으로 이름 표시 |
 | `events[].id` | `CONTRACT:<eventType>`(계약 날짜에서 나온 것, 수정은 그 키를 소유한 경로: 네 일정 날짜는 수동 일정 PUT, 입주일·계약 종료일은 `PATCH /contracts/current`, 신고한 날은 할 일 완료. [내계약 부록](내계약_API.md) 키 소유 표) 또는 `EVENT:<id>`(직접 추가, 수정은 `/events/{id}`) |
@@ -586,7 +614,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - `doneDate`는 위 조합에서만 허용하는 선택 필드다. 생략·`null`은 기존 날짜 유지, 값이 있으면 연도 0001~9999의 유효한 `YYYY-MM-DD`여야 한다. 다른 할 일이나 `TODO`·`SKIPPED`와 함께 값이 오면 `400 VALIDATION_FAILED`다. 오늘(서울)보다 미래 날짜는 `400`(`OUT_OF_RANGE`)이다. 상태를 되돌려도 기존 신고일은 지우지 않지만, `DONE`이 아니면 `effectiveAt`과 `base` 계산에 쓰지 않는다.
 - 상태·신고일은 한 트랜잭션으로 저장한다. 신고일이 실제로 바뀌면 계약 `revision`도 올려 기존 수동 일정 화면의 오래된 저장을 `409 SCHEDULE_CHANGED`로 막는다([수동 일정 API 명세 PR #45](https://github.com/seoktae-lee/ansimzip/pull/45)). 계약이 없으면 신고일을 담는 계약을 만들되 다른 날짜는 채우지 않는다. 상태만 바꾸면 계약을 만들거나 `revision`을 올리지 않는다.
 - 조회 API는 저장된 날짜를 기준으로 다시 계산하고, 이 요청에서 알림 발송·기관 조회·AI 호출은 하지 않는다. `task_status`는 사용자당 코드별 한 행이며 탈퇴 시 함께 삭제한다. 구현 PR #67은 V8로 추가하며 기존 V4는 수정하지 않는다. 머지 전 최신 main과 부모 브랜치의 번호 충돌을 다시 확인한다.
-- 등기부 할 일은 결과가 저장되면 서버가 자동으로 `DONE` 처리(프론트가 따로 부를 필요 없음).
+- 등기부 할 일도 다른 할 일과 같다. 결과 저장만으로 `DONE`이 되지 않고, 결과 화면에서 사용자가 "다 했어요"를 눌러야 `PUT /tasks/{taskCode}/status`로 `DONE`이 된다. 올리기만 하고 결과를 안 본 사람이 완료로 보이지 않게 한다.
 
 #### `POST /tasks/sync` → `200` (`GET /timeline`과 같은 본문, `phase` = 현재 단계)
 로그인 직후 한 번. 브라우저에 쌓인 완료 상태를 서버로 합친다(같은 항목은 `updatedAt`이 늦은 쪽).
@@ -729,7 +757,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `BEFORE_BALANCE` | `REGISTRY_BEFORE_BALANCE` | 계약 후 1번째, 마감일 = 잔금일 (송금 전에) | 계약 뒤 잔금 전까지 새로 생긴 근저당 확인 |
 | `AFTER_MOVE_IN` | `REGISTRY_AFTER_MOVE_IN` | 계약 후, (전입신고일 ?? 입주일) + 1일 | 대항력이 전입신고 다음 날 0시에 생기므로 그 사이의 새 근저당 확인 |
 
-  타임라인 쪽(TaskCode · 5장 표 · 법정 기한 부록 · `task_status` 제약)은 석태가 추가한다.
+  타임라인 쪽은 5장 표 · 5-1 · [법정 기한 부록](법정기한_타임라인_API.md)에 있다.
 - 실패: `400 REGISTRY_NOT_PDF` · `413 FILE_TOO_LARGE`(접수 시) / job `FAILED` + `REGISTRY_NOT_REGISTRY`(등기부가 아님, 100쪽 초과 포함) · `REGISTRY_NO_TEXT`(스캔 이미지라 글자 없음) · `REGISTRY_PARSE_FAILED`(열람 암호가 걸린 PDF 포함).
 
 #### 결과 — `GET /registry-checks/{id}` → `200` (비로그인은 job `result`에 같은 모양)
@@ -828,7 +856,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 #### `GET /registry-checks?purpose=BEFORE_CONTRACT` → `200`
 그 목적의 결과 목록(최신순, 위 본문과 같은 모양 배열). 로그인 필요, `Cache-Control: no-store, private`.
 
-#### `POST /registry-checks/owner-match` → `200` (계약 중 1번: 신분증 이름 대조)
+#### `POST /registry-checks/owner-match` → `200` (계약 중 1번: 신분증 이름 · 2번: 입력한 예금주 이름 대조)
 ```json
 { "name": "홍길동" }
 ```
@@ -839,6 +867,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - `registryCheckId` · `issuedAt`은 어느 등기부와 비교했는지 화면이 보여 주라고 준다(열람 일시를 못 읽었으면 `issuedAt: null`). `NO_REGISTRY`면 둘 다 `null`.
 - `name` 누락 · 공백만 → `400` `REQUIRED`, 100자 초과 → `400` `TOO_LONG`. 이름은 해시로만 비교하고 저장 · 로그에 남기지 않는다. 응답은 `Cache-Control: no-store`.
 - 여러 집을 조회했으면 가장 최근에 올린 집과 비교한다. 계약한 집과 다를 수 있어서 화면은 위 열람 일시를 같이 보여 준다.
+- 계약 중 2번은 은행 앱 이체 화면에서 사용자가 직접 확인해 입력한 예금주 이름을 같은 `name` 필드로 대조한다. 소유자 실명을 브라우저에 내려 비교하지 않는다. 실제 은행 계좌 조회·계좌 소유 검증·대리인의 위임 권한 판정은 하지 않는다. 직접 방문/대리인 분기를 바꾸면 이름·결과와 진행 중 요청을 폐기한다. 일치해도 자동 완료하지 않고, 위임장·인감·통화 등 필요한 직접 확인을 마친 사용자가 `PROXY_CHECK` 상태를 따로 저장한다. 1번의 상태는 바꾸지 않는다.
 
 ---
 
@@ -917,7 +946,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `officialPriceStatus` | `FOUND` · `NOT_FOUND`(해당 호 없음) · `UNAVAILABLE`(브이월드 장애) · `AMBIGUOUS`(오피스텔 후보가 여러 개라 사용자가 골라야 함) |
 | `officialPriceType` | `PUBLIC_HOUSING_PRICE`(빌라·아파트 공동주택가격) · `NTS_STANDARD_PRICE`(오피스텔 국세청 기준시가). 화면 이름을 이 값으로 정한다 |
 | `officialPrice` | 빌라·아파트: 브이월드 `pblntfPc`, 연도 없이 조회해서 가장 최근 `stdrYear` 값. 같은 연도가 두 줄씩 올 수 있으므로 `lastUpdtDt`가 늦은 줄을 쓴다. 오피스텔: 아래 계산값. `AMBIGUOUS`면 `null` |
-| `candidates` | `AMBIGUOUS`일 때만 값이 있다. `[{ "unitId", "buildingName", "floor", "ho", "exclusiveArea", "sharedArea", "officialPrice" }]`. 그 밖에는 `[]` |
+| `candidates` | `AMBIGUOUS`일 때만 값이 있다. `[{ "unitId", "buildingName", "floor", "ho", "exclusiveArea", "sharedArea", "officialPrice" }]`. 그 밖에는 `[]`. `unitId`는 문자열(그대로 다시 보낸다), `floor`는 지하층 음수 · 숫자가 아니면 `null`, `ho`는 파일 값 그대로 |
 | `depositRatio` | `deposit ÷ officialPrice × 100`, 소수 첫째 자리 반올림. 공시가격 없으면 `null` |
 | `trades.items` | 최근 12개월, **같은 건물**(법정동 + 지번 일치)만, 해제 거래(`cdealType` 공백 제거 값이 `"O"`) 제외, 최신순. `dealAmount`는 `"36,900"`(만 원) → 원으로. `dealDate`는 `dealYear`·`dealMonth`·`dealDay`로 만든다. `floor`는 지하면 음수(`-1`). 원본에서 층·면적을 못 읽으면 `floor`·`exclusiveArea`는 그 칸만 `null` |
 | 평균 | **보내지 않는다** |
@@ -932,7 +961,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - **단수 처리는 두지 않는다.** 2026-01-01 고시분 오피스텔 1,331,606행 전체에서 단가는 1,000원 단위, 면적은 소수 셋째 자리 이내라 계산값이 모두 원 단위로 떨어진다. 새 고시분을 적재할 때 같은 조건을 다시 확인한다.
 - 홈택스 표본 4건(2026-11-01 대조)의 단가와 건물면적이 파일 값과 일치한다. 홈택스 화면은 총액을 보여주지 않아 계산값은 총액과 직접 비교하지 못했다.
 - `shared_area`가 비어 있는 행은 계산하지 않고 `NOT_FOUND`로 둔다. 면적 일부로 계산한 값을 보여주지 않는다.
-- `baseYear`는 `notice_date`의 연도다.
+- `baseYear`는 `notice_date`의 연도다. 적재한 고시분 중 가장 최근 것만 쓴다.
+- 아직 아무것도 적재하지 않은 서버는 `UNAVAILABLE`(기준시가가 없는 집으로 단정하지 않는다).
+- 후보에서 고른 `unitId`는 요청 주소의 후보 코드(새 · 옛 법정동코드) 안의 행만 받는다. 아니면 `NOT_FOUND`. 빌라 · 아파트에 `unitId`를 보내면 `400 unitId INVALID_FORMAT`.
 - `source_pnu`: 파일의 `법정동코드` + (`일반지번` `1` / `산` `2`) + `번지` + `호`. `가,확정예정지번`이거나 번지에 글자가 있으면 `null`.
 - 이름 정규화는 적재와 조회가 같은 코드를 쓴다.
   - `ho_norm`: 공백 제거, 대문자, 앞의 `제`와 끝의 `호` 제거, `12층101호` → `101`, 숫자만 있으면 앞의 0 제거.
@@ -942,6 +973,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 1. 요청 `pnu`의 앞 10자리(`admCd`)와 변환표로 찾은 옛 코드들을 모두 후보 코드로 삼고, 뒤 9자리와 합쳐 `source_pnu`를 찾는다.
 2. 그 건물들에서 `ho_norm`과 `dong_norm`으로 찾는다. 파일에 동이 없는 건물이면 호만으로 찾는다.
+   - 같은 호가 하나도 없으면, 호 칸에 층을 빼고 적은 건물(8층 `13` = 813호, 강남구 행의 약 4%)을 위해 입력 호를 층 + 호로 나눠(`813` → 8층 `13`, 81층 `3`) **같은 건물의 지상층에서만** 다시 찾는다. 판정은 4번과 같다.
 3. 지번으로 건물을 못 찾으면 후보 코드 안에서 `name_norm`이 `buildingName`과 같은 건물을 찾아, 맞는 호를 **`AMBIGUOUS` 후보로만** 돌려준다. 다른 건물의 값을 보여줄 수 있으므로 자동 확정하지 않는다.
 4. 결과 판정:
 
@@ -1035,6 +1067,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
 | LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
+| 로그인 | 구글 | 석태 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열. 소유자 이름 · 부동산 고유번호 해시에 쓴다. 비우면 `local` 프로필에서만 로컬용 키로 돌고, 그 밖(`prod` · `demo`)은 서버가 안 뜬다 |
 | 시연 | — | 석태 | `DEMO_ADMIN_TOKEN` | 시연 서버만. 아무 긴 랜덤 문자열, 비우면 시연 경로 닫힘 |
 | 웹 푸시 | VAPID | 석태 | `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT` | |
@@ -1127,8 +1160,14 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-04 | v1.0.12 | 웹 푸시: V4·V7~V11 마이그레이션 번호 정리, V10 `push_subscription`·`notification_delivery`(중복 방지), `GET /push/public-key`, 시연 `PUT /demo/clock`·`POST /demo/notify-now`(`X-Demo-Token`), 9장 `DEMO_ADMIN_TOKEN`·`WEBPUSH_*`. 세부는 알림 부록 |
 | 2026-11-04 | v1.0.13 | 8-9 브이월드 결과 판정: HTTP 상태가 아니라 `resultCode` 값으로 본다(정상도 빈 문자열 `""`), 값이 있으면 `UNAVAILABLE`, 그 밖의 모양도 `UNAVAILABLE` |
 | 2026-11-04 | v1.0.14 | 계약 전 주소 저장을 할 일 순서(등기부 1번 · 공시가 2번)에 맞게 정리: 주소를 먼저 받은 화면이 저장하고 다른 화면은 미리 채움(8-3), 저장이 실패해도 확인은 진행, 주소를 바꾸면 다시 확인 안내, 등기부 화면 주소 저장 명시(8-7) |
+| 2026-11-04 | v1.0.15 | 6장 `timeline_event` 줄을 V4와 맞춤(`client_key` · `kind` · `sort_order` · `UNIQUE(user_id, client_key)`, 없는 `created_at` 삭제) |
+| 2026-11-05 | v1.0.16 | 구글 로그인 추가(`/auth/google/*`, `loginError=GOOGLE_FAILED`, V11 `users.google_sub`, 9장 `GOOGLE_*`). 메일 링크 방식은 쓰지 않는다. 세부는 구글로그인 부록 |
 | 2026-11-05 | v1.0.17 | 등기부 저장(V5): 6장 `registry_check`에 `owner_name_hashes`(공동 소유) · `owner_name_match` · 요약/본문 불일치 2개 컬럼 추가, `registry_entry.sort_order`. 8-7 잔금 전 · 전입 다음 날 비로그인 `401`, 로그인 시 저장 후 `resultId`, `base`는 같은 집(고유번호 해시 `property_key_hash`)의 계약 전 결과만 · 없을 때 규칙, 접수번호 못 읽은 근저당은 확인 필요, `isStale`은 올린 날 기준, `isOwnerChanged` 판단 순서(접수번호 빈 목록 = 모름), 결과 조회 `404` · `no-store` |
 | 2026-11-06 | v1.0.18 | 8-7 `POST /registry-checks/owner-match` 세부: 비교 기준은 소유자 이름을 읽은 가장 최근 결과(목적 무관), 비로그인 `401`, `name` 검증(`REQUIRED` · `TOO_LONG` 100자), `NO_REGISTRY`면 `registryCheckId` · `issuedAt` null, `no-store` |
+| 2026-11-07 | v1.0.19 | 잔금 전 등기부 확인 `REGISTRY_BEFORE_BALANCE`를 계약 후 1번으로 추가(AFTER 6개·적용 대상 5개), 잔금일 기한·계약 중 잔금 줄 연결 명시. 등기부 할 일 3개 모두 결과 화면에서 사용자가 완료하며 자동 DONE 처리하지 않음. 새 제약 마이그레이션 번호는 구현 시 최신 main 다음으로 확정 |
+| 2026-11-07 | v1.0.20 | 계약 중 2번 예금주 이름 대조에 기존 owner-match API 재사용 명시. 원문 이름의 브라우저 비교 대신 서버 해시 대조, 은행 조회/대리권 판정과 구분, 분기 변경 시 초안 폐기와 명시적 완료 저장. v1.0.19는 잔금 전 할 일 명세 PR #140에서 사용 |
+| 2026-11-11 | v1.0.23 | 오피스텔 기준시가 V6 → V13(6장, V12는 #170). 8-9: 층을 뺀 호 재조회, 적재 전 `UNAVAILABLE`, 고른 `unitId` 범위, `candidates` 필드 형식. 적재 명령은 부록 [오피스텔_기준시가_적재.md](오피스텔_기준시가_적재.md). v1.0.21은 #177 |
+| 2026-11-08 | v1.0.22 | 8-1 `PATCH /me` 검증 규칙(닉네임 글자 수 · 제어 문자, `null` = `REQUIRED`, 틀린 칸 모아 400, 모르는 키 무시), `onboardedAt`은 언어 · 외국인 여부가 처음 들어올 때 한 번 기록. `DELETE /me` 순서와 이미 탈퇴한 세션 `401` |
 
 
 ## 수동 일정 편집 부록

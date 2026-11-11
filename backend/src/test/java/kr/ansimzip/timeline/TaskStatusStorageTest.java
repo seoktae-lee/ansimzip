@@ -224,6 +224,83 @@ class TaskStatusStorageTest {
         put(korean, TaskCode.RESIDENCE_CHANGE_REPORT, TaskStatus.DONE, null);
     }
 
+    static TaskSyncRequest.Item item(String code, String status, String at) {
+        return new TaskSyncRequest.Item(code, status, at);
+    }
+
+    String stored(long id, TaskCode code) {
+        return statuses.find(id, code).map(v -> v.status().name()).orElse(null);
+    }
+
+    @Test
+    void syncKeepsLaterSideClampsFutureAndSkipsUnknownItems() {
+        long id = user();
+        // 서버 시계는 2026-11-01 00:00 KST. 서버에 이미 있는 값 두 개.
+        put(id, TaskCode.DEPOSIT_RATIO, TaskStatus.DONE, null);
+        put(id, TaskCode.AGENT_LICENSE, TaskStatus.SKIPPED, null);
+        int saved =
+                service.sync(
+                        id,
+                        new TaskSyncRequest(
+                                Arrays.asList(
+                                        // 서버보다 이르면 서버 값이 남는다.
+                                        item("DEPOSIT_RATIO", "TODO", "2026-10-31T20:00:00+09:00"),
+                                        // 같은 시각이면 서버 값이 남는다.
+                                        item("AGENT_LICENSE", "DONE", "2026-11-01T00:00:00+09:00"),
+                                        // 서버에 없는 항목, 같은 코드 두 번이면 늦은 쪽.
+                                        item("PROXY_CHECK", "SKIPPED", "2026-10-30T10:00:00+09:00"),
+                                        item("PROXY_CHECK", "DONE", "2026-10-30T11:00:00+09:00"),
+                                        // 브라우저 시계가 앞서면 지금으로 자른다.
+                                        item("LANDLORD_TAX", "DONE", "2030-01-01T00:00:00+09:00"),
+                                        // 오래된 화면이 남긴 값은 건너뛴다.
+                                        item("OLD_CODE", "DONE", "2026-10-30T10:00:00+09:00"),
+                                        item(
+                                                "RENT_CONVERSION",
+                                                "MAYBE",
+                                                "2026-10-30T10:00:00+09:00"),
+                                        item("DEFAULTER_LIST", "DONE", "어제"),
+                                        item("STANDARD_CLAUSE", "DONE", null),
+                                        null)));
+        assertEquals(2, saved);
+        assertEquals("DONE", stored(id, TaskCode.DEPOSIT_RATIO));
+        assertEquals("SKIPPED", stored(id, TaskCode.AGENT_LICENSE));
+        assertEquals("DONE", stored(id, TaskCode.PROXY_CHECK));
+        assertEquals("DONE", stored(id, TaskCode.LANDLORD_TAX));
+        assertEquals(
+                OffsetDateTime.parse("2026-11-01T00:00:00+09:00").toInstant(),
+                statuses.find(id, TaskCode.LANDLORD_TAX).orElseThrow().updatedAt().toInstant());
+        assertNull(stored(id, TaskCode.RENT_CONVERSION));
+        assertNull(stored(id, TaskCode.DEFAULTER_LIST));
+        // 같은 요청을 다시 보내도 바뀌는 것이 없다(재시도 안전).
+        assertEquals(
+                0,
+                service.sync(
+                        id,
+                        new TaskSyncRequest(
+                                List.of(
+                                        item(
+                                                "PROXY_CHECK",
+                                                "DONE",
+                                                "2026-10-30T11:00:00+09:00")))));
+        // 동기화는 계약 행을 만들지 않는다(비로그인 값은 상태만 옮긴다).
+        assertEquals(
+                0,
+                jdbc.queryForObject(
+                        "select count(*) from contract where user_id=?", Integer.class, id));
+    }
+
+    @Test
+    void registryBeforeBalanceStoresDoneAndTodo() {
+        long id = user();
+        var done = put(id, TaskCode.REGISTRY_BEFORE_BALANCE, TaskStatus.DONE, null);
+        assertEquals(TaskCode.REGISTRY_BEFORE_BALANCE, done.taskCode());
+        assertEquals(TaskStatus.DONE, done.status());
+
+        var todo = put(id, TaskCode.REGISTRY_BEFORE_BALANCE, TaskStatus.TODO, null);
+        assertEquals(TaskCode.REGISTRY_BEFORE_BALANCE, todo.taskCode());
+        assertEquals(TaskStatus.TODO, todo.status());
+    }
+
     @Test
     void statusFailureRollsBackReportDateAndRevision() {
         long id = user();
