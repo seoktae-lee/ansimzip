@@ -1,6 +1,13 @@
 // 한국어 문구. 키 구조의 기준이라 다른 언어 파일은 이 파일과 같은 키를 쓴다.
 // 화면 글자는 코드에 직접 쓰지 않고 t("키") 로 가져온다 (API.md 10장). enum 값은 키 이름에 그대로 쓴다.
 const ko = {
+  onboarding: {
+    title: "안녕하세요\n환영합니다",
+    who: "내국인 · 외국인 선택",
+    korean: "내국인",
+    foreigner: "외국인",
+    language: "언어 선택 (Select Language)",
+  },
   taskSave: {
     checking: "로그인 상태를 확인하고 있어요.",
     sessionError: "로그인 상태를 확인하지 못했어요. 다시 확인해 주세요.",
