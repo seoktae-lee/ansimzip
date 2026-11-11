@@ -39,7 +39,8 @@ public class ClauseCheckService {
         String masked = Masker.mask(text);
         // 작업 도중 목록이 바뀌어도 시작 시점의 불변 목록으로 검증하고 조합한다.
         List<StandardClause> clauses = List.copyOf(catalog.all());
-        LlmPrompt prompt = new LlmPrompt(SYSTEM, userMessage(clauses, masked), 1024);
+        // 추론 토큰도 이 한도에 들어간다. 긴 특약란(3,000자)에서도 incomplete 로 끝나지 않게 넉넉히 둔다
+        LlmPrompt prompt = new LlmPrompt(SYSTEM, userMessage(clauses, masked), 4096);
         return jobs.submit(
                 JobType.CLAUSE_CHECK,
                 owner,
