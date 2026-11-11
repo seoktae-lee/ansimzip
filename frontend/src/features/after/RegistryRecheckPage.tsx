@@ -19,7 +19,13 @@ import { useLoginSheet } from "@/lib/loginSheet";
 import { formatKrw } from "@/lib/money";
 import type { RegistryCheckResponse } from "@/types/api";
 import { seoulToday, withYear, type RecheckCode } from "./afterModel";
-import { getLoanCard, needsFreshCopy, RECHECK_PURPOSE, shouldAutoFinish } from "./recheckModel";
+import {
+  getLoanCard,
+  needsFreshCopy,
+  RECHECK_PURPOSE,
+  shouldAutoFinish,
+  shouldOfferManualFinish,
+} from "./recheckModel";
 import { useAfterTaskFinish } from "./useAfterTaskFinish";
 import { useAfterTimeline } from "./useAfterTimeline";
 
@@ -217,8 +223,12 @@ function RecheckResult({
   const result = saved.data ?? job?.result;
   const [askNotice, setAskNotice] = useState(false);
 
-  // 결과가 나오면 할 일을 끝낸다. 화면은 그대로 두고(시안에 "다 했어요" 없음) 저장만 한다
-  const done = useAfterTaskFinish(taskCode, () => {});
+  // 문제없는 결과면 할 일을 끝낸다. 화면은 그대로 두고(시안에 "다 했어요" 없음) 저장만 한다.
+  // 확인 필요면 사용자가 "확인 끝났어요"를 눌러 끝내고, 그때는 타임라인으로 돌아간다
+  const manual = useRef(false);
+  const done = useAfterTaskFinish(taskCode, () => {
+    if (manual.current) onBack();
+  });
   const finish = done.finish;
   const finished = useRef(false);
   const autoFinish = !!result && shouldAutoFinish(view.kind === "job", result);
@@ -260,6 +270,14 @@ function RecheckResult({
   const stale = needsFreshCopy(result);
   const otherFile = { label: t("before.registry.otherFile"), onClick: onOtherFile };
   const toTimeline = { label: t("after.registry.toTimeline"), onClick: onBack };
+  const manualFinish = {
+    label: t("after.registry.checkedDone"),
+    loading: done.saving,
+    onClick: () => {
+      manual.current = true;
+      finish();
+    },
+  };
   const note = done.failed ? (
     t("taskSave.failed")
   ) : askNotice ? (
@@ -353,7 +371,7 @@ function RecheckResult({
                 }
               : toTimeline
         }
-        secondary={stale ? toTimeline : otherFile}
+        secondary={stale ? toTimeline : shouldOfferManualFinish(result) ? manualFinish : otherFile}
         note={note}
       />
     </>
