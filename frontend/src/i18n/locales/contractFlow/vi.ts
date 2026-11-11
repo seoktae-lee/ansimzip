@@ -28,7 +28,8 @@ const vi = {
         APARTMENT: "Căn hộ chung cư",
         OFFICETEL: "Officetel",
       },
-      officetelSoon: "Officetel đang được chuẩn bị",
+      officetelHint:
+        "Với officetel, chúng tôi tính bằng giá tiêu chuẩn của Cục Thuế Quốc gia thay cho giá công bố",
       depositLabel: "Tiền đặt cọc (đơn vị 10.000 won)",
       depositPlaceholder: "Ví dụ: 20000",
       depositPreview: "{{amount}} won",
@@ -45,14 +46,38 @@ const vi = {
         PUBLIC_HOUSING_PRICE: "giá nhà chung cư công bố",
         NTS_STANDARD_PRICE: "giá tiêu chuẩn của Cục Thuế Quốc gia",
       },
-      priceNote:
-        "Giá công bố do nhà nước định và công bố mỗi năm nên khác với giá thị trường. Hãy xem tỷ lệ và tự quyết định.",
-      notFoundTitle: "Không tìm thấy giá công bố của căn nhà này",
-      notFoundDesc:
-        "Có thể tòa · phòng được ghi khác với dữ liệu công bố, hoặc là tòa nhà mới chưa được công bố giá. Hãy kiểm tra lại tòa · phòng, hoặc tự tìm trên trang tra cứu giá công bố bất động sản (realtyprice.kr).",
-      unavailableTitle: "Không tải được giá công bố",
-      unavailableDesc:
-        "Máy chủ của cơ quan không phản hồi. Điều này không có nghĩa là không có giá công bố.",
+      priceNote: {
+        PUBLIC_HOUSING_PRICE:
+          "Giá công bố do nhà nước định và công bố mỗi năm nên khác với giá thị trường. Hãy xem tỷ lệ và tự quyết định.",
+        NTS_STANDARD_PRICE:
+          "Giá tiêu chuẩn do Cục Thuế Quốc gia định vào ngày 1 tháng 1 hằng năm để tính thuế nên khác với giá thị trường. Hãy xem tỷ lệ và tự quyết định.",
+      },
+      notFoundTitle: {
+        PUBLIC_HOUSING_PRICE: "Không tìm thấy giá công bố của căn nhà này",
+        NTS_STANDARD_PRICE: "Không tìm thấy giá tiêu chuẩn của officetel này",
+      },
+      notFoundDesc: {
+        PUBLIC_HOUSING_PRICE:
+          "Có thể tòa · phòng được ghi khác với dữ liệu công bố, hoặc là tòa nhà mới chưa được công bố giá. Hãy kiểm tra lại tòa · phòng, hoặc tự tìm trên trang tra cứu giá công bố bất động sản (realtyprice.kr).",
+        NTS_STANDARD_PRICE:
+          "Có thể tòa · phòng được ghi khác với dữ liệu của Cục Thuế Quốc gia, hoặc tòa nhà được xây sau ngày 1 tháng 1 năm nay. Hãy kiểm tra lại tòa · phòng, hoặc tự tìm trên Hometax.",
+      },
+      unavailableTitle: {
+        PUBLIC_HOUSING_PRICE: "Không tải được giá công bố",
+        NTS_STANDARD_PRICE: "Không tải được giá tiêu chuẩn",
+      },
+      unavailableDesc: {
+        PUBLIC_HOUSING_PRICE:
+          "Máy chủ của cơ quan không phản hồi. Điều này không có nghĩa là không có giá công bố.",
+        NTS_STANDARD_PRICE:
+          "Chúng tôi vẫn đang chuẩn bị dữ liệu giá tiêu chuẩn. Điều này không có nghĩa là không có giá tiêu chuẩn.",
+      },
+      candidatesTitle: "Cùng một phòng có nhiều dòng",
+      candidatesDesc:
+        "Dữ liệu của Cục Thuế Quốc gia có nhiều dòng cho cùng một phòng với giá trị khác nhau. Hãy chọn dòng có tầng và diện tích khớp với hợp đồng.",
+      candidateHo: "Phòng {{ho}}",
+      candidateArea: "Riêng {{exclusive}}㎡ · chung {{shared}}㎡",
+      hometaxStandardPrice: "Tự tìm giá tiêu chuẩn officetel",
       failedTitle: "Không tra cứu được",
       failedKept: "Địa chỉ và tiền đặt cọc bạn nhập vẫn còn trên màn hình này",
       tradesTitle: "Giao dịch mua bán trong cùng tòa nhà",

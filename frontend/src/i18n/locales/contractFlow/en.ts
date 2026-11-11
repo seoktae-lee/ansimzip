@@ -30,7 +30,8 @@ const en = {
         APARTMENT: "Apartment",
         OFFICETEL: "Officetel",
       },
-      officetelSoon: "Officetels are coming soon",
+      officetelHint:
+        "For officetels, we use the National Tax Service standard price instead of the official price",
       depositLabel: "Deposit (in 10,000 KRW)",
       depositPlaceholder: "e.g. 20000",
       depositPreview: "KRW {{amount}}",
@@ -47,14 +48,38 @@ const en = {
         PUBLIC_HOUSING_PRICE: "official multi-unit housing price",
         NTS_STANDARD_PRICE: "National Tax Service standard price",
       },
-      priceNote:
-        "The official price is set and announced by the government every year, so it differs from the market price. Look at the ratio and decide for yourself.",
-      notFoundTitle: "We couldn't find the official price for this home",
-      notFoundDesc:
-        "The building or unit may be written differently from the official data, or it may be a new building that hasn't been priced yet. Check the building and unit again, or search the Real Estate Price Notification site (realtyprice.kr) yourself.",
-      unavailableTitle: "We couldn't load the official price",
-      unavailableDesc:
-        "The agency's server isn't responding. This does not mean there is no official price.",
+      priceNote: {
+        PUBLIC_HOUSING_PRICE:
+          "The official price is set and announced by the government every year, so it differs from the market price. Look at the ratio and decide for yourself.",
+        NTS_STANDARD_PRICE:
+          "The standard price is set by the National Tax Service every January 1 to calculate taxes, so it differs from the market price. Look at the ratio and decide for yourself.",
+      },
+      notFoundTitle: {
+        PUBLIC_HOUSING_PRICE: "We couldn't find the official price for this home",
+        NTS_STANDARD_PRICE: "We couldn't find the standard price for this officetel",
+      },
+      notFoundDesc: {
+        PUBLIC_HOUSING_PRICE:
+          "The building or unit may be written differently from the official data, or it may be a new building that hasn't been priced yet. Check the building and unit again, or search the Real Estate Price Notification site (realtyprice.kr) yourself.",
+        NTS_STANDARD_PRICE:
+          "The building or unit may be written differently from the National Tax Service data, or the building may have been built after January 1 this year. Check the building and unit again, or search on Hometax yourself.",
+      },
+      unavailableTitle: {
+        PUBLIC_HOUSING_PRICE: "We couldn't load the official price",
+        NTS_STANDARD_PRICE: "We couldn't load the standard price",
+      },
+      unavailableDesc: {
+        PUBLIC_HOUSING_PRICE:
+          "The agency's server isn't responding. This does not mean there is no official price.",
+        NTS_STANDARD_PRICE:
+          "We're still preparing the standard price data. This does not mean there is no standard price.",
+      },
+      candidatesTitle: "There are several rows for the same unit",
+      candidatesDesc:
+        "The National Tax Service data has several rows for the same unit with different values. Choose the row whose floor and area match your contract.",
+      candidateHo: "Unit {{ho}}",
+      candidateArea: "Exclusive {{exclusive}}㎡ · shared {{shared}}㎡",
+      hometaxStandardPrice: "Find the officetel standard price yourself",
       failedTitle: "We couldn't look it up",
       failedKept: "The address and deposit you entered are still on this screen",
       tradesTitle: "Sales in the same building",

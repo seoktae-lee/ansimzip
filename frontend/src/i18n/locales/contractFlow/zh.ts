@@ -28,7 +28,7 @@ const zh = {
         APARTMENT: "公寓",
         OFFICETEL: "商住两用房",
       },
-      officetelSoon: "商住两用房功能正在准备中",
+      officetelHint: "商住两用房用国税厅基准时价代替公示价格计算",
       depositLabel: "保证金（万韩元）",
       depositPlaceholder: "例：20000",
       depositPreview: "{{amount}} 韩元",
@@ -45,12 +45,36 @@ const zh = {
         PUBLIC_HOUSING_PRICE: "共同住宅公示价格",
         NTS_STANDARD_PRICE: "国税厅基准时价",
       },
-      priceNote: "公示价格是政府每年确定并公布的价格，与市场价不同。请参考比例，自行判断。",
-      notFoundTitle: "没有找到这套房屋的公示价格",
-      notFoundDesc:
-        "可能是栋·号的写法与公示资料不同，或是尚未公示的新建筑。请重新确认栋·号，或直接在不动产公示价格查询网站（realtyprice.kr）查找。",
-      unavailableTitle: "无法读取公示价格",
-      unavailableDesc: "机构服务器没有响应。这并不表示没有公示价格。",
+      priceNote: {
+        PUBLIC_HOUSING_PRICE:
+          "公示价格是政府每年确定并公布的价格，与市场价不同。请参考比例，自行判断。",
+        NTS_STANDARD_PRICE:
+          "基准时价是国税厅为计算税款于每年1月1日确定并公布的价格，与市场价不同。请参考比例，自行判断。",
+      },
+      notFoundTitle: {
+        PUBLIC_HOUSING_PRICE: "没有找到这套房屋的公示价格",
+        NTS_STANDARD_PRICE: "没有找到这套商住两用房的基准时价",
+      },
+      notFoundDesc: {
+        PUBLIC_HOUSING_PRICE:
+          "可能是栋·号的写法与公示资料不同，或是尚未公示的新建筑。请重新确认栋·号，或直接在不动产公示价格查询网站（realtyprice.kr）查找。",
+        NTS_STANDARD_PRICE:
+          "可能是栋·号的写法与国税厅资料不同，或是今年1月1日之后建成的建筑。请重新确认栋·号，或直接在 Hometax 查找。",
+      },
+      unavailableTitle: {
+        PUBLIC_HOUSING_PRICE: "无法读取公示价格",
+        NTS_STANDARD_PRICE: "无法读取基准时价",
+      },
+      unavailableDesc: {
+        PUBLIC_HOUSING_PRICE: "机构服务器没有响应。这并不表示没有公示价格。",
+        NTS_STANDARD_PRICE: "基准时价资料仍在准备中。这并不表示没有基准时价。",
+      },
+      candidatesTitle: "同一号有多行记录",
+      candidatesDesc:
+        "国税厅资料中同一号有多行记录且数值不同。请选择楼层和面积与合同一致的那一行。",
+      candidateHo: "{{ho}}号",
+      candidateArea: "专用 {{exclusive}}㎡ · 共用 {{shared}}㎡",
+      hometaxStandardPrice: "亲自查找商住两用房基准时价",
       failedTitle: "查询失败",
       failedKept: "您输入的地址和保证金仍保留在此页面",
       tradesTitle: "同一建筑的买卖交易",
