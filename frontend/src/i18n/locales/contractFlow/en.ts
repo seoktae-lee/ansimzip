@@ -176,7 +176,8 @@ const en = {
   },
   rentConversion: {
     title: "Check the jeonse-to-monthly conversion rate",
-    intro: "Calculate whether the rate is fair when jeonse is changed to monthly rent.",
+    intro:
+      "See what the monthly rent would be if jeonse were converted at the legal conversion rate.",
     jeonseLabel: "Jeonse price (10,000 KRW)",
     jeonsePlaceholder: "e.g. 30000",
     depositLabel: "Deposit (10,000 KRW) (what stays as deposit after the change)",
@@ -196,15 +197,14 @@ const en = {
       chip: "Reference",
       newTitle: "For a new contract — not legally binding",
       newDesc:
-        "The legal conversion rate <em>does not apply to new contracts.</em> A higher rent is not illegal. Use this amount only as a yardstick for whether the rent is reasonable.",
+        "The legal conversion rate <em>does not apply to new contracts.</em> A higher rent is not illegal. Use it only as a reference number when comparing with nearby prices.",
       duringTitle: "Changing during a contract or at renewal — legal cap",
       duringDesc:
         "If part of the deposit is changed to monthly rent during the contract or at renewal, the landlord cannot charge more than this amount (Housing Lease Protection Act, Article 7-2).",
     },
     caution: {
       title: "Please note",
-      compare:
-        "Compare with similar listings nearby and use this amount to check that the rent is not set unreasonably high.",
+      compare: "Put this amount side by side with the rent of similar listings nearby and compare.",
       negotiate:
         "If the rent is much higher, you can ask the agent or landlord why and ask for an adjustment. The decision to sign is yours.",
       baseRate:
