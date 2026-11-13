@@ -10,7 +10,16 @@ import zhFlow from "../src/i18n/locales/contractFlow/zh.ts";
 import viFlow from "../src/i18n/locales/contractFlow/vi.ts";
 
 // 계약 전 · 후 · 내 정보 · 온보딩 화면. 이 파일들이 맡는 최상위 키
-const NAMESPACES = ["onboarding", "before", "landlordTax", "defaulter", "me", "withdraw", "after"];
+const NAMESPACES = [
+    "onboarding",
+    "before",
+    "rentConversion",
+    "landlordTax",
+    "defaulter",
+    "me",
+    "withdraw",
+    "after",
+];
 const languages = {
     en: [en, enFlow],
     zh: [zh, zhFlow],

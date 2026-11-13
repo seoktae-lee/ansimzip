@@ -159,6 +159,43 @@ const zh = {
       },
     },
   },
+  rentConversion: {
+    title: "确认全租转月租换算率",
+    intro: "计算把全租改成月租时，换算比例是否合适。",
+    jeonseLabel: "全租价格（万韩元）",
+    jeonsePlaceholder: "例：30000",
+    depositLabel: "押金（万韩元）（改成月租后剩下的押金）",
+    depositPlaceholder: "例：3000",
+    depositNotLess: "押金必须少于全租价格",
+    links: {
+      naverLand: "Naver Pay 房产",
+      zigbang: "Zigbang",
+      dabang: "Dabang",
+    },
+    resultLabel: "按法定换算率 {{rate}}% 换算的月租",
+    monthly: "{{amount}} 韩元",
+    empty: "请输入金额",
+    formula: "月租 = 换算率(%) × (全租 − 押金) ÷ 12",
+    legal: {
+      title: "这个金额有法律效力吗？",
+      chip: "参考标准",
+      newTitle: "新签合同 — 没有法律效力",
+      newDesc:
+        "法定换算率<em>不适用于新签合同。</em>月租比这个金额高也不违法。请只把它当作判断月租是否合理的参考。",
+      duringTitle: "合同期间或续约时变更 — 法定上限",
+      duringDesc:
+        "在合同期间或续约时把部分押金改成月租，房东收取的月租不能超过这个金额（《住宅租赁保护法》第7条之2）。",
+    },
+    caution: {
+      title: "注意事项",
+      compare: "请和附近类似房源比较，用这个金额确认月租是否定得过高。",
+      negotiate: "如果月租明显更高，可以向中介或房东询问理由并要求调整。是否签约由你自己决定。",
+      baseRate:
+        "法定换算率 = 韩国银行基准利率（{{base}}%，{{date}} 决定）+ 2%p。基准利率变动时也会随之变动。",
+    },
+    privacyNote: "输入的金额不会保存",
+    done: "已确认 · 下一步",
+  },
   landlordTax: {
     title: "确认房东\n拖欠的税款",
     intro:

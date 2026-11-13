@@ -762,6 +762,45 @@ const ko = {
       },
     },
   },
+  rentConversion: {
+    title: "전월세 전환율 확인",
+    intro: "전세에서 월세로 바꿀 때 비율이 적절한지 계산해요.",
+    jeonseLabel: "전세가격 (만 원)",
+    jeonsePlaceholder: "예: 30000",
+    depositLabel: "보증금 (만 원) (월세로 바꾼 뒤 남는 보증금)",
+    depositPlaceholder: "예: 3000",
+    depositNotLess: "보증금은 전세가격보다 적어야 해요",
+    links: {
+      naverLand: "네이버페이 부동산",
+      zigbang: "직방",
+      dabang: "다방",
+    },
+    resultLabel: "법정 전·월세 전환율 {{rate}}%로 바꾼 월세",
+    monthly: "{{amount}}원",
+    empty: "금액을 넣어 주세요",
+    formula: "월세 = 전환율(%) × (전세 − 월세보증금) ÷ 12",
+    legal: {
+      title: "이 금액, 법적으로 지켜야 하나요?",
+      chip: "참고 기준",
+      newTitle: "새로 맺는 계약이면 — 법적 효력 없음",
+      newDesc:
+        "법정 전환율은 <em>새 계약에는 적용되지 않아요.</em> 이 금액보다 월세가 높아도 불법은 아니에요. 월세가 적정한지 가늠해 보는 기준으로만 쓰세요.",
+      duringTitle: "살던 집에서 계약 중 · 갱신 때 바꾸면 — 법적 상한",
+      duringDesc:
+        "계약 기간 중이나 갱신할 때 보증금 일부를 월세로 바꾸면, 집주인은 이 금액보다 높게 받을 수 없어요 (주택임대차보호법 제7조의2).",
+    },
+    caution: {
+      title: "주의사항",
+      compare:
+        "주변 비슷한 매물과 비교해 월세가 터무니없이 높게 정해지지 않았는지 이 금액을 기준으로 확인해 보세요.",
+      negotiate:
+        "이 금액보다 많이 높다면 중개사 · 집주인에게 근거를 물어보고 조정을 요청할 수 있어요. 계약할지는 직접 정하세요.",
+      baseRate:
+        "법정 전환율 = 한국은행 기준금리({{base}}%, {{date}} 결정) + 2%p. 기준금리가 바뀌면 함께 바뀌어요.",
+    },
+    privacyNote: "입력한 금액은 저장하지 않아요",
+    done: "확인했어요 · 다음 단계",
+  },
   landlordTax: {
     title: "집주인 밀린\n세금 확인",
     intro:

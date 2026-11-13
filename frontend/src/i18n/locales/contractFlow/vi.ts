@@ -171,6 +171,45 @@ const vi = {
       },
     },
   },
+  rentConversion: {
+    title: "Kiểm tra tỷ lệ chuyển đổi jeonse sang thuê tháng",
+    intro: "Tính xem tỷ lệ có hợp lý không khi chuyển jeonse sang tiền thuê hằng tháng.",
+    jeonseLabel: "Giá jeonse (10.000 KRW)",
+    jeonsePlaceholder: "VD: 30000",
+    depositLabel: "Tiền bảo đảm (10.000 KRW) (phần còn lại sau khi chuyển)",
+    depositPlaceholder: "VD: 3000",
+    depositNotLess: "Tiền bảo đảm phải nhỏ hơn giá jeonse",
+    links: {
+      naverLand: "Naver Pay Bất động sản",
+      zigbang: "Zigbang",
+      dabang: "Dabang",
+    },
+    resultLabel: "Tiền thuê tháng theo tỷ lệ chuyển đổi luật định {{rate}}%",
+    monthly: "{{amount}} KRW",
+    empty: "Hãy nhập số tiền",
+    formula: "Tiền thuê tháng = tỷ lệ (%) × (jeonse − tiền bảo đảm) ÷ 12",
+    legal: {
+      title: "Số tiền này có hiệu lực pháp lý không?",
+      chip: "Tham khảo",
+      newTitle: "Hợp đồng mới — không có hiệu lực pháp lý",
+      newDesc:
+        "Tỷ lệ luật định <em>không áp dụng cho hợp đồng mới.</em> Tiền thuê cao hơn số này không phạm luật. Chỉ dùng làm mốc để xem tiền thuê có hợp lý không.",
+      duringTitle: "Thay đổi trong thời hạn hợp đồng hoặc khi gia hạn — mức trần luật định",
+      duringDesc:
+        "Nếu chuyển một phần tiền bảo đảm sang tiền thuê tháng trong thời hạn hợp đồng hoặc khi gia hạn, chủ nhà không được thu cao hơn số tiền này (Luật Bảo vệ Thuê nhà ở, Điều 7-2).",
+    },
+    caution: {
+      title: "Lưu ý",
+      compare:
+        "Hãy so sánh với các căn tương tự gần đó và dùng số tiền này để xem tiền thuê có bị đặt cao quá mức không.",
+      negotiate:
+        "Nếu tiền thuê cao hơn nhiều, bạn có thể hỏi môi giới hoặc chủ nhà lý do và đề nghị điều chỉnh. Ký hay không là do bạn quyết định.",
+      baseRate:
+        "Tỷ lệ luật định = lãi suất cơ bản của Ngân hàng Hàn Quốc ({{base}}%, quyết định ngày {{date}}) + 2%p. Thay đổi khi lãi suất cơ bản thay đổi.",
+    },
+    privacyNote: "Số tiền bạn nhập không được lưu",
+    done: "Đã hiểu · Bước tiếp theo",
+  },
   landlordTax: {
     title: "Kiểm tra thuế\nchủ nhà còn nợ",
     intro:
