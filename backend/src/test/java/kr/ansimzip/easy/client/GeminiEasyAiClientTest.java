@@ -95,12 +95,34 @@ class GeminiEasyAiClientTest {
     }
 
     @Test
-    void 한도_초과_429는_따로_알린다() {
+    void 하루_한도_429만_따로_알리고_분당_한도는_LLM_FAILED() {
         status = 429;
-        answer = "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\"}}";
-
+        answer = quota("GenerateRequestsPerDayPerProjectPerModel-FreeTier");
         assertThatThrownBy(() -> client(Duration.ofSeconds(5)).complete("s", "u"))
                 .isInstanceOf(EasyAiClient.QuotaExhaustedException.class);
+
+        // 분당 한도로 그날 전체를 멈추면 안 된다
+        for (String perMinute :
+                new String[] {
+                    quota("GenerateRequestsPerMinutePerProjectPerModel-FreeTier"),
+                    "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\"}}",
+                    "not json"
+                }) {
+            answer = perMinute;
+            assertThatThrownBy(() -> client(Duration.ofSeconds(5)).complete("s", "u"))
+                    .isInstanceOfSatisfying(
+                            ApiException.class,
+                            e -> assertThat(e.getCode()).isEqualTo(ErrorCode.LLM_FAILED));
+        }
+    }
+
+    static String quota(String quotaId) {
+        return """
+                {"error":{"code":429,"status":"RESOURCE_EXHAUSTED","details":[
+                {"@type":"type.googleapis.com/google.rpc.QuotaFailure",
+                 "violations":[{"quotaMetric":"m","quotaId":"%s","quotaValue":"500"}]}]}}
+                """
+                .formatted(quotaId);
     }
 
     @Test

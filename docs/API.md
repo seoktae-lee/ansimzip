@@ -1057,7 +1057,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 ```
 
 - **로그인한 사람만**(비로그인 `401 AUTH_REQUIRED` → 로그인 바텀시트). 화면은 비로그인일 때 예시 카드 + 로그인 버튼을 보여 준다.
-- **하루 한도**(한국 시간 자정에 다시 채움): 한 사람 `EASY_DAILY_PER_USER`(기본 10)회 → 넘으면 `429 RATE_LIMITED`. 서비스 전체 `EASY_DAILY_TOTAL`(기본 200)회 → 넘으면 `429 AI_QUOTA_EXCEEDED`. 전체 한도는 Gemini 무료 등급 하루 요청 수(RPD, AI Studio에서 확인)보다 낮게 둔다. Gemini가 `429`를 돌려주면 그날은 전체를 멈춘다(`AI_QUOTA_EXCEEDED`).
+- **하루 한도**(한국 시간 자정에 다시 채움): 한 사람 `EASY_DAILY_PER_USER`(기본 10)회 → 넘으면 `429 RATE_LIMITED`. 서비스 전체 `EASY_DAILY_TOTAL`(기본 200)회 → 넘으면 `429 AI_QUOTA_EXCEEDED`. 전체 한도는 Gemini 무료 등급 하루 요청 수보다 낮게 둔다(`gemini-3.5-flash-lite` 무료 = 분당 15 · 하루 500회, AI Studio 2026-11-14 확인). Gemini가 하루 한도(`quotaId`에 `PerDay`)로 `429`를 주면 그날은 전체를 멈추고(`AI_QUOTA_EXCEEDED`), 분당 한도 `429`는 `LLM_FAILED`(잠시 후 다시)로 두고 멈추지 않는다.
 - AI 호출이 실패(`LLM_FAILED` · 시간 초과)하면 그 한 번은 세지 않는다.
 - 입력·결과 저장 안 함, 로그에도 남기지 않음. 보내기 전에 `Masker`로 가림. 결과 아래 고정 문구 "참고용 표현이에요. 법적 효력은 없어요".
 - **무료 등급 주의**: Google은 무료 등급의 입력 · 출력을 서비스 개선에 쓰고 사람이 볼 수 있다고 적고 있다(Gemini API 추가 약관 'Unpaid Services'). 그래서 마스킹을 거치고, 화면에 "글은 Google의 AI(Gemini)로 보내요. 개인정보는 적지 마세요"를 띄운다. 실제 사용자를 받기 전에 유료 등급으로 바꾼다.

@@ -92,7 +92,12 @@ public class GeminiEasyAiClient implements EasyAiClient {
                                     .build(),
                             HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (System.nanoTime() - start > timeout.toNanos()) throw timedOut();
-            if (response.statusCode() == 429) throw new QuotaExhaustedException();
+            if (response.statusCode() == 429) {
+                // 무료 등급은 분당(RPM 15)과 하루(RPD 500) 한도가 따로 있다. 분당 한도로 그날 전체를 멈추면 안 되므로
+                // 하루 한도일 때만 알리고, 분당 한도는 보통 실패(잠시 후 다시)로 둔다
+                if (isDailyQuota(response.body())) throw new QuotaExhaustedException();
+                throw failed();
+            }
             if (response.statusCode() != 200 || response.body().length() > 1_000_000)
                 throw failed();
             return text(json.readTree(response.body()));
@@ -107,6 +112,22 @@ public class GeminiEasyAiClient implements EasyAiClient {
             // 공급자 예외에는 요청 본문 · 헤더가 담길 수 있다
             throw failed();
         }
+    }
+
+    /**
+     * 429 본문의 {@code error.details[].violations[].quotaId} 에 "PerDay" 가 있으면 하루 한도. 예: {@code
+     * GenerateRequestsPerDayPerProjectPerModel-FreeTier}(2026-11-14 실제 응답). 읽을 수 없으면 하루 한도로 보지
+     * 않는다(잘못 멈추는 쪽이 더 손해)
+     */
+    private boolean isDailyQuota(String body) {
+        try {
+            for (JsonNode detail : json.readTree(body).path("error").path("details"))
+                for (JsonNode violation : detail.path("violations"))
+                    if (violation.path("quotaId").asString("").contains("PerDay")) return true;
+        } catch (RuntimeException ignored) {
+            // 본문이 JSON 이 아니면 분당 한도처럼 다룬다
+        }
+        return false;
     }
 
     /** 첫 후보가 끝까지(STOP) 쓴 글만 받는다. 안전 차단 · 길이 초과로 끊긴 답은 실패 */
