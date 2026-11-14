@@ -405,29 +405,45 @@ const vi = {
     },
   },
   easy: {
-    title: "Lời dễ hiểu",
-    desc: "Khi tin nhắn nhận được khó hiểu, hoặc bạn không biết nên viết điều mình muốn nói thế nào, AI sẽ giúp bạn.",
+    title: {
+      REPHRASE: "Đổi sang thuật ngữ nhà đất",
+      INTERPRET: "Giải thích thuật ngữ nhà đất",
+    },
+    desc: {
+      REPHRASE: "Chuyển điều bạn muốn nói sang thuật ngữ nhà đất",
+      INTERPRET: "Giải thích tin nhắn nhà đất khó hiểu cho dễ hiểu",
+    },
     modeLabel: "Bạn cần gì",
     mode: {
-      INTERPRET: "Giải thích tin nhắn",
-      REPHRASE: "Viết tin nhắn gửi đi",
+      REPHRASE: "Đổi thuật ngữ",
+      INTERPRET: "Giải thích thuật ngữ",
     },
     inputLabel: {
-      INTERPRET: "Tin nhắn từ chủ nhà hoặc người môi giới",
-      REPHRASE: "Điều bạn muốn nói với chủ nhà hoặc người môi giới",
+      REPHRASE: "Điều người thuê nhà muốn nói",
+      INTERPRET: "Tin nhắn từ người môi giới hoặc chủ nhà",
     },
     placeholder: {
-      INTERPRET: "Ví dụ: Chúng tôi thông báo từ chối gia hạn hợp đồng thuê khi hết hạn",
-      REPHRASE: "Ví dụ: Tôi muốn hỏi có thể dọn vào muộn một tuần không",
+      REPHRASE: "Ví dụ: Hết hợp đồng tôi muốn chuyển đi và nhận lại tiền đặt cọc an toàn",
+      INTERPRET: "Ví dụ: Vui lòng khôi phục nguyên trạng căn nhà trước ngày hết hạn",
     },
     count: "{{length}} / {{max}} ký tự",
     submit: {
-      INTERPRET: "Giải thích dễ hiểu",
-      REPHRASE: "Chuyển thành tin nhắn",
+      REPHRASE: "Chuyển đổi",
+      INTERPRET: "Giải thích",
     },
     resultTitle: {
-      INTERPRET: "Nói dễ hiểu là",
-      REPHRASE: "Bạn có thể gửi như sau",
+      REPHRASE: "Cách nói bằng thuật ngữ nhà đất",
+      INTERPRET: "Giải thích dễ hiểu",
+    },
+    example: {
+      REPHRASE: {
+        in: "Hết hợp đồng tôi muốn chuyển đi và nhận lại tiền đặt cọc an toàn.",
+        out: "Thông báo từ chối gia hạn do hợp đồng thuê hết hạn và yêu cầu hoàn trả tiền đặt cọc thuê nhà",
+      },
+      INTERPRET: {
+        in: "Chúng tôi thông báo từ chối gia hạn hợp đồng thuê khi hết hạn. Vui lòng khôi phục nguyên trạng căn nhà trước ngày hết hạn và thỏa thuận lịch bàn giao.",
+        out: "Nghĩa là hợp đồng hết hạn thì họ không gia hạn và muốn bạn chuyển đi. Khi đi, bạn trả nhà như lúc mới vào (khôi phục nguyên trạng) và cùng thỏa thuận ngày dọn đi (bàn giao nhà).",
+      },
     },
     rephraseKorean:
       "Đây là tin nhắn gửi chủ nhà hoặc người môi giới nên sẽ được viết bằng tiếng Hàn.",
@@ -436,9 +452,8 @@ const vi = {
     copied: "Đã sao chép",
     copyManually: "Không thể tự sao chép. Hãy nhấn giữ đoạn chữ để sao chép.",
     remaining: "Hôm nay còn {{count}} lần",
-    note: "Tên, số điện thoại, số tài khoản được che trước khi gửi. Chúng tôi không lưu nội dung của bạn",
     privacy:
-      "Nội dung của bạn được gửi tới AI của Google (Gemini) để nhận câu trả lời. Đừng nhập thông tin cá nhân như số định danh.",
+      "Nội dung của bạn được gửi tới AI của Google (Gemini) để nhận câu trả lời. Tên, số điện thoại, số tài khoản được che và không được lưu, nhưng đừng nhập thông tin cá nhân như số định danh.",
     tooLong: "Bạn có thể viết tối đa 200 ký tự. Hãy rút ngắn lại.",
     empty: "Hãy nhập nội dung",
     error: {
@@ -450,9 +465,6 @@ const vi = {
       title: "Đăng nhập để sử dụng",
       desc: "Mỗi người được dùng AI 10 lần mỗi ngày nên bạn cần đăng nhập.",
       exampleLabel: "Cách chúng tôi giúp bạn",
-      exampleIn: "Chúng tôi thông báo từ chối gia hạn hợp đồng thuê",
-      exampleOut:
-        "Nghĩa là khi hợp đồng hết hạn, họ sẽ không gia hạn nữa. Bạn cần chuẩn bị chuyển đi trước ngày hết hạn.",
       login: "Đăng nhập",
     },
     loadError: "Không tải được số lần còn lại",

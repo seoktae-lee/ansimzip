@@ -1,10 +1,14 @@
 // 쉬운 말 화면 규칙 (API.md 8-10). 화면과 떼어 tests/easy.test.mjs 에서 확인한다.
 import type { EasyTextMode, ErrorCode, Language } from "@/types/api";
 
-export const EASY_MODES: EasyTextMode[] = ["INTERPRET", "REPHRASE"];
+/** 시안 순서: 부동산 용어 치환 → 해석 */
+export const EASY_MODES: EasyTextMode[] = ["REPHRASE", "INTERPRET"];
 
 /** 서버 상한과 같다. 넘으면 400 TEXT_TOO_LONG */
 export const MAX_EASY_TEXT = 200;
+
+/** 시안에는 글자 수가 없어서, 상한에 가까워질 때만 보인다 */
+export const COUNT_VISIBLE_FROM = 150;
 
 /** 서버가 받는 결과 언어. 일본어 화면은 아직 번역이 없어 한국어로 받는다 */
 const RESULT_LANGUAGES: Language[] = ["ko", "en", "zh", "vi"];

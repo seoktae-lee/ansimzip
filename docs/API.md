@@ -1045,7 +1045,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 ```
 | 필드 | 규칙 |
 | --- | --- |
-| `mode` | `INTERPRET`(받은 메시지 해석) · `REPHRASE`(하고 싶은 말을 부동산 용어로). 없으면 `VALIDATION_FAILED`(`REQUIRED`), 모르는 값이면 `INVALID_FORMAT` |
+| `mode` | `REPHRASE`(화면 "부동산 용어 치환": 하고 싶은 말을 짧은 부동산 용어 표현으로, 시안 예 "임대차 계약 만료에 따른 계약 갱신 거절 통지 및 임대차보증금 반환 청구") · `INTERPRET`(화면 "부동산 용어 해석": 받은 메시지를 쉬운 말로, 원래 용어는 괄호에). 화면은 치환이 먼저. 없으면 `VALIDATION_FAILED`(`REQUIRED`), 모르는 값이면 `INVALID_FORMAT` |
 | `text` | 앞뒤 공백 뺀 1~200자(코드 포인트). 비면 `VALIDATION_FAILED`, 넘으면 `400 TEXT_TOO_LONG` |
 | `language` | 선택. `ko` `en` `zh` `vi`, 없으면 `ko`. `INTERPRET` 결과를 이 언어로 쓴다. `REPHRASE` 결과는 집주인 · 중개사에게 보낼 글이라 **언제나 한국어** |
 | `result` | 600자 이내(지시문은 한국어 200자 · 다른 언어 300자. 베트남어 등은 지시보다 길게 쓰는 일이 있어 넉넉히 둠. 넘으면 서버가 자르고 `…`) |

@@ -410,29 +410,45 @@ const en = {
     },
   },
   easy: {
-    title: "Plain words",
-    desc: "When a message is hard to understand, or you don't know how to say something, AI helps you.",
+    title: {
+      REPHRASE: "Real estate wording",
+      INTERPRET: "Real estate explainer",
+    },
+    desc: {
+      REPHRASE: "We turn what you want to say into real estate terms",
+      INTERPRET: "We explain hard real estate messages in plain words",
+    },
     modeLabel: "What do you need?",
     mode: {
-      INTERPRET: "Explain a message",
-      REPHRASE: "Write my message",
+      REPHRASE: "Use real estate terms",
+      INTERPRET: "Explain real estate terms",
     },
     inputLabel: {
-      INTERPRET: "Message from your landlord or real estate agent",
-      REPHRASE: "What you want to tell your landlord or agent",
+      REPHRASE: "What you, the tenant, want to say",
+      INTERPRET: "Message from your agent or landlord",
     },
     placeholder: {
-      INTERPRET: "e.g. We hereby notify you of our refusal to renew the lease at its expiry",
-      REPHRASE: "e.g. I want to ask if I can move in one week later",
+      REPHRASE: "e.g. I want to move out when the contract ends and get my deposit back safely",
+      INTERPRET: "e.g. Please restore the property to its original condition by the expiry date",
     },
     count: "{{length}} / {{max}} characters",
     submit: {
-      INTERPRET: "Explain in plain words",
-      REPHRASE: "Turn into a message",
+      REPHRASE: "Convert",
+      INTERPRET: "Explain",
     },
     resultTitle: {
+      REPHRASE: "In real estate terms",
       INTERPRET: "In plain words",
-      REPHRASE: "You can send this",
+    },
+    example: {
+      REPHRASE: {
+        in: "I want to move out when the contract ends and get my deposit back safely.",
+        out: "Notice of refusal to renew the lease upon expiry, and request for return of the lease deposit",
+      },
+      INTERPRET: {
+        in: "We notify you of our refusal to renew the lease at its expiry. Please restore the property to its original condition by the expiry date and discuss the move-out schedule.",
+        out: "They will not extend the contract and want you to move out. When you leave, return the home as it was at first (restoration), and agree on the move-out date together (handover).",
+      },
     },
     rephraseKorean: "This is for your landlord or agent, so it will be written in Korean.",
     disclaimer: "For reference only. It has no legal effect",
@@ -440,23 +456,19 @@ const en = {
     copied: "Copied",
     copyManually: "Could not copy automatically. Press and hold the text to copy it.",
     remaining: "{{count}} left today",
-    note: "Names, phone numbers and account numbers are hidden before sending. We do not save your text",
     privacy:
-      "Your text is sent to Google's AI (Gemini) to get an answer. Do not enter personal details such as ID numbers.",
+      "Your text is sent to Google's AI (Gemini) to get an answer. Names, phone numbers and account numbers are hidden and nothing is saved, but do not enter personal details such as ID numbers.",
     tooLong: "You can write up to 200 characters. Please shorten it.",
     empty: "Please enter some text",
     error: {
       RATE_LIMITED: "You have used all 10 tries for today. You can use it again after midnight.",
-      AI_QUOTA_EXCEEDED: "Plain words has reached today's limit. Please try again tomorrow.",
+      AI_QUOTA_EXCEEDED: "Today's limit has been reached. Please try again tomorrow.",
       failed: "We could not get an answer. Please try again in a moment.",
     },
     signedOut: {
       title: "Sign in to use this",
       desc: "Each person can use AI 10 times a day, so you need to sign in.",
       exampleLabel: "How it helps",
-      exampleIn: "We hereby notify you of our refusal to renew the lease",
-      exampleOut:
-        "They will not extend the contract when it ends. Get ready to move out by the end date.",
       login: "Sign in",
     },
     loadError: "Could not load how many tries are left",

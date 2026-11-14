@@ -372,29 +372,45 @@ const zh = {
     },
   },
   easy: {
-    title: "简单说明",
-    desc: "收到的消息看不懂，或者不知道想说的话该怎么写时，AI 来帮你。",
+    title: {
+      REPHRASE: "房产用语转换",
+      INTERPRET: "房产用语解释",
+    },
+    desc: {
+      REPHRASE: "把你想说的话换成房产用语",
+      INTERPRET: "把难懂的房产消息解释得简单易懂",
+    },
     modeLabel: "要做什么",
     mode: {
-      INTERPRET: "解释收到的消息",
-      REPHRASE: "帮我写要发的消息",
+      REPHRASE: "房产用语转换",
+      INTERPRET: "房产用语解释",
     },
     inputLabel: {
-      INTERPRET: "房东或中介发来的消息",
-      REPHRASE: "想对房东或中介说的话",
+      REPHRASE: "租客想说的话",
+      INTERPRET: "中介或房东发来的消息",
     },
     placeholder: {
-      INTERPRET: "例）根据租赁合同到期时间，特此通知拒绝续约",
-      REPHRASE: "例）想问问能不能晚一周搬进去",
+      REPHRASE: "例）合同到期后想搬走，也想安全拿回押金",
+      INTERPRET: "例）请在到期日前履行租赁物的恢复原状义务",
     },
     count: "{{length}} / {{max}} 字",
     submit: {
-      INTERPRET: "用简单的话解释",
-      REPHRASE: "改写成消息",
+      REPHRASE: "转换",
+      INTERPRET: "解释",
     },
     resultTitle: {
-      INTERPRET: "简单来说",
-      REPHRASE: "可以这样发送",
+      REPHRASE: "转换成房产用语的表达",
+      INTERPRET: "简单易懂的解释",
+    },
+    example: {
+      REPHRASE: {
+        in: "合同到期后想搬走，也想安全拿回押金。",
+        out: "因租赁合同期满通知拒绝续约，并请求返还租赁押金",
+      },
+      INTERPRET: {
+        in: "根据租赁合同到期时间，特此通知拒绝续约。请在到期日前履行租赁物的恢复原状义务，并协商搬离日程。",
+        out: "意思是合同到期后不再续租，请你搬走。搬走时要把房子恢复成刚入住时的样子（恢复原状），并一起商量哪天搬走（交房）。",
+      },
     },
     rephraseKorean: "这是要发给房东或中介的消息，所以会用韩语写。",
     disclaimer: "仅供参考，没有法律效力",
@@ -402,8 +418,8 @@ const zh = {
     copied: "已复制",
     copyManually: "无法自动复制。请长按文字进行复制。",
     remaining: "今天还剩 {{count}} 次",
-    note: "姓名、电话号码、账号会先遮盖再发送，我们不保存你的文字",
-    privacy: "你的文字会发送到 Google 的 AI（Gemini）来获得回答。请不要输入身份证号等个人信息。",
+    privacy:
+      "你的文字会发送到 Google 的 AI（Gemini）来获得回答。姓名、电话号码、账号会先遮盖且不保存，但请不要输入身份证号等个人信息。",
     tooLong: "最多可以写 200 个字。请缩短一些。",
     empty: "请输入内容",
     error: {
@@ -415,8 +431,6 @@ const zh = {
       title: "登录后可以使用",
       desc: "每人每天可以使用 AI 10 次，所以需要登录。",
       exampleLabel: "可以这样帮你",
-      exampleIn: "特此通知拒绝续约",
-      exampleOut: "意思是合同到期后不再续租。需要在到期日前准备搬家。",
       login: "登录",
     },
     loadError: "无法读取剩余次数",
