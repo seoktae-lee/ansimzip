@@ -1,4 +1,4 @@
-// 계약 전 · 계약 후 · 내 정보 · 온보딩 화면 영어 문구.
+// 계약 전 · 계약 후 · 내 정보 · 온보딩 · 쉬운 말 화면 영어 문구.
 // 공통 · 계약 중 · 일정관리 문구(en.ts)와 파일을 나눠, 두 사람이 같은 파일을 동시에 고치다 충돌하지 않게 한다.
 // 키 구조는 ko.ts 와 같다. 기관 · 법 이름은 처음 나올 때 영어 설명을 붙인다.
 import type { Resource } from "@/i18n";
@@ -408,6 +408,58 @@ const en = {
         loanNone: "No new mortgages that weren't on the pre-contract registry",
       },
     },
+  },
+  easy: {
+    title: "Plain words",
+    desc: "When a message is hard to understand, or you don't know how to say something, AI helps you.",
+    modeLabel: "What do you need?",
+    mode: {
+      INTERPRET: "Explain a message",
+      REPHRASE: "Write my message",
+    },
+    inputLabel: {
+      INTERPRET: "Message from your landlord or real estate agent",
+      REPHRASE: "What you want to tell your landlord or agent",
+    },
+    placeholder: {
+      INTERPRET: "e.g. We hereby notify you of our refusal to renew the lease at its expiry",
+      REPHRASE: "e.g. I want to ask if I can move in one week later",
+    },
+    count: "{{length}} / {{max}} characters",
+    submit: {
+      INTERPRET: "Explain in plain words",
+      REPHRASE: "Turn into a message",
+    },
+    resultTitle: {
+      INTERPRET: "In plain words",
+      REPHRASE: "You can send this",
+    },
+    rephraseKorean: "This is for your landlord or agent, so it will be written in Korean.",
+    disclaimer: "For reference only. It has no legal effect",
+    copy: "Copy",
+    copied: "Copied",
+    copyManually: "Could not copy automatically. Press and hold the text to copy it.",
+    remaining: "{{count}} left today",
+    note: "Names, phone numbers and account numbers are hidden before sending. We do not save your text",
+    privacy:
+      "Your text is sent to Google's AI (Gemini) to get an answer. Do not enter personal details such as ID numbers.",
+    tooLong: "You can write up to 200 characters. Please shorten it.",
+    empty: "Please enter some text",
+    error: {
+      RATE_LIMITED: "You have used all 10 tries for today. You can use it again after midnight.",
+      AI_QUOTA_EXCEEDED: "Plain words has reached today's limit. Please try again tomorrow.",
+      failed: "We could not get an answer. Please try again in a moment.",
+    },
+    signedOut: {
+      title: "Sign in to use this",
+      desc: "Each person can use AI 10 times a day, so you need to sign in.",
+      exampleLabel: "How it helps",
+      exampleIn: "We hereby notify you of our refusal to renew the lease",
+      exampleOut:
+        "They will not extend the contract when it ends. Get ready to move out by the end date.",
+      login: "Sign in",
+    },
+    loadError: "Could not load how many tries are left",
   },
 } satisfies Resource;
 

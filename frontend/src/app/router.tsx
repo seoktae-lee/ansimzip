@@ -2,7 +2,6 @@
 //   석태: timeline · tasks(계약 중) · schedule   동규: onboarding · easy · me
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import { AppShell, DetailLayout, TabLayout } from "./AppShell";
-import { Placeholder } from "./Placeholder";
 import TimelinePage from "@/features/timeline/TimelinePage";
 import { FirstRunRedirect } from "@/features/onboarding/FirstRunRedirect";
 import LandlordIdentityPage from "@/features/tasks/LandlordIdentityPage";
@@ -111,7 +110,10 @@ export const router = createBrowserRouter([
                 },
               ]
             : []),
-          { path: "/easy", element: <Placeholder name="쉬운 말" owner="동규" /> },
+          {
+            path: "/easy",
+            lazy: async () => ({ Component: (await import("@/features/easy/EasyPage")).default }),
+          },
           {
             path: "/me",
             lazy: async () => ({ Component: (await import("@/features/me/MePage")).default }),

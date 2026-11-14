@@ -95,6 +95,12 @@ ansimzip:
   llm:
     api-key: ${OPENAI_API_KEY:}        # 비면 일반 AI 요청 실패
     model: ${OPENAI_MODEL:}           # 팀에서 검증해 선택, 기본 모델 없음
+  gemini:                               # 쉬운 말 전용 AI. 키가 비면 local 은 연습용 답, prod 는 LLM_FAILED
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:}
+  easy:                                 # 쉬운 말 하루 한도(한국 시간 자정에 다시 채움)
+    daily-per-user: ${EASY_DAILY_PER_USER:10}
+    daily-total: ${EASY_DAILY_TOTAL:200}     # 서비스 전체. Gemini 무료 등급 하루 요청 수보다 낮게
   rate-limit:
     llm-per-hour: 30
 

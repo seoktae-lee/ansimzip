@@ -1,0 +1,52 @@
+package kr.ansimzip.easy.service;
+
+import java.util.Set;
+import kr.ansimzip.common.error.ApiException;
+import kr.ansimzip.common.error.ErrorCode;
+import kr.ansimzip.easy.client.EasyAiClient;
+import kr.ansimzip.easy.dto.EasyTextMode;
+import kr.ansimzip.easy.dto.EasyTextResponse;
+import org.springframework.stereotype.Service;
+
+/** API.md 8-10. 입력 · 결과를 저장하지 않는다(로그에도 남기지 않는다). */
+@Service
+public class EasyTextService {
+
+    /** 결과 글자 수 상한 (API.md 8-10) */
+    static final int MAX_RESULT = 250;
+
+    /** 입력 글자 수 상한 (API.md 8-10) */
+    public static final int MAX_TEXT = 200;
+
+    /** 해석 결과 언어로 받을 수 있는 값 */
+    public static final Set<String> LANGUAGES = EasyTextPrompts.LANGUAGES.keySet();
+
+    private final EasyAiClient client;
+    private final EasyTextQuota quota;
+
+    public EasyTextService(EasyAiClient client, EasyTextQuota quota) {
+        this.client = client;
+        this.quota = quota;
+    }
+
+    public EasyTextResponse convert(long userId, EasyTextMode mode, String text, String language) {
+        int remaining = quota.take(userId);
+        String result;
+        try {
+            result = client.complete(EasyTextPrompts.system(mode, language), text);
+        } catch (EasyAiClient.QuotaExhaustedException e) {
+            quota.exhaustToday(userId);
+            throw new ApiException(ErrorCode.AI_QUOTA_EXCEEDED);
+        } catch (RuntimeException e) {
+            quota.refund(userId);
+            throw e;
+        }
+        return new EasyTextResponse(mode, cut(result), remaining);
+    }
+
+    static String cut(String text) {
+        String s = text.strip();
+        if (s.codePointCount(0, s.length()) <= MAX_RESULT) return s;
+        return s.substring(0, s.offsetByCodePoints(0, MAX_RESULT - 1)) + "…";
+    }
+}

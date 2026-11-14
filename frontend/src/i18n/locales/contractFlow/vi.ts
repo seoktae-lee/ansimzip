@@ -1,4 +1,4 @@
-// 계약 전 · 계약 후 · 내 정보 · 온보딩 화면 베트남어 문구. 설명은 contractFlow/en.ts 맨 위 참고.
+// 계약 전 · 계약 후 · 내 정보 · 온보딩 · 쉬운 말 화면 베트남어 문구. 설명은 contractFlow/en.ts 맨 위 참고.
 import type { Resource } from "@/i18n";
 
 const vi = {
@@ -403,6 +403,59 @@ const vi = {
         loanNone: "Không có thế chấp mới nào chưa có trong hồ sơ đăng ký trước khi ký",
       },
     },
+  },
+  easy: {
+    title: "Lời dễ hiểu",
+    desc: "Khi tin nhắn nhận được khó hiểu, hoặc bạn không biết nên viết điều mình muốn nói thế nào, AI sẽ giúp bạn.",
+    modeLabel: "Bạn cần gì",
+    mode: {
+      INTERPRET: "Giải thích tin nhắn",
+      REPHRASE: "Viết tin nhắn gửi đi",
+    },
+    inputLabel: {
+      INTERPRET: "Tin nhắn từ chủ nhà hoặc người môi giới",
+      REPHRASE: "Điều bạn muốn nói với chủ nhà hoặc người môi giới",
+    },
+    placeholder: {
+      INTERPRET: "Ví dụ: Chúng tôi thông báo từ chối gia hạn hợp đồng thuê khi hết hạn",
+      REPHRASE: "Ví dụ: Tôi muốn hỏi có thể dọn vào muộn một tuần không",
+    },
+    count: "{{length}} / {{max}} ký tự",
+    submit: {
+      INTERPRET: "Giải thích dễ hiểu",
+      REPHRASE: "Chuyển thành tin nhắn",
+    },
+    resultTitle: {
+      INTERPRET: "Nói dễ hiểu là",
+      REPHRASE: "Bạn có thể gửi như sau",
+    },
+    rephraseKorean:
+      "Đây là tin nhắn gửi chủ nhà hoặc người môi giới nên sẽ được viết bằng tiếng Hàn.",
+    disclaimer: "Chỉ để tham khảo. Không có hiệu lực pháp lý",
+    copy: "Sao chép",
+    copied: "Đã sao chép",
+    copyManually: "Không thể tự sao chép. Hãy nhấn giữ đoạn chữ để sao chép.",
+    remaining: "Hôm nay còn {{count}} lần",
+    note: "Tên, số điện thoại, số tài khoản được che trước khi gửi. Chúng tôi không lưu nội dung của bạn",
+    privacy:
+      "Nội dung của bạn được gửi tới AI của Google (Gemini) để nhận câu trả lời. Đừng nhập thông tin cá nhân như số định danh.",
+    tooLong: "Bạn có thể viết tối đa 200 ký tự. Hãy rút ngắn lại.",
+    empty: "Hãy nhập nội dung",
+    error: {
+      RATE_LIMITED: "Bạn đã dùng hết 10 lần hôm nay. Sau 12 giờ đêm bạn có thể dùng lại.",
+      AI_QUOTA_EXCEEDED: "Hôm nay đã hết lượt sử dụng. Hãy thử lại vào ngày mai.",
+      failed: "Không nhận được câu trả lời. Hãy thử lại sau ít phút.",
+    },
+    signedOut: {
+      title: "Đăng nhập để sử dụng",
+      desc: "Mỗi người được dùng AI 10 lần mỗi ngày nên bạn cần đăng nhập.",
+      exampleLabel: "Cách chúng tôi giúp bạn",
+      exampleIn: "Chúng tôi thông báo từ chối gia hạn hợp đồng thuê",
+      exampleOut:
+        "Nghĩa là khi hợp đồng hết hạn, họ sẽ không gia hạn nữa. Bạn cần chuẩn bị chuyển đi trước ngày hết hạn.",
+      login: "Đăng nhập",
+    },
+    loadError: "Không tải được số lần còn lại",
   },
 } satisfies Resource;
 

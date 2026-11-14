@@ -1011,6 +1011,58 @@ const ko = {
     title: "{{name}} 화면",
     desc: "아직 만들지 않은 화면이에요. 담당: {{owner}}",
   },
+  easy: {
+    title: "쉬운 말",
+    desc: "받은 메시지가 어렵거나, 하고 싶은 말을 어떻게 써야 할지 모를 때 AI가 도와 드려요.",
+    modeLabel: "무엇을 할까요",
+    mode: {
+      INTERPRET: "받은 말 풀기",
+      REPHRASE: "보낼 말 다듬기",
+    },
+    inputLabel: {
+      INTERPRET: "집주인 · 중개사에게 받은 메시지",
+      REPHRASE: "집주인 · 중개사에게 하고 싶은 말",
+    },
+    placeholder: {
+      INTERPRET: "예) 임대차 계약 만기 시점에 따라 계약 갱신 거절을 통지합니다",
+      REPHRASE: "예) 이사 날짜를 일주일 늦출 수 있는지 물어보고 싶어요",
+    },
+    count: "{{length}} / {{max}}자",
+    submit: {
+      INTERPRET: "쉬운 말로 풀기",
+      REPHRASE: "보낼 말로 바꾸기",
+    },
+    resultTitle: {
+      INTERPRET: "쉬운 말로 풀면",
+      REPHRASE: "이렇게 보내 보세요",
+    },
+    rephraseKorean: "집주인 · 중개사에게 보낼 글이라 한국어로 만들어요.",
+    disclaimer: "참고용 표현이에요. 법적 효력은 없어요",
+    copy: "복사하기",
+    copied: "복사했어요",
+    copyManually: "자동으로 복사하지 못했어요. 글을 길게 눌러 복사해 주세요.",
+    remaining: "오늘 {{count}}번 남았어요",
+    note: "이름 · 전화번호 · 계좌번호는 가려서 보내고, 글은 저장하지 않아요",
+    privacy:
+      "글은 Google의 AI(Gemini)로 보내 답을 받아요. 주민등록번호 같은 개인정보는 적지 마세요.",
+    tooLong: "200자까지 쓸 수 있어요. 조금 줄여 주세요.",
+    empty: "내용을 적어 주세요",
+    error: {
+      RATE_LIMITED: "오늘 쓸 수 있는 10번을 다 썼어요. 밤 12시가 지나면 다시 쓸 수 있어요.",
+      AI_QUOTA_EXCEEDED: "오늘은 쉬운 말 사용량이 다 찼어요. 내일 다시 써 주세요.",
+      failed: "답을 받지 못했어요. 잠시 후 다시 시도해 주세요.",
+    },
+    signedOut: {
+      title: "로그인하면 쓸 수 있어요",
+      desc: "AI 사용량을 사람마다 하루 10번으로 나누어 쓰기 때문에 로그인이 필요해요.",
+      exampleLabel: "이렇게 도와 드려요",
+      exampleIn: "계약 갱신 거절을 통지합니다",
+      exampleOut:
+        "계약이 끝나면 더 연장하지 않겠다는 뜻이에요. 끝나는 날에 맞춰 이사 준비를 해야 해요.",
+      login: "로그인하기",
+    },
+    loadError: "남은 횟수를 불러오지 못했어요",
+  },
 } as const;
 
 export default ko;

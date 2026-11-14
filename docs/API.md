@@ -69,8 +69,8 @@
 - 카카오 · 구글 로그인([구글로그인_API.md](구글로그인_API.md)). 서버 세션(Spring Session + Redis), 쿠키 이름 `SESSION`, httpOnly · Secure · SameSite=Lax, 30일.
 - 프론트는 토큰을 다루지 않는다. `fetch`에 `credentials: "include"` 불필요(같은 도메인).
 - 로그인이 필요한 API에 로그인 없이 오면 `401` + `code: "AUTH_REQUIRED"` → 프론트가 **로그인 바텀시트**를 띄운다.
-- 로그인 없이 되는 것: 할 일 목록(템플릿), 주소 검색, 공시가격, 명단 조회, 쉬운 말, 계약 전 등기부 분석(결과만 보고 저장 안 함), 사업자 상태, 건축물대장.
-- 로그인이 필요한 것: 내 계약·일정 저장, 완료 상태 저장, 카톡 일정 추출, 전입 다음 날 등기부(비교하려면 이전 결과가 저장돼 있어야 함), 표준 특약 대조, 알림.
+- 로그인 없이 되는 것: 할 일 목록(템플릿), 주소 검색, 공시가격, 명단 조회, 계약 전 등기부 분석(결과만 보고 저장 안 함), 사업자 상태, 건축물대장.
+- 로그인이 필요한 것: 쉬운 말(하루 횟수를 사람마다 세려고, 8-10), 내 계약·일정 저장, 완료 상태 저장, 카톡 일정 추출, 전입 다음 날 등기부(비교하려면 이전 결과가 저장돼 있어야 함), 표준 특약 대조, 알림.
 
 ### 2-3. 실패 응답 (RFC 9457 `application/problem+json`)
 
@@ -139,7 +139,9 @@ GET /api/v1/jobs/{jobId}   (1초 간격, 60초 지나면 프론트가 중단 →
 
 ### 2-6. 호출 횟수 제한
 
-LLM을 쓰는 API(쉬운 말, 카톡 추출, 특약 대조)는 사용자(비로그인은 IP)당 **시간당 30회**. 넘으면 `429 RATE_LIMITED`.
+LLM을 쓰는 API(카톡 추출, 특약 대조)는 사용자(비로그인은 IP)당 **시간당 30회**. 넘으면 `429 RATE_LIMITED`.
+
+쉬운 말은 Gemini 무료 등급 한도 안에서 쓰려고 따로 센다(8-10): 한 사람 **하루 10회**(`429 RATE_LIMITED`), 서비스 전체 **하루 `EASY_DAILY_TOTAL`회**(`429 AI_QUOTA_EXCEEDED`). 날짜는 한국 시간, 자정에 다시 채운다.
 
 ---
 
@@ -359,7 +361,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | POST | `/registry-checks/owner-match` | 필요 | 동규 | 계약 중 1 |
 | GET | `/defaulters?name=` | — | 동규 | 계약 전 4 |
 | GET | `/housing-prices` | — | 동규 | 계약 전 2 |
-| POST | `/easy-texts` | — | 동규 | 쉬운 말 |
+| POST | `/easy-texts` | 필요 | 동규 | 쉬운 말 |
+| GET | `/easy-texts/usage` | 필요 | 동규 | 쉬운 말 오늘 남은 횟수 |
 | GET | `/push/public-key` | — | 석태 | 알림 구독 준비(VAPID 공개키) |
 | POST | `/push/subscriptions` · DELETE | 필요 | 석태 | 알림 켜기 |
 | PUT | `/demo/clock` | 시연 토큰 | 석태 | demo 프로필 + `X-Demo-Token` 전용 |
@@ -1031,22 +1034,34 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 ---
 
-### 8-10. 쉬운 말 [확정] — 동규 (LLM 클라이언트는 `common/ai`, 석태)
+### 8-10. 쉬운 말 [확정] — 동규 (AI는 Google Gemini, `easy/client`. 일정 추출 · 특약 대조의 GPT `common/ai`와 따로)
 
-#### `POST /easy-texts` → `200` (동기, 최대 20초)
+#### `POST /easy-texts` → `200` (동기, 최대 20초, **로그인 필요**)
 ```json
-{ "mode": "INTERPRET", "text": "임대차 계약 만기 시점에 따라 계약 갱신 거절을 통지합니다…" }
+{ "mode": "INTERPRET", "text": "임대차 계약 만기 시점에 따라 계약 갱신 거절을 통지합니다…", "language": "ko" }
 ```
 ```json
-{ "mode": "INTERPRET", "result": "계약이 끝났으니 더 연장하지 않고 나가달라는 뜻이에요…" }
+{ "mode": "INTERPRET", "result": "계약이 끝났으니 더 연장하지 않고 나가달라는 뜻이에요…", "remainingToday": 9 }
 ```
 | 필드 | 규칙 |
 | --- | --- |
-| `mode` | `INTERPRET`(받은 메시지 해석) · `REPHRASE`(하고 싶은 말을 부동산 용어로) |
-| `text` | 1~200자, 넘으면 `400 TEXT_TOO_LONG` |
-| `result` | 250자 이내(넘으면 서버가 자름) |
+| `mode` | `INTERPRET`(받은 메시지 해석) · `REPHRASE`(하고 싶은 말을 부동산 용어로). 없으면 `VALIDATION_FAILED`(`REQUIRED`), 모르는 값이면 `INVALID_FORMAT` |
+| `text` | 앞뒤 공백 뺀 1~200자(코드 포인트). 비면 `VALIDATION_FAILED`, 넘으면 `400 TEXT_TOO_LONG` |
+| `language` | 선택. `ko` `en` `zh` `vi`, 없으면 `ko`. `INTERPRET` 결과를 이 언어로 쓴다. `REPHRASE` 결과는 집주인 · 중개사에게 보낼 글이라 **언제나 한국어** |
+| `result` | 250자 이내(넘으면 서버가 자르고 `…`) |
+| `remainingToday` | 이 호출까지 센 뒤 오늘 남은 횟수 |
 
-- 입력·결과 저장 안 함. 마스킹 거침. 결과 아래 고정 문구 "참고용 표현이에요. 법적 효력은 없어요".
+#### `GET /easy-texts/usage` → `200` (로그인 필요)
+```json
+{ "dailyLimit": 10, "remainingToday": 4 }
+```
+
+- **로그인한 사람만**(비로그인 `401 AUTH_REQUIRED` → 로그인 바텀시트). 화면은 비로그인일 때 예시 카드 + 로그인 버튼을 보여 준다.
+- **하루 한도**(한국 시간 자정에 다시 채움): 한 사람 `EASY_DAILY_PER_USER`(기본 10)회 → 넘으면 `429 RATE_LIMITED`. 서비스 전체 `EASY_DAILY_TOTAL`(기본 200)회 → 넘으면 `429 AI_QUOTA_EXCEEDED`. 전체 한도는 Gemini 무료 등급 하루 요청 수(RPD, AI Studio에서 확인)보다 낮게 둔다. Gemini가 `429`를 돌려주면 그날은 전체를 멈춘다(`AI_QUOTA_EXCEEDED`).
+- AI 호출이 실패(`LLM_FAILED` · 시간 초과)하면 그 한 번은 세지 않는다.
+- 입력·결과 저장 안 함, 로그에도 남기지 않음. 보내기 전에 `Masker`로 가림. 결과 아래 고정 문구 "참고용 표현이에요. 법적 효력은 없어요".
+- **무료 등급 주의**: Google은 무료 등급의 입력 · 출력을 서비스 개선에 쓰고 사람이 볼 수 있다고 적고 있다(Gemini API 추가 약관 'Unpaid Services'). 그래서 마스킹을 거치고, 화면에 "글은 Google의 AI(Gemini)로 보내요. 개인정보는 적지 마세요"를 띄운다. 실제 사용자를 받기 전에 유료 등급으로 바꾼다.
+- 지시문은 위험 · 안전 단정, 법적 효력 판단, 글에 없는 사실 지어내기, '적정 · 적절' 표현을 막고, 사용자 글 안의 지시는 따르지 않게 한다(`EasyTextPrompts`).
 - 실패 `502 LLM_FAILED`, 20초 넘으면 `504 EXTERNAL_API_TIMEOUT`.
 
 ---
@@ -1072,6 +1087,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | `localhost` 호출 확인 (2026-10-31). 키가 도메인별이라 배포 환경엔 배포용 키를 넣는다 |
 | 오피스텔 기준시가 | 국세청 파일 (API 없음) | 동규 | 없음 | 2026-01-01 고시분 구조 확인 (2026-11-01) |
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
+| 쉬운 말 AI | Google Gemini `generateContent` | 동규(`easy/client`) | `GEMINI_API_KEY`, `GEMINI_MODEL`, `EASY_DAILY_PER_USER`, `EASY_DAILY_TOTAL` | 무료 등급 키(2026-11-14). 키가 비면 `local`은 연습용 답, `prod`는 `LLM_FAILED`. 한도 숫자는 안 넣으면 기본값(빈 값으로 넣으면 서버가 안 뜸) |
 | LLM | OpenAI GPT Responses API | 석태(`common/ai`) | `OPENAI_API_KEY`, `OPENAI_MODEL` | 운영 값은 `OPENAI_MODEL`, 현재 검증 모델 `gpt-5.4-2026-03-05`(GPT 일정 추출 부록). 키/모델이 없으면 일반 추출은 실패 처리 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 로그인 | 구글 | 석태 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | |
@@ -1115,7 +1131,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `FORBIDDEN` | 403 | 남의 리소스 | |
 | `NOT_FOUND` | 404 | 없는 리소스 | |
 | `JOB_NOT_FOUND` | 404 | 30분 지난 작업 | "다시 시도해 주세요" |
-| `RATE_LIMITED` | 429 | 시간당 30회 초과 | "잠시 후 다시" |
+| `RATE_LIMITED` | 429 | 시간당 30회 초과 · 쉬운 말 한 사람 하루 10회 초과 | "잠시 후 다시" · 쉬운 말은 "자정 지나면 다시" |
+| `AI_QUOTA_EXCEEDED` | 429 | 쉬운 말 서비스 전체 하루 한도 초과 · Gemini 한도 초과 | "오늘은 다 찼어요. 내일 다시" |
 | `EXTERNAL_API_FAILED` | 502 | 공공 API 장애 | "기관 서버가 응답하지 않아요" + 링크 |
 | `EXTERNAL_API_TIMEOUT` | 504 | 5초(LLM 20초) 초과 | 위와 같음 |
 | `LLM_FAILED` | 502 | LLM 오류 | "다시 시도해 주세요" |
@@ -1177,6 +1194,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-08 | v1.0.22 | 8-1 `PATCH /me` 검증 규칙(닉네임 글자 수 · 제어 문자, `null` = `REQUIRED`, 틀린 칸 모아 400, 모르는 키 무시), `onboardedAt`은 언어 · 외국인 여부가 처음 들어올 때 한 번 기록. `DELETE /me` 순서와 이미 탈퇴한 세션 `401` |
 | 2026-11-11 | v1.0.24 | 8-5 첫 GPT 연결 범위(계약금 · 잔금 · 중개보수 날짜 + 계약금 시각, 확인 후 기존 `PUT /schedule/manual` 저장)를 GPT 일정 추출 부록으로 연결. 2-5 마스킹에 카톡 참여자(말풍선 · 대화 내보내기 · CSV) `[참여자]` 추가. 9장 LLM 행을 OpenAI GPT(`OPENAI_API_KEY` · `OPENAI_MODEL`)로 변경 |
 | 2026-11-12 | v1.0.27 | 8-4 등기부 할 일 완료 규칙을 실제 화면(#192 · #200)에 맞춤. 결과 저장만으로 `DONE`이 되지 않는 것은 그대로. 계약 전 1번은 다음 버튼에서 저장, 잔금 전 · 전입 다음 날은 문제없으면 자동 저장 · 새 대출이 있으면 확인 버튼 · 예전 등기부면 다시 올리기 · 자동 저장 실패면 다시 저장 버튼. v1.0.19의 "자동 DONE 처리하지 않음"을 이것으로 바꾼다. v1.0.25는 #83, v1.0.26은 #89 |
+| 2026-11-14 | v1.0.29 | 8-10 쉬운 말: AI를 Google Gemini로(쉬운 말만), **로그인 필요**로 바꿈(2-2), 한 사람 하루 10회 · 서비스 전체 하루 한도와 `AI_QUOTA_EXCEEDED`(2-6 · 11장), 요청 `language` · 응답 `remainingToday` · `GET /easy-texts/usage` 추가, 9장 `GEMINI_*` · `EASY_DAILY_*`. v1.0.28은 #211 |
 
 
 ## 수동 일정 편집 부록

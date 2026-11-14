@@ -1,0 +1,259 @@
+import { useId, useRef, useState } from "react";
+import { Copy, Lock } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { ActionButton } from "@/components/app/ActionButton";
+import { BottomCTA } from "@/components/app/BottomCTA";
+import { useMe } from "@/lib/api/auth";
+import { useConvertEasyText, useEasyUsage } from "@/lib/api/easyTexts";
+import { useLoginSheet } from "@/lib/loginSheet";
+import { cn } from "@/lib/utils";
+import type { EasyTextMode, EasyTextResponse } from "@/types/api";
+import { EASY_MODES, MAX_EASY_TEXT, easyErrorKey, easyLanguage, textLength } from "./easyModel";
+
+/**
+ * 탭 첫 화면 '쉬운 말' (API.md 8-10 · 디자인시스템 5장). 로그인한 사람만, 하루 10회.
+ * 입력 · 결과는 화면에만 두고 어디에도 저장하지 않는다.
+ */
+export default function EasyPage() {
+  const { t } = useTranslation();
+  const me = useMe();
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <div className="flex flex-col gap-3 px-6 pt-2 pb-6">
+        <h1 className="font-display text-title text-fg">{t("easy.title")}</h1>
+        <p className="text-body text-fg-muted">{t("easy.desc")}</p>
+      </div>
+      {me.isPending ? (
+        <p role="status" className="text-body text-fg-muted px-6">
+          {t("me.loading")}
+        </p>
+      ) : me.isError ? (
+        <aside role="alert" className="bg-surface mx-6 space-y-3 rounded-lg p-4">
+          <p className="text-label">{t("me.loadError")}</p>
+          <ActionButton variant="secondary" size="sub" onClick={() => void me.refetch()}>
+            {t("error.retry")}
+          </ActionButton>
+        </aside>
+      ) : me.data ? (
+        <SignedIn />
+      ) : (
+        <SignedOut />
+      )}
+    </div>
+  );
+}
+
+/** 아직 쓸 수 없을 때: 무엇을 해 주는지 흐린 예시로 보여 주고 로그인을 권한다 (디자인시스템 5-3 '아직 없음') */
+function SignedOut() {
+  const { t } = useTranslation();
+  const login = useLoginSheet();
+  return (
+    <>
+      <div className="flex flex-col gap-3 px-6">
+        <section className="bg-surface border-lime rounded-lg border p-4">
+          <h2 className="text-label font-semibold">{t("easy.signedOut.title")}</h2>
+          <p className="text-body text-fg-muted mt-2">{t("easy.signedOut.desc")}</p>
+        </section>
+        <section
+          aria-label={t("easy.signedOut.exampleLabel")}
+          className="border-line rounded-lg border border-dashed p-4 opacity-60"
+        >
+          <p className="text-caption text-fg-muted">{t("easy.mode.INTERPRET")}</p>
+          <p className="text-body mt-2">{t("easy.signedOut.exampleIn")}</p>
+          <p className="text-caption text-lime mt-4">{t("easy.resultTitle.INTERPRET")}</p>
+          <p className="text-body mt-2">{t("easy.signedOut.exampleOut")}</p>
+        </section>
+      </div>
+      <BottomCTA primary={{ label: t("easy.signedOut.login"), onClick: login.open }} />
+    </>
+  );
+}
+
+function SignedIn() {
+  const { t, i18n } = useTranslation();
+  const id = useId();
+  const usage = useEasyUsage(true);
+  const convert = useConvertEasyText();
+  const [mode, setMode] = useState<EasyTextMode>("INTERPRET");
+  const [text, setText] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [result, setResult] = useState<EasyTextResponse | null>(null);
+
+  const length = textLength(text);
+  const tooLong = length > MAX_EASY_TEXT;
+  const empty = text.trim().length === 0;
+  const remaining = usage.data?.remainingToday;
+  const usedUp = remaining === 0;
+
+  function changeMode(next: EasyTextMode) {
+    if (next === mode) return;
+    setMode(next);
+    setResult(null);
+    convert.reset();
+  }
+
+  function submit() {
+    setTouched(true);
+    if (empty || tooLong || convert.isPending) return;
+    convert.mutate(
+      { mode, text: text.trim(), language: easyLanguage(i18n.language) },
+      { onSuccess: setResult },
+    );
+  }
+
+  // 오늘 횟수를 다 썼으면 누르기 전에 미리 알린다
+  const errorKey = convert.isError
+    ? easyErrorKey(convert.error)
+    : usedUp
+      ? "easy.error.RATE_LIMITED"
+      : null;
+
+  return (
+    <>
+      <div className="flex flex-col gap-4 px-6 pb-6">
+        <div
+          role="tablist"
+          aria-label={t("easy.modeLabel")}
+          className="bg-surface grid grid-cols-2 gap-1 rounded-full p-1"
+        >
+          {EASY_MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={m === mode}
+              onClick={() => changeMode(m)}
+              className={cn(
+                "text-label focus-visible:ring-lime h-11 rounded-full font-semibold transition-colors focus-visible:ring-2",
+                m === mode ? "bg-lime text-ink" : "text-fg-muted",
+              )}
+            >
+              {t(`easy.mode.${m}`)}
+            </button>
+          ))}
+        </div>
+
+        <div>
+          <label htmlFor={`${id}-text`} className="text-label font-semibold">
+            {t(`easy.inputLabel.${mode}`)}
+          </label>
+          <div
+            className={cn(
+              "bg-surface mt-2 rounded-lg border p-4",
+              (touched && empty) || tooLong ? "border-fg" : "border-line",
+            )}
+          >
+            <textarea
+              id={`${id}-text`}
+              rows={5}
+              value={text}
+              placeholder={t(`easy.placeholder.${mode}`)}
+              autoComplete="off"
+              onChange={(event) => setText(event.target.value)}
+              aria-invalid={(touched && empty) || tooLong}
+              aria-describedby={`${id}-count${(touched && empty) || tooLong ? ` ${id}-field` : ""}`}
+              className="text-body text-fg placeholder:text-fg-muted focus-visible:ring-lime min-h-32 w-full resize-y rounded-sm bg-transparent p-1 focus-visible:ring-2"
+            />
+            <p
+              id={`${id}-count`}
+              className={cn("text-caption mt-2 text-right", tooLong ? "text-fg" : "text-fg-muted")}
+              aria-live="polite"
+            >
+              {t("easy.count", { length: String(length), max: String(MAX_EASY_TEXT) })}
+            </p>
+          </div>
+          {((touched && empty) || tooLong) && (
+            <p id={`${id}-field`} role="alert" className="text-label mt-2">
+              {tooLong ? t("easy.tooLong") : t("easy.empty")}
+            </p>
+          )}
+          {mode === "REPHRASE" && i18n.language !== "ko" && (
+            <p className="text-caption text-fg-muted mt-2">{t("easy.rephraseKorean")}</p>
+          )}
+        </div>
+
+        {errorKey && (
+          <aside role="alert" className="bg-surface rounded-lg p-4">
+            <p className="text-label">{t(errorKey)}</p>
+          </aside>
+        )}
+
+        {result && <ResultCard result={result} />}
+
+        <p className="text-caption text-fg-dim flex gap-2">
+          <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {t("easy.privacy")}
+        </p>
+      </div>
+
+      <BottomCTA
+        primary={{
+          label: t(`easy.submit.${mode}`),
+          onClick: submit,
+          loading: convert.isPending,
+          disabled: usedUp || tooLong,
+        }}
+        note={
+          <>
+            {remaining !== undefined && (
+              <span className="text-fg-muted block">
+                {t("easy.remaining", { count: remaining })}
+              </span>
+            )}
+            {usage.isError && <span className="block">{t("easy.loadError")}</span>}
+            {t("easy.note")}
+          </>
+        }
+      />
+    </>
+  );
+}
+
+function ResultCard({ result }: { result: EasyTextResponse }) {
+  const { t } = useTranslation();
+  const output = useRef<HTMLParagraphElement>(null);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(result.result);
+      setCopyState("copied");
+    } catch {
+      // LAN HTTP 처럼 클립보드를 쓸 수 없으면 글을 골라 두고 직접 복사하게 한다
+      setCopyState("manual");
+      const node = output.current;
+      const selection = window.getSelection();
+      if (node && selection) {
+        selection.selectAllChildren(node);
+      }
+    }
+  }
+
+  return (
+    <section aria-live="polite" className="bg-surface border-lime rounded-lg border p-4">
+      <h2 className="text-caption text-lime font-semibold">
+        {t(`easy.resultTitle.${result.mode}`)}
+      </h2>
+      <p ref={output} className="text-body mt-2 whitespace-pre-line select-text">
+        {result.result}
+      </p>
+      <p className="text-caption text-fg-dim mt-3">{t("easy.disclaimer")}</p>
+      <button
+        type="button"
+        onClick={() => void copy()}
+        className="bg-surface-2 text-label focus-visible:ring-lime mt-3 inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold focus-visible:ring-2"
+      >
+        <Copy className="size-4" aria-hidden />
+        {t("easy.copy")}
+      </button>
+      <p className="text-caption text-fg-muted mt-2" aria-live="polite">
+        {copyState === "copied"
+          ? t("easy.copied")
+          : copyState === "manual"
+            ? t("easy.copyManually")
+            : ""}
+      </p>
+    </section>
+  );
+}
