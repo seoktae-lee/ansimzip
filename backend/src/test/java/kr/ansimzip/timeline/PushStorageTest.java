@@ -107,13 +107,14 @@ class PushStorageTest {
         return id;
     }
 
-    /** 계약일 11-03, 잔금일 11-28 → 계약 후 전입신고·임대차 신고가 11-28. */
+    /** 계약일 11-03, 잔금일 11-28. 잔금 전 등기부는 완료해 두 신고 알림만 검증한다. */
     long userWithBalanceOn28() {
         long id = user();
         schedules.put(
                 id,
                 new ManualScheduleRequest(
                         0L, "2026-11-03", null, "2026-11-28", null, null, List.of()));
+        status(id, TaskCode.REGISTRY_BEFORE_BALANCE, TaskStatus.DONE);
         return id;
     }
 
@@ -136,6 +137,20 @@ class PushStorageTest {
 
     static final String FCM = "https://fcm.googleapis.com/fcm/send/abc";
     static final String APPLE = "https://web.push.apple.com/QGuQyavXutnMH";
+
+    @Test
+    void registryBeforeBalanceLeadsThreeTaskNotification() {
+        long id = user();
+        schedules.put(
+                id,
+                new ManualScheduleRequest(
+                        0L, "2026-11-03", null, "2026-11-28", null, null, List.of()));
+        subscribe(id, FCM);
+        assertEquals(1, tick(EVE));
+        assertEquals(3, records());
+        assertTrue(sender.sent.getFirst().contains("내일 할 일 3개"));
+        assertTrue(sender.sent.getFirst().contains("잔금 전 등기부 확인 외 2개"));
+    }
 
     @Test
     void sameSlotGoesOnceToEveryDeviceAndNeverAgain() {

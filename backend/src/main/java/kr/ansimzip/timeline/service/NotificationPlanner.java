@@ -24,6 +24,7 @@ public final class NotificationPlanner {
                     Map.entry(TaskCode.AGENT_LICENSE, "중개사 등록·영업 확인"),
                     Map.entry(TaskCode.CONTRACT_LEDGER_MATCH, "계약서·건축물대장 대조"),
                     Map.entry(TaskCode.STANDARD_CLAUSE, "표준 특약 대조"),
+                    Map.entry(TaskCode.REGISTRY_BEFORE_BALANCE, "잔금 전 등기부 확인"),
                     Map.entry(TaskCode.MOVE_IN_REPORT, "잔금 송금 후 전입신고"),
                     Map.entry(TaskCode.LEASE_REPORT, "주택 임대차 신고"),
                     Map.entry(TaskCode.REGISTRY_AFTER_MOVE_IN, "전입 다음 날 등기부 확인"),
