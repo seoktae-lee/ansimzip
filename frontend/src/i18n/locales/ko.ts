@@ -167,6 +167,19 @@ const ko = {
     count: "{{length}} / {{max}}자",
     paste: "붙여넣기",
     pasting: "붙여넣는 중",
+    choiceTitle: "어떻게 붙여넣을까요?",
+    choiceDescription:
+      "기존 내용은 선택하기 전까지 남아 있어요. 전체 바꾸기를 누르면 지금 입력한 내용이 바뀌어요.",
+    append: "뒤에 붙이기",
+    replace: "전체 바꾸기",
+    cancelPaste: "취소",
+    afterPasteCount: "붙인 뒤 {{length}} / {{max}}자",
+    appendTooLong:
+      "뒤에 붙이면 3,000자를 넘어요. 기존 내용을 줄이거나 전체 바꾸기를 선택해 주세요.",
+    emptyClipboard:
+      "복사한 대화가 없어요. 기존 내용은 그대로예요. 대화를 복사한 뒤 다시 눌러 주세요.",
+    clipboardTooLong:
+      "복사한 내용이 3,000자를 넘어서 붙이지 않았어요. 기존 내용은 그대로예요. 날짜 이야기가 있는 부분만 다시 복사해 주세요.",
     tooLong: "3,000자까지만 입력할 수 있어요. 날짜 이야기가 있는 부분만 남겨 주세요.",
     clipboardHelp:
       "자동으로 붙여넣지 못했어요. 입력칸을 길게 눌러 붙여넣거나 키보드의 붙여넣기를 사용해 주세요.",
@@ -474,6 +487,21 @@ const ko = {
     noBuilding: "아직 확인한 건축물대장이 없어요. 정부24에서 원본을 확인해 주세요",
     noRegistry: "집주인 이름을 대조하려면 먼저 등기부를 확인해 주세요",
     registryDate: "비교 기준 · 계약 전 등기부({{date}})",
+    sources: "동·호·용도·전용면적은 건축물대장과, 임대인 이름은 등기부와 비교해요",
+    ownerLabel: "계약서에 적힌 임대인 이름",
+    ownerPrivacy:
+      "이름은 대조 요청에만 보내요. 브라우저 저장소에 저장하지 않고 수정·이탈·계정 변경 시 지워요",
+    ownerCheck: "등기부 이름과 대조",
+    ownerChecking: "이름을 대조하고 있어요",
+    ownerRetry: "이름 대조 다시 시도",
+    ownerFailed: "이름을 대조하지 못했어요. 입력은 남아 있으니 다시 눌러 주세요",
+    ownerLogin: "로그인하고 이름 대조",
+    ownerBasis: "비교 기준 · 등기부 결과 #{{id}}",
+    ownerTime: "열람 일시 · {{time}} (한국 시간)",
+    ownerTimeUnknown: "열람 일시를 읽지 못했어요. 등기부 원본을 확인해 주세요",
+    ownerCaution:
+      "이름을 읽은 가장 최근 등기부와 비교해요. 다른 집일 수 있으니 위 주소·동·호와 같은 집인지 원본을 확인해 주세요. 이름 일치는 소유권이나 계약의 안전을 보장하지 않아요",
+    ownerSameHouse: "비교 기준 등기부가 위 주소·동·호와 같은 집인지 원본으로 확인했어요",
     tableTitle: "계약서와 나란히 보기",
     item: "항목",
     contract: "계약서",
@@ -481,7 +509,7 @@ const ko = {
     row: { unit: "동·호수", owner: "집주인", use: "용도", area: "전용면적" },
     blank: "비어 있음",
     unchecked: "확인 전",
-    identityResult: "본인 확인 결과",
+    identityResult: "직접 입력한 임대인 이름",
     owner: {
       MATCHED: "이름 일치",
       NOT_MATCHED: "이름 불일치",
