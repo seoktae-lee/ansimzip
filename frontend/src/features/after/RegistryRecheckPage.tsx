@@ -9,6 +9,7 @@ import { PdfUploadBox } from "@/components/app/PdfUploadBox";
 import { RegistryNotice } from "@/components/app/RegistryNotice";
 import { StepHeader } from "@/components/app/StepHeader";
 import { RegistryFailure, type StepPosition } from "@/features/before/RegistryFailure";
+import { easyLinkState } from "@/features/easy/easyModel";
 import { toFailure } from "@/features/before/registryFailureCode";
 import { formatTimelineDate } from "@/features/timeline/model";
 import { isApiError } from "@/lib/api";
@@ -216,13 +217,13 @@ function RecheckResult({
   onOtherFile: () => void;
 }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const jobId = view.kind === "job" ? view.jobId : null;
   const { data: job, isTimedOut, isError } = useJob<RegistryCheckResponse>(jobId);
   const resultId =
     view.kind === "saved" ? view.id : job?.status === "DONE" ? (job.resultId ?? null) : null;
   const saved = useSavedRegistryCheck(resultId);
   const result = saved.data ?? job?.result;
-  const [askNotice, setAskNotice] = useState(false);
 
   // 문제없는 결과면 할 일을 끝낸다. 화면은 그대로 두고(시안에 "다 했어요" 없음) 저장만 한다.
   // 확인 필요면 사용자가 "확인 끝났어요"를 눌러 끝내고, 그때는 타임라인으로 돌아간다
@@ -289,8 +290,6 @@ function RecheckResult({
     t("after.registry.autoFinishFailed")
   ) : done.failed ? (
     t("taskSave.failed")
-  ) : askNotice ? (
-    t("after.registry.askSoon")
   ) : (
     <PdfNote />
   );
@@ -373,10 +372,14 @@ function RecheckResult({
             ? { label: t("after.registry.freshFile"), onClick: onOtherFile }
             : needsCheck
               ? {
-                  // 문구 화면은 아직 정하지 않았다(2026-11-11). 버튼은 시안대로 두고 준비 중만 알린다
+                  // 문구 화면을 따로 만들지 않고 쉬운 말 탭 "부동산 용어 치환"으로 보낸다(2026-11-14 결정).
+                  // 시작 문장만 채우고 보내지는 않는다(하루 횟수는 사용자가 누를 때만 쓴다)
                   label: t("after.registry.ask"),
                   variant: "check",
-                  onClick: () => setAskNotice(true),
+                  onClick: () =>
+                    navigate("/easy", {
+                      state: easyLinkState("REPHRASE", t("after.registry.askDraft")),
+                    }),
                 }
               : toTimeline
         }

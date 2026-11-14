@@ -369,7 +369,8 @@ const vi = {
       freshFile: "Tải lên hồ sơ đăng ký lấy hôm nay",
       toTimeline: "Về dòng thời gian",
       ask: "Soạn câu hỏi cho môi giới",
-      askSoon: "Tính năng soạn câu hỏi đang được chuẩn bị",
+      askDraft:
+        "Một khoản thế chấp mới xuất hiện mà trước khi ký hợp đồng không có trong hồ sơ đăng ký. Tôi muốn hỏi khoản này được lập khi nào và vì sao.",
       checkedDone: "Tôi đã hỏi môi giới · chủ nhà",
       retryFinish: "Lưu hoàn thành lại",
       autoFinishFailed:

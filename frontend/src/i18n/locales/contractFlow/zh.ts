@@ -343,7 +343,7 @@ const zh = {
       freshFile: "上传今天调取的登记簿",
       toTimeline: "返回时间线",
       ask: "生成向中介询问的文字",
-      askSoon: "生成文字功能正在准备中",
+      askDraft: "签约前的登记簿上没有的抵押权新出现了。我想请对方说明是什么时候、为什么设立的。",
       checkedDone: "已向中介·房东确认",
       retryFinish: "重新保存为完成",
       autoFinishFailed: "已查看结果，但未能保存完成状态。请点击“重新保存为完成”。",

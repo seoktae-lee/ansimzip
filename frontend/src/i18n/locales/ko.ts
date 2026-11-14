@@ -972,7 +972,8 @@ const ko = {
       freshFile: "오늘 뗀 등기부 올리기",
       toTimeline: "타임라인으로",
       ask: "중개사에게 물어볼 문구 만들기",
-      askSoon: "문구 만들기는 준비 중이에요",
+      askDraft:
+        "계약 전 등기부에 없던 근저당이 새로 생겼어요. 언제 왜 생긴 건지 설명해 달라고 하고 싶어요.",
       checkedDone: "중개사·집주인에게 확인했어요",
       retryFinish: "완료 다시 저장하기",
       autoFinishFailed:

@@ -34,3 +34,20 @@ export function easyErrorKey(error: unknown): EasyErrorKey | null {
   if (code === "TEXT_TOO_LONG") return "easy.tooLong";
   return "easy.error.failed";
 }
+
+/** 다른 화면에서 쉬운 말 탭으로 넘어올 때 함께 보내는 값 (라우터 state, 주소에는 안 남는다) */
+export type EasyLinkState = { easyMode: EasyTextMode; easyDraft?: string };
+
+export function easyLinkState(mode: EasyTextMode, draft?: string): EasyLinkState {
+  return draft ? { easyMode: mode, easyDraft: draft } : { easyMode: mode };
+}
+
+/** 라우터 state 는 무엇이든 올 수 있어서 모양을 확인하고 쓴다. 시작 문장은 입력 상한만큼만 */
+export function readEasyLinkState(state: unknown): { mode: EasyTextMode; draft: string } | null {
+  if (typeof state !== "object" || state === null) return null;
+  const { easyMode, easyDraft } = state as Record<string, unknown>;
+  if (easyMode !== "REPHRASE" && easyMode !== "INTERPRET") return null;
+  const draft =
+    typeof easyDraft === "string" ? [...easyDraft].slice(0, MAX_EASY_TEXT).join("") : "";
+  return { mode: easyMode, draft };
+}

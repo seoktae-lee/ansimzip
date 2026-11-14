@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Copy, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
 import { ActionButton } from "@/components/app/ActionButton";
 import { BottomCTA } from "@/components/app/BottomCTA";
 import { useMe } from "@/lib/api/auth";
@@ -14,6 +15,7 @@ import {
   MAX_EASY_TEXT,
   easyErrorKey,
   easyLanguage,
+  readEasyLinkState,
   textLength,
 } from "./easyModel";
 
@@ -24,8 +26,10 @@ import {
 export default function EasyPage() {
   const { t } = useTranslation();
   const me = useMe();
+  // 다른 화면(예: 등기부 재확인 "중개사에게 물어볼 문구 만들기")에서 넘어오면 그 기능과 시작 문장으로 연다
+  const link = readEasyLinkState(useLocation().state);
   // 시안 순서: 치환(하고 싶은 말 → 부동산 용어)이 먼저
-  const [mode, setMode] = useState<EasyTextMode>("REPHRASE");
+  const [mode, setMode] = useState<EasyTextMode>(link?.mode ?? "REPHRASE");
 
   return (
     <div className="flex min-h-full flex-col">
@@ -45,7 +49,7 @@ export default function EasyPage() {
           </ActionButton>
         </aside>
       ) : me.data ? (
-        <SignedIn mode={mode} onModeChange={setMode} />
+        <SignedIn mode={mode} onModeChange={setMode} draft={link?.draft ?? ""} />
       ) : (
         <SignedOut mode={mode} onModeChange={setMode} />
       )}
@@ -111,12 +115,12 @@ function SignedOut({ mode, onModeChange }: ModeProps) {
   );
 }
 
-function SignedIn({ mode, onModeChange }: ModeProps) {
+function SignedIn({ mode, onModeChange, draft }: ModeProps & { draft: string }) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const usage = useEasyUsage(true);
   const convert = useConvertEasyText();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(draft);
   const [touched, setTouched] = useState(false);
   const [result, setResult] = useState<EasyTextResponse | null>(null);
 

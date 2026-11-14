@@ -29,3 +29,21 @@ test("실패 코드마다 다른 안내, 로그인 풀림은 시트가 대신 �
     assert.equal(easyErrorKey(new TypeError("Failed to fetch")), "easy.error.failed");
     assert.equal(easyErrorKey({ code: "AUTH_REQUIRED" }), null);
 });
+
+test("다른 화면에서 넘어온 값: 모양이 맞을 때만 쓰고, 시작 문장은 200자까지", async () => {
+    const { easyLinkState, readEasyLinkState } = await import("../src/features/easy/easyModel.ts");
+    assert.deepEqual(readEasyLinkState(easyLinkState("REPHRASE", "새 근저당을 물어보고 싶어요")), {
+        mode: "REPHRASE",
+        draft: "새 근저당을 물어보고 싶어요",
+    });
+    assert.deepEqual(readEasyLinkState(easyLinkState("INTERPRET")), {
+        mode: "INTERPRET",
+        draft: "",
+    });
+    assert.equal(readEasyLinkState(null), null);
+    assert.equal(readEasyLinkState({ easyMode: "TRANSLATE" }), null);
+    assert.equal(
+        readEasyLinkState({ easyMode: "REPHRASE", easyDraft: "가".repeat(300) }).draft.length,
+        200,
+    );
+});

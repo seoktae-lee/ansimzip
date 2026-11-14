@@ -374,7 +374,8 @@ const en = {
       freshFile: "Upload a registry copy taken today",
       toTimeline: "Back to timeline",
       ask: "Write a question for the agent",
-      askSoon: "Writing questions is coming soon",
+      askDraft:
+        "A new mortgage that was not on the registry before the contract has appeared. I want to ask when and why it was set up.",
       checkedDone: "I checked with the agent and landlord",
       retryFinish: "Save as done again",
       autoFinishFailed:
