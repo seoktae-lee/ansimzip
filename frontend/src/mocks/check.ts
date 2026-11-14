@@ -15,6 +15,8 @@ export const businessStatusMock: BusinessStatusResponse = {
 };
 
 export const buildingLedgerMock: BuildingLedgerResponse = {
+  unitMatchStatus: "MATCHED",
+  checkedAt: "2026-11-01T15:00:00+09:00",
   buildingName: "OO빌라",
   mainPurpose: "공동주택",
   detailPurpose: "다세대주택",

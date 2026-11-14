@@ -2,6 +2,19 @@
 import type { Resource } from "@/i18n";
 
 const vi: Resource = {
+  ledgerLookup: {
+    source: "Building HUB · tra cứu lúc {{time}}",
+    status: {
+      MATCHED: "Đã kiểm tra diện tích sử dụng riêng của tòa và căn bạn nhập.",
+      NOT_FOUND:
+        "Không tìm thấy thông tin của tòa và căn bạn nhập. Hãy kiểm tra lại tòa, căn và bản gốc sổ công trình.",
+      AMBIGUOUS:
+        "Cùng một tòa và căn có nhiều bản ghi nên chúng tôi không chọn bản nào. Hãy kiểm tra bản gốc sổ công trình.",
+      NOT_REQUESTED: "Nhập số căn để đối chiếu căn đó.",
+      INCOMPLETE:
+        "Bản ghi của căn thiếu thông tin cần thiết như diện tích nên chưa đối chiếu. Hãy kiểm tra bản gốc sổ công trình.",
+    },
+  },
   taskSave: {
     checking: "Đang kiểm tra trạng thái đăng nhập.",
     sessionError: "Không kiểm tra được trạng thái đăng nhập. Vui lòng thử lại.",
@@ -26,10 +39,14 @@ const vi: Resource = {
     timeline: "Về dòng thời gian",
   },
   extractionStorage: {
+    liveNote:
+      "Ngày chỉ được lưu khi bạn bấm Xác nhận. Các lịch khác vẫn giữ nguyên. Chưa đặt thông báo.",
     note: "Các ngày mẫu đã xác nhận sẽ được lưu thật. Chưa kết nối trích xuất AI và thông báo.",
   },
   scheduleStorage: {
     note: "Ngày và lịch bạn thêm sẽ được lưu trên máy chủ. Chưa lên lịch thông báo.",
+    conditionsFailed:
+      "Ngày đã được lưu nhưng điều kiện hợp đồng chưa lưu được. Điều kiện bạn nhập vẫn còn, hãy lưu lại.",
     conflict: "Lịch đã thay đổi ở màn hình khác. Không ghi đè dữ liệu. Hãy tải lại rồi chỉnh sửa.",
     reload: "Tải lại lịch trên máy chủ",
     reloadNote: "Tải lại sẽ thay nội dung đang nhập bằng lịch đã lưu trên máy chủ.",
@@ -49,11 +66,11 @@ const vi: Resource = {
     partial: "Chỉ tìm được một số ngày. Hãy bổ sung phần còn lại ở Sửa ngày.",
   },
   loginNotice: {
+    googleFailed: "Chưa hoàn tất đăng nhập Google. Hãy thử lại hoặc chọn đăng nhập Kakao.",
+    googleCancelled: "Đã hủy đăng nhập Google. Bạn có thể thử lại hoặc chọn cách khác.",
     failed: "Chưa hoàn tất đăng nhập Kakao. Hãy thử lại hoặc chọn đăng nhập bằng email.",
     cancelled: "Đã hủy đăng nhập Kakao. Bạn có thể thử lại hoặc chọn cách khác.",
     devFailed: "Đăng nhập thử nghiệm thất bại. Kiểm tra kết nối máy chủ rồi thử lại.",
-    googleFailed: "Chưa hoàn tất đăng nhập Google. Hãy thử lại hoặc chọn đăng nhập Kakao.",
-    googleCancelled: "Đã hủy đăng nhập Google. Bạn có thể thử lại hoặc chọn cách khác.",
   },
   extraSchedule: {
     title: "Thêm lịch khác",
@@ -77,6 +94,11 @@ const vi: Resource = {
     note: "Ngày chuyển nhà và ngày khai báo chuyển đến là hai việc riêng. Chưa tính đếm ngược hay lên lịch thông báo.",
   },
   scheduleReview: {
+    liveError:
+      "Không phân tích được ngày. Nội dung nhập vẫn được giữ. Hãy thử lại sau ít phút hoặc tự nhập ngày.",
+    liveNote:
+      "Đoạn trò chuyện đã che sẽ được gửi tới OpenAI để tìm ngày đặt cọc, ngày trả số tiền còn lại và ngày trả phí môi giới. Chưa lưu lịch trước khi bạn xác nhận.",
+    livePending: "Đang tìm ngày trong đoạn trò chuyện. Vui lòng chờ một chút.",
     prepare: "Kiểm tra nội dung đã che",
     title: "Kiểm tra hội thoại đã che thông tin",
     intro: "Hãy xóa hoặc thay tên, số điện thoại và địa chỉ còn sót lại.",
@@ -93,6 +115,11 @@ const vi: Resource = {
     previewNote: "Ví dụ phát triển · Không gửi hay phân tích hội thoại bằng AI",
   },
   extraction: {
+    liveCheck: "Ngày này có thể đã qua hoặc sai thứ tự. Hãy tự đối chiếu với đoạn trò chuyện gốc.",
+    liveIntro: "Hãy tự kiểm tra ngày và giờ tìm được có khớp với nội dung trò chuyện không.",
+    liveEvidence: "Đây là ngày được trích xuất. Hãy tự đối chiếu với đoạn trò chuyện gốc.",
+    liveNotice:
+      "Hiện chỉ tìm ngày đặt cọc, ngày trả số tiền còn lại, ngày trả phí môi giới và giờ đặt cọc. Lịch khác hãy tự nhập.",
     title: "Kiểm tra lịch đã tìm được",
     count: "Đã tìm được {{total}} lịch",
     intro: "Kiểm tra ngày trước khi thêm. Ngày tham chiếu của ví dụ là 2026-11-01.",
@@ -123,6 +150,8 @@ const vi: Resource = {
     retry: "Xem lại ví dụ",
   },
   schedulePaste: {
+    livePrivacyBody:
+      "Đoạn trò chuyện gốc chỉ ở trên màn hình này và bị xóa khi bạn rời đi. Bạn tự kiểm tra nội dung đã che thông tin cá nhân trước, rồi mới gửi tới OpenAI.",
     title: "Dán hội thoại KakaoTalk để tìm lịch",
     intro: "Sao chép phần trao đổi ngày tháng với môi giới hoặc chủ nhà",
     inputLabel: "Hội thoại KakaoTalk cần tìm lịch",
@@ -130,6 +159,19 @@ const vi: Resource = {
     count: "{{length}} / {{max}} ký tự",
     paste: "Dán",
     pasting: "Đang dán",
+    choiceTitle: "Bạn muốn dán như thế nào?",
+    choiceDescription:
+      "Nội dung hiện tại được giữ nguyên cho đến khi bạn chọn. Chọn Thay toàn bộ sẽ thay thế nội dung đã nhập.",
+    append: "Thêm vào cuối",
+    replace: "Thay toàn bộ",
+    cancelPaste: "Hủy",
+    afterPasteCount: "Sau khi dán: {{length}} / {{max}} ký tự",
+    appendTooLong:
+      "Thêm vào cuối sẽ vượt quá 3.000 ký tự. Hãy rút gọn nội dung hiện tại hoặc chọn Thay toàn bộ.",
+    emptyClipboard:
+      "Chưa sao chép đoạn trò chuyện nào. Nội dung hiện tại không thay đổi. Hãy sao chép văn bản rồi thử lại.",
+    clipboardTooLong:
+      "Văn bản đã sao chép vượt quá 3.000 ký tự nên chưa được dán. Nội dung hiện tại không thay đổi. Chỉ sao chép phần có ngày tháng.",
     tooLong: "Tối đa 3.000 ký tự. Chỉ giữ phần nói về ngày tháng.",
     clipboardHelp: "Không tự động dán được. Hãy nhấn giữ ô nhập hoặc dùng bàn phím để dán.",
     privacyTitle: "Không lưu hội thoại gốc",
@@ -191,6 +233,22 @@ const vi: Resource = {
       order: "Ngày trả số tiền còn lại phải cùng hoặc sau ngày trả tiền đợt đầu",
       required: "Vui lòng điền ô này",
       long: "Tên lịch không quá 30 ký tự",
+      amount: "Chỉ nhập số (VD: 8000 hoặc 32.5)",
+      amountRange: "Nhập tối đa 100 tỷ won",
+    },
+    conditions: {
+      title: "Điều kiện hợp đồng",
+      desc: "Dùng để tính hạn khai báo chuyển đến và xem có phải khai báo hợp đồng thuê không. Nếu không biết, hãy để trống.",
+      moveInDate: "Ngày chuyển vào (không bắt buộc)",
+      moveInHint: "Nếu để trống, sẽ tính như bạn chuyển vào ngày trả số tiền còn lại",
+      leaseType: "Hình thức hợp đồng",
+      JEONSE: "Jeonse",
+      MONTHLY: "Thuê theo tháng",
+      deposit: "Tiền bảo đảm",
+      monthlyRent: "Tiền thuê hằng tháng",
+      unit: "10.000 won",
+      note: "Phải khai báo hợp đồng thuê nếu tiền bảo đảm trên 60 triệu won hoặc tiền thuê hằng tháng trên 300.000 won.",
+      law: "Nghị định thi hành Luật về khai báo giao dịch bất động sản, Điều 4-3",
     },
   },
   app: {
@@ -219,6 +277,7 @@ const vi: Resource = {
     today: "Hôm nay",
     finished: "Kết thúc",
     emptyEvents: "Nhập ngày để xem lịch của bạn ở đây",
+    balanceRegistryNote: "Kiểm tra lại hồ sơ đăng ký trước khi trả số tiền còn lại",
     balanceNote: "Việc cần làm ngày trả số tiền còn lại nằm ở mục Sau khi ký",
     complete: "Đã hoàn tất {{count}} việc ngày ký",
     nextTask: "Tiếp: {{order}} · {{title}}",
@@ -234,7 +293,6 @@ const vi: Resource = {
       AGENT_LICENSE: "Kiểm tra đăng ký môi giới",
       CONTRACT_LEDGER_MATCH: "Đối chiếu hợp đồng và hồ sơ",
     },
-    balanceRegistryNote: "Kiểm tra lại hồ sơ đăng ký trước khi trả số tiền còn lại",
   },
   identity: {
     title: "Kiểm tra người ký có phải chủ nhà",
@@ -243,6 +301,26 @@ const vi: Resource = {
     inApp: "Trong ứng dụng",
     manual: "Tự kiểm tra",
     link: "Liên kết",
+    basisHelp:
+      "Nhập tên ghi trên giấy tờ tùy thân để đối chiếu với chủ sở hữu trong hồ sơ đăng ký đã lưu.",
+    basisId: "Cơ sở đối chiếu · Kết quả hồ sơ đăng ký #{{id}}",
+    issuedAt: "Thời điểm tra cứu · {{date}} (giờ Hàn Quốc)",
+    issuedAtUnknown: "Không đọc được thời điểm tra cứu. Hãy kiểm tra trong bản gốc hồ sơ đăng ký.",
+    basisCaution:
+      "Đối chiếu với kết quả gần nhất đã đọc được tên chủ sở hữu. Nếu bạn đã kiểm tra nhiều căn nhà, hãy xác nhận bản gốc là hồ sơ đăng ký của căn nhà sẽ ký hợp đồng.",
+    nameLabel: "Họ tên ghi trên giấy tờ tùy thân",
+    namePrivacy:
+      "Tên chỉ được gửi khi bạn nhấn nút đối chiếu và không được lưu. Không nhập ngày sinh, số giấy tờ hay ảnh.",
+    checkName: "Đối chiếu tên",
+    checking: "Đang đối chiếu tên",
+    loginToCheck: "Đăng nhập để đối chiếu tên",
+    retryCheck: "Thử đối chiếu lại",
+    checkFailed: "Không thể đối chiếu. Hãy kiểm tra tên đã nhập và thử lại.",
+    noRegistryResult:
+      "Chưa có thông tin chủ sở hữu để đối chiếu. Hãy tải PDF lên ở bước kiểm tra hồ sơ đăng ký trước khi ký.",
+    nameMatched: "Tên bạn nhập trùng với một trong các chủ sở hữu trong hồ sơ đăng ký",
+    matchLimit:
+      "Đây chỉ là kết quả đối chiếu tên. Hãy tự kiểm tra người trước mặt, hợp đồng và giấy tờ tùy thân, và xác minh giấy tờ ở bên dưới.",
     ownerSummary: "{{name}} · {{count}} người",
     ownerSection: "Chủ sở hữu ở phần A",
     registrySource: "Đọc từ hồ sơ đăng ký tải lên ngày {{date}}",
@@ -276,26 +354,6 @@ const vi: Resource = {
       "Nếu nhiều chủ, nên ký với tất cả. Nếu là công ty, kiểm tra chứng nhận con dấu pháp nhân và giấy tờ tùy thân của người đại diện.",
     proxy: "Đến việc số 2: Người đại diện",
     note: "Đây không phải tư vấn pháp lý. Nếu chưa rõ, hãy hỏi trực tiếp môi giới.",
-    basisHelp:
-      "Nhập tên ghi trên giấy tờ tùy thân để đối chiếu với chủ sở hữu trong hồ sơ đăng ký đã lưu.",
-    basisId: "Cơ sở đối chiếu · Kết quả hồ sơ đăng ký #{{id}}",
-    issuedAt: "Thời điểm tra cứu · {{date}} (giờ Hàn Quốc)",
-    issuedAtUnknown: "Không đọc được thời điểm tra cứu. Hãy kiểm tra trong bản gốc hồ sơ đăng ký.",
-    basisCaution:
-      "Đối chiếu với kết quả gần nhất đã đọc được tên chủ sở hữu. Nếu bạn đã kiểm tra nhiều căn nhà, hãy xác nhận bản gốc là hồ sơ đăng ký của căn nhà sẽ ký hợp đồng.",
-    nameLabel: "Họ tên ghi trên giấy tờ tùy thân",
-    namePrivacy:
-      "Tên chỉ được gửi khi bạn nhấn nút đối chiếu và không được lưu. Không nhập ngày sinh, số giấy tờ hay ảnh.",
-    checkName: "Đối chiếu tên",
-    checking: "Đang đối chiếu tên",
-    loginToCheck: "Đăng nhập để đối chiếu tên",
-    retryCheck: "Thử đối chiếu lại",
-    checkFailed: "Không thể đối chiếu. Hãy kiểm tra tên đã nhập và thử lại.",
-    noRegistryResult:
-      "Chưa có thông tin chủ sở hữu để đối chiếu. Hãy tải PDF lên ở bước kiểm tra hồ sơ đăng ký trước khi ký.",
-    nameMatched: "Tên bạn nhập trùng với một trong các chủ sở hữu trong hồ sơ đăng ký",
-    matchLimit:
-      "Đây chỉ là kết quả đối chiếu tên. Hãy tự kiểm tra người trước mặt, hợp đồng và giấy tờ tùy thân, và xác minh giấy tờ ở bên dưới.",
   },
   proxy: {
     title: "Có người đến thay chủ nhà không?",
@@ -327,6 +385,14 @@ const vi: Resource = {
       "Dù trực tiếp đến, chủ nhà có thể đưa tài khoản của người khác. Đối chiếu tên chủ tài khoản trước khi trả tiền đợt đầu.",
     emptyDesc:
       "Bạn vẫn có thể kiểm tra ủy quyền và giấy tờ tùy thân. Hãy kiểm tra hồ sơ đăng ký trước khi đối chiếu tên tài khoản.",
+    accountCheckScope:
+      "Nhập tên chủ tài khoản bạn đã tự kiểm tra trong ứng dụng ngân hàng để đối chiếu với chủ sở hữu trong hồ sơ đăng ký. Đây không phải tính năng tra cứu tài khoản.",
+    accountNamePrivacy:
+      "Tên chỉ được gửi khi bạn nhấn nút đối chiếu và không được lưu. Không nhập số tài khoản hay mật khẩu.",
+    accountNameMatched:
+      "Tên chủ tài khoản bạn nhập trùng với một trong các chủ sở hữu trong hồ sơ đăng ký",
+    accountMatchLimit:
+      "Đây chỉ là kết quả đối chiếu tên, chưa xác nhận ai thực sự sở hữu tài khoản hay người đại diện có được ủy quyền hay không. Nếu người đại diện đến, hãy kiểm tra cả giấy ủy quyền, giấy chứng nhận con dấu và gọi điện trực tiếp cho chủ nhà trước khi hoàn tất.",
     accountLabel: "Tên người nhận hiển thị trên ứng dụng ngân hàng",
     accountPlaceholder: "Tên chủ tài khoản",
     registryOwner: "Chủ sở hữu ghi trong hồ sơ",
@@ -336,14 +402,6 @@ const vi: Resource = {
       "Tên tài khoản khác tên chủ sở hữu trong hồ sơ. Hỏi môi giới lý do trước khi chuyển tiền.",
     namePrivacy: "Không lưu tên bạn nhập",
     note: "Không phải tư vấn pháp lý",
-    accountCheckScope:
-      "Nhập tên chủ tài khoản bạn đã tự kiểm tra trong ứng dụng ngân hàng để đối chiếu với chủ sở hữu trong hồ sơ đăng ký. Đây không phải tính năng tra cứu tài khoản.",
-    accountNamePrivacy:
-      "Tên chỉ được gửi khi bạn nhấn nút đối chiếu và không được lưu. Không nhập số tài khoản hay mật khẩu.",
-    accountNameMatched:
-      "Tên chủ tài khoản bạn nhập trùng với một trong các chủ sở hữu trong hồ sơ đăng ký",
-    accountMatchLimit:
-      "Đây chỉ là kết quả đối chiếu tên, chưa xác nhận ai thực sự sở hữu tài khoản hay người đại diện có được ủy quyền hay không. Nếu người đại diện đến, hãy kiểm tra cả giấy ủy quyền, giấy chứng nhận con dấu và gọi điện trực tiếp cho chủ nhà trước khi hoàn tất.",
   },
   agent: {
     title: "Kiểm tra đăng ký văn phòng môi giới",
@@ -436,6 +494,23 @@ const vi: Resource = {
     noBuilding: "Chưa kiểm tra sổ công trình. Hãy xem bản gốc trên Government24.",
     noRegistry: "Kiểm tra hồ sơ đăng ký trước để đối chiếu tên chủ nhà",
     registryDate: "Đối chiếu với · Hồ sơ trước khi ký ({{date}})",
+    sources:
+      "Tòa, căn, mục đích sử dụng và diện tích sử dụng riêng được đối chiếu với sổ công trình; tên chủ nhà được đối chiếu với hồ sơ đăng ký",
+    ownerLabel: "Tên chủ nhà ghi trong hợp đồng",
+    ownerPrivacy:
+      "Tên chỉ được gửi khi đối chiếu. Không lưu trong trình duyệt và bị xóa khi sửa, rời đi hoặc đổi tài khoản",
+    ownerCheck: "Đối chiếu với tên trong hồ sơ đăng ký",
+    ownerChecking: "Đang đối chiếu tên",
+    ownerRetry: "Thử đối chiếu tên lại",
+    ownerFailed: "Không đối chiếu được tên. Nội dung nhập vẫn còn, hãy bấm lại",
+    ownerLogin: "Đăng nhập để đối chiếu tên",
+    ownerBasis: "Căn cứ đối chiếu · Kết quả hồ sơ đăng ký #{{id}}",
+    ownerTime: "Thời điểm xem · {{time}} (giờ Hàn Quốc)",
+    ownerTimeUnknown: "Không đọc được thời điểm xem. Hãy kiểm tra bản gốc hồ sơ đăng ký",
+    ownerCaution:
+      "Đối chiếu với hồ sơ đăng ký mới nhất đã đọc được tên. Có thể là nhà khác, nên hãy kiểm tra bản gốc xem có cùng địa chỉ, tòa và căn ở trên không. Tên trùng khớp không bảo đảm quyền sở hữu hay sự an toàn của hợp đồng",
+    ownerSameHouse:
+      "Tôi đã kiểm tra bản gốc rằng hồ sơ đăng ký dùng để đối chiếu là của cùng căn nhà với địa chỉ, tòa và căn ở trên",
     tableTitle: "Đối chiếu cạnh nhau",
     item: "Mục",
     contract: "Hợp đồng",
@@ -448,7 +523,7 @@ const vi: Resource = {
     },
     blank: "Để trống",
     unchecked: "Chưa kiểm tra",
-    identityResult: "Kết quả kiểm tra danh tính",
+    identityResult: "Tên chủ nhà bạn đã nhập",
     owner: {
       MATCHED: "Tên trùng khớp",
       NOT_MATCHED: "Tên khác nhau",
@@ -503,9 +578,6 @@ const vi: Resource = {
     sheetTitle: "Đăng nhập để lưu lịch",
     sheetDesc: "Tiếp tục xem trên thiết bị khác và nhận nhắc nhở ngày đến hạn.",
     kakao: "Tiếp tục bằng Kakao",
-    devLogin: "Đăng nhập thử nghiệm",
-    later: "Để sau",
-    note: "Chúng tôi chỉ nhận ID tài khoản để nhận diện thành viên. Không yêu cầu email, tên hay số điện thoại.",
     google: "Tiếp tục với Google",
     googlePrivacy: "Chúng tôi không nhận email hay tên trong tài khoản Google.",
     externalBrowser:
@@ -514,6 +586,9 @@ const vi: Resource = {
     addressCopied: "Đã sao chép địa chỉ. Hãy dán vào Chrome hoặc Safari.",
     copyManually: "Không thể tự sao chép. Nhấn giữ địa chỉ bên dưới để sao chép.",
     appAddress: "Địa chỉ để mở trong trình duyệt",
+    devLogin: "Đăng nhập thử nghiệm",
+    later: "Để sau",
+    note: "Chúng tôi chỉ nhận ID tài khoản để nhận diện thành viên. Không yêu cầu email, tên hay số điện thoại.",
   },
   checkResult: {
     NO_ISSUE: "Không có điểm đáng chú ý",
@@ -602,7 +677,6 @@ const vi: Resource = {
     },
   },
   task: {
-    REGISTRY_BEFORE_BALANCE: { title: "Kiểm tra hồ sơ đăng ký trước khi trả số tiền còn lại" },
     REGISTRY_BEFORE_CONTRACT: {
       title: "Kiểm tra địa chỉ và nợ qua hồ sơ đăng ký",
     },
@@ -632,6 +706,9 @@ const vi: Resource = {
     },
     STANDARD_CLAUSE: {
       title: "Đối chiếu điều khoản mẫu",
+    },
+    REGISTRY_BEFORE_BALANCE: {
+      title: "Kiểm tra hồ sơ đăng ký trước khi trả số tiền còn lại",
     },
     MOVE_IN_REPORT: {
       title: "Khai báo chuyển đến sau khi trả đủ tiền",

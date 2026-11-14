@@ -132,7 +132,7 @@ GET /api/v1/jobs/{jobId}   (1초 간격, 60초 지나면 프론트가 중단 →
 
 ### 2-5. 개인정보 [확정]
 
-- LLM으로 가는 모든 글은 `common/privacy/Masker`를 거친다: 전화번호 → `[전화]`, 이메일 → `[이메일]`, 주민번호 → `[주민번호]`, 계좌번호 → `[계좌]`. 사람 이름은 "○○님/씨" 패턴만 `[이름]`.
+- LLM으로 가는 모든 글은 `common/privacy/Masker`를 거친다: 전화번호 → `[전화]`, 이메일 → `[이메일]`, 주민번호 → `[주민번호]`, 계좌번호 → `[계좌]`. 사람 이름은 "○○님/씨" 패턴만 `[이름]`. 카톡 참여자 이름은 `[참여자]`: 말풍선 복사 `[홍길동] [오후 2:00]`, 휴대폰 대화 내보내기 `2026년 11월 1일 오후 2:00, 홍길동 :` · `2026. 11. 1. 오후 2:00, 홍길동 :` · 영어 `Nov 1, 2026 at 2:00 PM, Name :`, PC CSV `2026-11-01 14:00:00,"홍길동",`. 연도 없는 보통 메시지 `오후 2:00, 잔금 : 3억`은 남긴다.
 - **저장하지 않는 것**: 카톡 원문, 쉬운 말 입력·결과, 등기부 PDF(보관 없이 분석 직후 폐기, 8-7), 등기부의 이름·주소, 명단 조회한 이름, 송금 통장 예금주.
 - 등기부 소유자 이름은 HMAC-SHA256(서버 비밀키 `NAME_HASH_SECRET`)으로만 저장해서 계약 중 1번 대조에 쓴다.
 - 로그에 요청 본문을 남기지 않는다(이름·주소가 섞임).
@@ -235,7 +235,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | DURING | 1 | `LANDLORD_IDENTITY` | 집주인 본인 확인 | 석태 | `POST /registry-checks/owner-match` |
 | DURING | 2 | `PROXY_CHECK` | 대리인 위임 확인 | 석태 | `POST /registry-checks/owner-match` (입력한 예금주 이름 대조) |
 | DURING | 3 | `AGENT_LICENSE` | 중개사 등록·영업 확인 | 석태 | `POST /business-status` |
-| DURING | 4 | `CONTRACT_LEDGER_MATCH` | 계약서·건축물대장 대조 | 석태 | `GET /building-ledgers` |
+| DURING | 4 | `CONTRACT_LEDGER_MATCH` | 계약서·건축물대장 대조 | 석태 | `GET /building-ledgers` + `POST /registry-checks/owner-match` |
 | DURING | 5 | `STANDARD_CLAUSE` | 표준 특약 대조 | 석태 | `POST /clause-checks` |
 | AFTER | 1 | `REGISTRY_BEFORE_BALANCE` | 잔금 보내기 전 등기부 확인 | 동규 | `POST /registry-checks` |
 | AFTER | 2 | `MOVE_IN_REPORT` | 잔금 송금 후 전입신고 | 동규 | 없음(링크) |
@@ -277,13 +277,15 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | V3 | `contract` | 석태 | 사용자당 1건(시연 범위) |
 | V4 | `timeline_event` | 석태 | `task_status`는 V8로 분리 |
 | V5 | `registry_check`, `registry_entry` | 동규 | 원본·실명 없음 |
-| V6 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 별도 적재 명령으로 넣는다. 매년 1월 1일 고시분으로 갱신 |
+| V6 | (비움) | | 오피스텔 기준시가를 처음 V6으로 정했지만 V8 · V9가 먼저 적용되어 V13으로 옮김 |
 | V7 | (비움) | | V8을 먼저 적용한 DB가 있어 쓰지 않음 |
 | V8 | `task_status` | 석태 | 구현 PR #67. 기존 V4는 수정하지 않는다 |
 | V9 | `task_status` 제약 갱신 | 석태 | 계약 전 `RENT_CONVERSION` 추가(#95) |
 | V10 | `push_subscription`, `notification_delivery` | 석태 | 발송 중복 방지([알림_API.md](알림_API.md)) |
 | V11 | `users.google_sub` | 석태 | [구글로그인_API.md](구글로그인_API.md) |
-| V12~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
+| V12 | `task_status` 제약 갱신 | 석태 | 계약 후 `REGISTRY_BEFORE_BALANCE` 추가(#170) |
+| V13 | `officetel_building`, `officetel_unit` (오피스텔 기준시가 적재) | 동규 | 데이터는 Flyway가 아니라 적재 명령으로 넣는다([오피스텔_기준시가_적재.md](오피스텔_기준시가_적재.md)). 매년 1월 1일 고시분으로 갱신 |
+| V14~ | 단톡방에 선언 후 | | 머지 순서와 번호가 어긋나면 늦게 머지하는 쪽이 번호 올리기 |
 
 ```
 users            id, kakao_id(unique), google_sub(unique), nickname, is_foreigner, language, notification_enabled,
@@ -354,7 +356,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | POST | `/registry-checks` | 목적별 | 동규 | 등기부 3회 |
 | GET | `/registry-checks/{id}` | 필요 | 동규 | 등기부 결과 |
 | GET | `/registry-checks?purpose=` | 필요 | 동규 | 타임라인 완료 표시 |
-| POST | `/registry-checks/owner-match` | 필요 | 동규 | 계약 중 1 |
+| POST | `/registry-checks/owner-match` | 필요 | 동규 | 계약 중 1·2·4 |
 | GET | `/defaulters?name=` | — | 동규 | 계약 전 4 |
 | GET | `/housing-prices` | — | 동규 | 계약 전 2 |
 | POST | `/easy-texts` | — | 동규 | 쉬운 말 |
@@ -612,7 +614,12 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - `doneDate`는 위 조합에서만 허용하는 선택 필드다. 생략·`null`은 기존 날짜 유지, 값이 있으면 연도 0001~9999의 유효한 `YYYY-MM-DD`여야 한다. 다른 할 일이나 `TODO`·`SKIPPED`와 함께 값이 오면 `400 VALIDATION_FAILED`다. 오늘(서울)보다 미래 날짜는 `400`(`OUT_OF_RANGE`)이다. 상태를 되돌려도 기존 신고일은 지우지 않지만, `DONE`이 아니면 `effectiveAt`과 `base` 계산에 쓰지 않는다.
 - 상태·신고일은 한 트랜잭션으로 저장한다. 신고일이 실제로 바뀌면 계약 `revision`도 올려 기존 수동 일정 화면의 오래된 저장을 `409 SCHEDULE_CHANGED`로 막는다([수동 일정 API 명세 PR #45](https://github.com/seoktae-lee/ansimzip/pull/45)). 계약이 없으면 신고일을 담는 계약을 만들되 다른 날짜는 채우지 않는다. 상태만 바꾸면 계약을 만들거나 `revision`을 올리지 않는다.
 - 조회 API는 저장된 날짜를 기준으로 다시 계산하고, 이 요청에서 알림 발송·기관 조회·AI 호출은 하지 않는다. `task_status`는 사용자당 코드별 한 행이며 탈퇴 시 함께 삭제한다. 구현 PR #67은 V8로 추가하며 기존 V4는 수정하지 않는다. 머지 전 최신 main과 부모 브랜치의 번호 충돌을 다시 확인한다.
-- 등기부 할 일도 다른 할 일과 같다. 결과 저장만으로 `DONE`이 되지 않고, 결과 화면에서 사용자가 "다 했어요"를 눌러야 `PUT /tasks/{taskCode}/status`로 `DONE`이 된다. 올리기만 하고 결과를 안 본 사람이 완료로 보이지 않게 한다.
+- 등기부 할 일은 결과 저장(`POST /registry-checks`)만으로 서버가 `DONE`을 만들지 않는다. 완료는 화면이 결과를 보여 준 뒤 `PUT /tasks/{taskCode}/status`로 저장한다. 올리기만 하고 결과를 안 본 사람이 완료로 보이지 않게 한다. 저장하는 때는 화면마다 다르다.
+
+| 할 일 | 언제 `DONE`을 저장하나 |
+|---|---|
+| `REGISTRY_BEFORE_CONTRACT` | 결과 화면의 다음 버튼("집주인 이름 명단 조회로")을 누를 때. 저장에 실패하면 다음 화면으로 가지 않고 실패 문구를 보인다 |
+| `REGISTRY_BEFORE_BALANCE` · `REGISTRY_AFTER_MOVE_IN` | ① 방금 올린 결과이고 오늘 뗀 등기부(`isStale: false`)이고 새 대출이 없으면(`mortgage.result: NO_ISSUE`) 결과를 보여 주면서 **자동으로** 저장한다(시안에 "다 했어요"가 없음, 2026-11-11 결정). ② 새 대출이 있으면(`NEEDS_CHECK` · `VIOLATION`) 자동으로 끝내지 않는다. 중개사 · 집주인에게 물어본 뒤 "중개사·집주인에게 확인했어요"를 눌러야 저장한다. ③ 예전 등기부(`isStale: true`)면 완료 버튼 없이 오늘 뗀 등기부를 다시 올리라고 먼저 권한다. ④ 자동 저장이 실패하면(서버 오류 · 통신 끊김) "완료 다시 저장하기" 보조 버튼을 보인다. 저장된 결과를 다시 열 때(`GET /registry-checks/{id}`)는 자동 저장하지 않는다 |
 
 #### `POST /tasks/sync` → `200` (`GET /timeline`과 같은 본문, `phase` = 현재 단계)
 로그인 직후 한 번. 브라우저에 쌓인 완료 상태를 서버로 합친다(같은 항목은 `updatedAt`이 늦은 쪽).
@@ -630,6 +637,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 ---
 
 ### 8-5. 카톡 일정 추출 [확정] — 석태
+
+실제 GPT 첫 연결 범위·마스킹·실패·저장 경계는 [GPT 일정 추출 API](GPT일정추출_API.md)를 따른다. 첫 화면 연결은 계약금/잔금/중개보수 세 날짜와 계약금 시각을 추출해 사용자의 확인 후 기존 PUT /schedule/manual로 저장한다. 아래 일반 이벤트·confirm API는 후속 목표 명세다.
 
 #### `POST /schedule-extractions` → `202 { "jobId", "status" }`
 ```json
@@ -854,7 +863,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 #### `GET /registry-checks?purpose=BEFORE_CONTRACT` → `200`
 그 목적의 결과 목록(최신순, 위 본문과 같은 모양 배열). 로그인 필요, `Cache-Control: no-store, private`.
 
-#### `POST /registry-checks/owner-match` → `200` (계약 중 1번: 신분증 이름 · 2번: 입력한 예금주 이름 대조)
+#### `POST /registry-checks/owner-match` → `200` (계약 중 1·2·4번 이름 대조)
 ```json
 { "name": "홍길동" }
 ```
@@ -864,6 +873,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - "최근 등기부" = 내가 저장한 결과 중 **소유자 이름을 읽은** 가장 최근 것(목적은 가리지 않음). 이름을 못 읽은 결과는 비교할 수 없어 건너뛰고, 그런 결과만 있으면 `NO_REGISTRY`. 비로그인은 저장한 결과가 없어 `401`.
 - `registryCheckId` · `issuedAt`은 어느 등기부와 비교했는지 화면이 보여 주라고 준다(열람 일시를 못 읽었으면 `issuedAt: null`). `NO_REGISTRY`면 둘 다 `null`.
 - `name` 누락 · 공백만 → `400` `REQUIRED`, 100자 초과 → `400` `TOO_LONG`. 이름은 해시로만 비교하고 저장 · 로그에 남기지 않는다. 응답은 `Cache-Control: no-store`.
+- 계약 중 4번은 사용자가 계약서에서 읽어 입력한 임대인 이름을 이 API로 등기부와 대조한다. 건축물대장 API는 소유자 이름을 제공하지 않는다. 동·호·용도·전유면적은 건축물대장과, 이름은 등기부와 비교한다고 화면에 구분한다. 비교 기준 ID·열람 일시와 다른 집일 수 있다는 안내를 표시하며, 사용자가 해당 등기부가 입력한 주소·동·호와 같은 집인지 원본으로 직접 확인해야 한다.
+- 4번 입력 이름·결과는 화면 메모리에서만 유지한다. 입력·주소/동/호 변경·이탈·계정 변경 시 이전 대조 결과를 폐기한다. 외부 앱/탭에서 복귀하면 진행 중 이름 요청은 취소하고 `/me`로 세션만 재확인한다. 같은 계정이면 기존 결과와 같은 집 원본 확인을 유지하며, 계정 변경·로그아웃이면 이름·결과·원본 확인을 폐기한다. 세션 확인 중 또는 확인 실패 시 완료를 막고, 실패 후 이름 재전송 없이 세션만 수동 재확인할 수 있게 한다. 조회/자동 재시도로 이름을 전송하지 않는다. 전체 항목 일치 및 같은 집 원본 확인·날짜 직접 확인 뒤 사용자가 완료를 누른 때만 기존 `PUT /tasks/CONTRACT_LEDGER_MATCH/status`로 DONE을 저장한다. 대조 성공만으로 저장하지 않는다.
 - 여러 집을 조회했으면 가장 최근에 올린 집과 비교한다. 계약한 집과 다를 수 있어서 화면은 위 열람 일시를 같이 보여 준다.
 - 계약 중 2번은 은행 앱 이체 화면에서 사용자가 직접 확인해 입력한 예금주 이름을 같은 `name` 필드로 대조한다. 소유자 실명을 브라우저에 내려 비교하지 않는다. 실제 은행 계좌 조회·계좌 소유 검증·대리인의 위임 권한 판정은 하지 않는다. 직접 방문/대리인 분기를 바꾸면 이름·결과와 진행 중 요청을 폐기한다. 일치해도 자동 완료하지 않고, 위임장·인감·통화 등 필요한 직접 확인을 마친 사용자가 `PROXY_CHECK` 상태를 따로 저장한다. 1번의 상태는 바꾸지 않는다.
 
@@ -944,7 +955,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `officialPriceStatus` | `FOUND` · `NOT_FOUND`(해당 호 없음) · `UNAVAILABLE`(브이월드 장애) · `AMBIGUOUS`(오피스텔 후보가 여러 개라 사용자가 골라야 함) |
 | `officialPriceType` | `PUBLIC_HOUSING_PRICE`(빌라·아파트 공동주택가격) · `NTS_STANDARD_PRICE`(오피스텔 국세청 기준시가). 화면 이름을 이 값으로 정한다 |
 | `officialPrice` | 빌라·아파트: 브이월드 `pblntfPc`, 연도 없이 조회해서 가장 최근 `stdrYear` 값. 같은 연도가 두 줄씩 올 수 있으므로 `lastUpdtDt`가 늦은 줄을 쓴다. 오피스텔: 아래 계산값. `AMBIGUOUS`면 `null` |
-| `candidates` | `AMBIGUOUS`일 때만 값이 있다. `[{ "unitId", "buildingName", "floor", "ho", "exclusiveArea", "sharedArea", "officialPrice" }]`. 그 밖에는 `[]` |
+| `candidates` | `AMBIGUOUS`일 때만 값이 있다. `[{ "unitId", "buildingName", "floor", "ho", "exclusiveArea", "sharedArea", "officialPrice" }]`. 그 밖에는 `[]`. `unitId`는 문자열(그대로 다시 보낸다), `floor`는 지하층 음수 · 숫자가 아니면 `null`, `ho`는 파일 값 그대로 |
 | `depositRatio` | `deposit ÷ officialPrice × 100`, 소수 첫째 자리 반올림. 공시가격 없으면 `null` |
 | `trades.items` | 최근 12개월, **같은 건물**(법정동 + 지번 일치)만, 해제 거래(`cdealType` 공백 제거 값이 `"O"`) 제외, 최신순. `dealAmount`는 `"36,900"`(만 원) → 원으로. `dealDate`는 `dealYear`·`dealMonth`·`dealDay`로 만든다. `floor`는 지하면 음수(`-1`). 원본에서 층·면적을 못 읽으면 `floor`·`exclusiveArea`는 그 칸만 `null` |
 | 평균 | **보내지 않는다** |
@@ -959,7 +970,9 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 - **단수 처리는 두지 않는다.** 2026-01-01 고시분 오피스텔 1,331,606행 전체에서 단가는 1,000원 단위, 면적은 소수 셋째 자리 이내라 계산값이 모두 원 단위로 떨어진다. 새 고시분을 적재할 때 같은 조건을 다시 확인한다.
 - 홈택스 표본 4건(2026-11-01 대조)의 단가와 건물면적이 파일 값과 일치한다. 홈택스 화면은 총액을 보여주지 않아 계산값은 총액과 직접 비교하지 못했다.
 - `shared_area`가 비어 있는 행은 계산하지 않고 `NOT_FOUND`로 둔다. 면적 일부로 계산한 값을 보여주지 않는다.
-- `baseYear`는 `notice_date`의 연도다.
+- `baseYear`는 `notice_date`의 연도다. 적재한 고시분 중 가장 최근 것만 쓴다.
+- 아직 아무것도 적재하지 않은 서버는 `UNAVAILABLE`(기준시가가 없는 집으로 단정하지 않는다).
+- 후보에서 고른 `unitId`는 요청 주소의 후보 코드(새 · 옛 법정동코드) 안의 행만 받는다. 아니면 `NOT_FOUND`. 빌라 · 아파트에 `unitId`를 보내면 `400 unitId INVALID_FORMAT`.
 - `source_pnu`: 파일의 `법정동코드` + (`일반지번` `1` / `산` `2`) + `번지` + `호`. `가,확정예정지번`이거나 번지에 글자가 있으면 `null`.
 - 이름 정규화는 적재와 조회가 같은 코드를 쓴다.
   - `ho_norm`: 공백 제거, 대문자, 앞의 `제`와 끝의 `호` 제거, `12층101호` → `101`, 숫자만 있으면 앞의 0 제거.
@@ -969,6 +982,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 
 1. 요청 `pnu`의 앞 10자리(`admCd`)와 변환표로 찾은 옛 코드들을 모두 후보 코드로 삼고, 뒤 9자리와 합쳐 `source_pnu`를 찾는다.
 2. 그 건물들에서 `ho_norm`과 `dong_norm`으로 찾는다. 파일에 동이 없는 건물이면 호만으로 찾는다.
+   - 같은 호가 하나도 없으면, 호 칸에 층을 빼고 적은 건물(8층 `13` = 813호, 강남구 행의 약 4%)을 위해 입력 호를 층 + 호로 나눠(`813` → 8층 `13`, 81층 `3`) **같은 건물의 지상층에서만** 다시 찾는다. 판정은 4번과 같다.
 3. 지번으로 건물을 못 찾으면 후보 코드 안에서 `name_norm`이 `buildingName`과 같은 건물을 찾아, 맞는 호를 **`AMBIGUOUS` 후보로만** 돌려준다. 다른 건물의 값을 보여줄 수 있으므로 자동 확정하지 않는다.
 4. 결과 판정:
 
@@ -1060,7 +1074,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | `localhost` 호출 확인 (2026-10-31). 키가 도메인별이라 배포 환경엔 배포용 키를 넣는다 |
 | 오피스텔 기준시가 | 국세청 파일 (API 없음) | 동규 | 없음 | 2026-01-01 고시분 구조 확인 (2026-11-01) |
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
-| LLM | Claude API | 석태(`common/ai`) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | 모델은 비우면 서버 기본값 |
+| LLM | OpenAI GPT Responses API | 석태(`common/ai`) | `OPENAI_API_KEY`, `OPENAI_MODEL` | 운영 값은 `OPENAI_MODEL`, 현재 검증 모델 `gpt-5.4-2026-03-05`(GPT 일정 추출 부록). 키/모델이 없으면 일반 추출은 실패 처리 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 로그인 | 구글 | 석태 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열. 소유자 이름 · 부동산 고유번호 해시에 쓴다. 비우면 `local` 프로필에서만 로컬용 키로 돌고, 그 밖(`prod` · `demo`)은 서버가 안 뜬다 |
@@ -1161,10 +1175,13 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-06 | v1.0.18 | 8-7 `POST /registry-checks/owner-match` 세부: 비교 기준은 소유자 이름을 읽은 가장 최근 결과(목적 무관), 비로그인 `401`, `name` 검증(`REQUIRED` · `TOO_LONG` 100자), `NO_REGISTRY`면 `registryCheckId` · `issuedAt` null, `no-store` |
 | 2026-11-07 | v1.0.19 | 잔금 전 등기부 확인 `REGISTRY_BEFORE_BALANCE`를 계약 후 1번으로 추가(AFTER 6개·적용 대상 5개), 잔금일 기한·계약 중 잔금 줄 연결 명시. 등기부 할 일 3개 모두 결과 화면에서 사용자가 완료하며 자동 DONE 처리하지 않음. 새 제약 마이그레이션 번호는 구현 시 최신 main 다음으로 확정 |
 | 2026-11-07 | v1.0.20 | 계약 중 2번 예금주 이름 대조에 기존 owner-match API 재사용 명시. 원문 이름의 브라우저 비교 대신 서버 해시 대조, 은행 조회/대리권 판정과 구분, 분기 변경 시 초안 폐기와 명시적 완료 저장. v1.0.19는 잔금 전 할 일 명세 PR #140에서 사용 |
+| 2026-11-07 | v1.0.21 | 계약 중 4번 계약서 임대인 이름의 기존 owner-match API 재사용·비교 출처·같은 집 원본 확인·명시적 완료 조건 보정(요청/응답/DB 변경 없음) |
+| 2026-11-11 | v1.0.23 | 오피스텔 기준시가 V6 → V13(6장, V12는 #170). 8-9: 층을 뺀 호 재조회, 적재 전 `UNAVAILABLE`, 고른 `unitId` 범위, `candidates` 필드 형식. 적재 명령은 부록 [오피스텔_기준시가_적재.md](오피스텔_기준시가_적재.md). v1.0.21은 #177 |
 | 2026-11-08 | v1.0.22 | 8-1 `PATCH /me` 검증 규칙(닉네임 글자 수 · 제어 문자, `null` = `REQUIRED`, 틀린 칸 모아 400, 모르는 키 무시), `onboardedAt`은 언어 · 외국인 여부가 처음 들어올 때 한 번 기록. `DELETE /me` 순서와 이미 탈퇴한 세션 `401` |
+| 2026-11-11 | v1.0.24 | 8-5 첫 GPT 연결 범위(계약금 · 잔금 · 중개보수 날짜 + 계약금 시각, 확인 후 기존 `PUT /schedule/manual` 저장)를 GPT 일정 추출 부록으로 연결. 2-5 마스킹에 카톡 참여자(말풍선 · 대화 내보내기 · CSV) `[참여자]` 추가. 9장 LLM 행을 OpenAI GPT(`OPENAI_API_KEY` · `OPENAI_MODEL`)로 변경 |
+| 2026-11-12 | v1.0.27 | 8-4 등기부 할 일 완료 규칙을 실제 화면(#192 · #200)에 맞춤. 결과 저장만으로 `DONE`이 되지 않는 것은 그대로. 계약 전 1번은 다음 버튼에서 저장, 잔금 전 · 전입 다음 날은 문제없으면 자동 저장 · 새 대출이 있으면 확인 버튼 · 예전 등기부면 다시 올리기 · 자동 저장 실패면 다시 저장 버튼. v1.0.19의 "자동 DONE 처리하지 않음"을 이것으로 바꾼다. v1.0.25는 #83, v1.0.26은 #89 |
 
 
 ## 수동 일정 편집 부록
 
 네 날짜·시각·추가 일정의 원자적 저장과 revision 충돌 처리는 [수동일정_API.md](수동일정_API.md)를 따른다. 기존 8-3/8-4의 부분 PATCH 및 전체 타임라인과 구분한다. 신규 오류 `SCHEDULE_CHANGED`는 HTTP409다.
-

@@ -2,6 +2,19 @@
 import type { Resource } from "@/i18n";
 
 const en: Resource = {
+  ledgerLookup: {
+    source: "Building HUB · checked {{time}}",
+    status: {
+      MATCHED: "We checked the exclusive-use area for the building and unit you entered.",
+      NOT_FOUND:
+        "We couldn't find the building and unit you entered. Check the building and unit and the original record.",
+      AMBIGUOUS:
+        "There are several records for the same building and unit, so we didn't pick one. Check the original record.",
+      NOT_REQUESTED: "Enter the unit number to compare that unit.",
+      INCOMPLETE:
+        "The unit record is missing information such as the area, so we didn't compare it. Check the original record.",
+    },
+  },
   taskSave: {
     checking: "Checking your sign-in status.",
     sessionError: "Could not check your sign-in status. Please try again.",
@@ -24,10 +37,14 @@ const en: Resource = {
     timeline: "Back to timeline",
   },
   extractionStorage: {
+    liveNote:
+      "Dates are saved only when you tap Confirm. Your other events stay as they are. Notifications are not scheduled yet.",
     note: "Confirmed sample dates will be saved. AI extraction and notifications are not connected yet.",
   },
   scheduleStorage: {
     note: "Dates and events you add are saved on the server. Notifications are not scheduled yet.",
+    conditionsFailed:
+      "Your dates were saved, but the contract terms were not. Your terms are still here. Please save again.",
     conflict:
       "The schedule changed on another screen. Nothing was overwritten. Reload before editing again.",
     reload: "Reload saved schedule",
@@ -50,10 +67,10 @@ const en: Resource = {
     partial: "Only some dates were found. Add the rest under Edit dates.",
   },
   loginNotice: {
-    failed: "Kakao sign-in did not finish. Try again or continue with Google.",
     googleFailed: "Google sign-in did not finish. Try again or continue with Kakao.",
-    cancelled: "Kakao sign-in was cancelled. Try again or choose another option.",
     googleCancelled: "Google sign-in was cancelled. Try again or choose another option.",
+    failed: "Kakao sign-in did not finish. Try again or continue with Google.",
+    cancelled: "Kakao sign-in was cancelled. Try again or choose another option.",
     devFailed: "Developer sign-in failed. Check the backend connection and try again.",
   },
   extraSchedule: {
@@ -78,6 +95,11 @@ const en: Resource = {
     note: "Moving day and move-in registration are separate. D-Days and notifications are not calculated or scheduled yet.",
   },
   scheduleReview: {
+    liveError:
+      "We couldn't analyze the dates. Your input is still here. Try again shortly or enter the dates yourself.",
+    liveNote:
+      "The redacted chat is sent to OpenAI to find the initial payment, balance payment and agent fee dates. Nothing is saved until you confirm.",
+    livePending: "Finding dates in the chat. Please wait a moment.",
     prepare: "Review redacted text",
     title: "Review the redacted chat",
     intro: "Delete or replace any names, phone numbers or addresses that remain.",
@@ -94,6 +116,12 @@ const en: Resource = {
     previewNote: "Development example · No chat is sent or analyzed by AI",
   },
   extraction: {
+    liveCheck:
+      "This date may be in the past or out of order. Check it against the original chat yourself.",
+    liveIntro: "Check that the dates and times found match the chat.",
+    liveEvidence: "Extracted date. Compare it with the original chat yourself.",
+    liveNotice:
+      "For now we find the initial payment, balance payment and agent fee dates, and the initial payment time. Enter other events yourself.",
     title: "Review found dates",
     count: "{{total}} events found",
     intro: "Check the dates before adding them. The sample reference date is 2026-11-01.",
@@ -125,6 +153,8 @@ const en: Resource = {
     retry: "Retry example",
   },
   schedulePaste: {
+    livePrivacyBody:
+      "The original chat stays only on this screen and is cleared when you leave. You first check the redacted text yourself, then it is sent to OpenAI.",
     title: "Paste a KakaoTalk chat to find dates",
     intro: "Copy the part where you discussed dates with the agent or landlord",
     inputLabel: "KakaoTalk chat to check",
@@ -132,6 +162,19 @@ const en: Resource = {
     count: "{{length}} / {{max}} characters",
     paste: "Paste",
     pasting: "Pasting",
+    choiceTitle: "How would you like to paste?",
+    choiceDescription:
+      "Your current text stays until you choose. Replace all will replace what you have entered.",
+    append: "Add to the end",
+    replace: "Replace all",
+    cancelPaste: "Cancel",
+    afterPasteCount: "After pasting: {{length}} / {{max}} characters",
+    appendTooLong:
+      "Adding this would exceed 3,000 characters. Shorten your current text or choose Replace all.",
+    emptyClipboard:
+      "No conversation was copied. Your current text is unchanged. Copy some text and try again.",
+    clipboardTooLong:
+      "The copied text exceeds 3,000 characters and was not pasted. Your current text is unchanged. Copy only the part with dates.",
     tooLong: "Up to 3,000 characters. Keep only the parts about dates.",
     clipboardHelp:
       "Could not paste automatically. Press and hold the field or use your keyboard to paste.",
@@ -194,6 +237,22 @@ const en: Resource = {
       order: "Balance payment must be on or after the initial payment date",
       required: "Fill in this field",
       long: "Keep the event name within 30 characters",
+      amount: "Enter numbers only (e.g. 8000 or 32.5)",
+      amountRange: "Enter 100 billion won or less",
+    },
+    conditions: {
+      title: "Contract terms",
+      desc: "Used to calculate the move-in registration deadline and whether a lease report is required. Leave blank if you don't know.",
+      moveInDate: "Move-in date (optional)",
+      moveInHint: "If left blank, we assume you move in on the balance payment date",
+      leaseType: "Lease type",
+      JEONSE: "Jeonse",
+      MONTHLY: "Monthly rent",
+      deposit: "Security deposit",
+      monthlyRent: "Monthly rent",
+      unit: "×10,000 KRW",
+      note: "A lease report is required if the deposit is over 60 million won or the monthly rent is over 300,000 won.",
+      law: "Enforcement Decree of the Act on Report on Real Estate Transactions, Article 4-3",
     },
   },
   app: {
@@ -222,6 +281,7 @@ const en: Resource = {
     today: "Today",
     finished: "Finished",
     emptyEvents: "Add dates to see your events here",
+    balanceRegistryNote: "Check the registry again before you send the balance payment",
     balanceNote: "Balance-day tasks continue in the After signing tab",
     complete: "{{count}} signing-day tasks completed",
     nextTask: "Next: {{order}} · {{title}}",
@@ -237,7 +297,6 @@ const en: Resource = {
       AGENT_LICENSE: "Check agent registration",
       CONTRACT_LEDGER_MATCH: "Compare contract and records",
     },
-    balanceRegistryNote: "Check the registry again before you send the balance payment",
   },
   identity: {
     title: "Check that you are signing with the landlord",
@@ -246,6 +305,25 @@ const en: Resource = {
     inApp: "In app",
     manual: "Check yourself",
     link: "Link",
+    basisHelp: "Enter the name on the ID to compare it with the owner in your saved registry.",
+    basisId: "Compared with · Registry result #{{id}}",
+    issuedAt: "Issued · {{date}} (Korea time)",
+    issuedAtUnknown: "We couldn't read when the registry was issued. Check the original registry.",
+    basisCaution:
+      "We compare with the latest result where the owner's name was read. If you checked several homes, make sure the original is the registry of the home you are renting.",
+    nameLabel: "Name on the ID",
+    namePrivacy:
+      "The name is sent only when you tap Compare and is not saved. Do not enter a date of birth, ID number or photo.",
+    checkName: "Compare name",
+    checking: "Comparing the name",
+    loginToCheck: "Sign in to compare the name",
+    retryCheck: "Try comparing again",
+    checkFailed: "We couldn't compare. Check the name you entered and try again.",
+    noRegistryResult:
+      "There is no owner information to compare with. Upload the PDF in the pre-contract registry check.",
+    nameMatched: "The name you entered matches one of the owners in the registry",
+    matchLimit:
+      "This only compares names. Check the person, the contract and the ID in front of you yourself, and verify the ID below.",
     ownerSummary: "{{name}} · {{count}} owners",
     ownerSection: "Owner in Section A",
     registrySource: "Read from the registry uploaded on {{date}}",
@@ -279,25 +357,6 @@ const en: Resource = {
       "For multiple owners, signing with all of them is recommended. For a company, check its corporate seal certificate and the representative’s ID.",
     proxy: "Go to task 2: Representative",
     note: "Not legal advice. If unsure, ask the agent directly.",
-    basisHelp: "Enter the name on the ID to compare it with the owner in your saved registry.",
-    basisId: "Compared with · Registry result #{{id}}",
-    issuedAt: "Issued · {{date}} (Korea time)",
-    issuedAtUnknown: "We couldn't read when the registry was issued. Check the original registry.",
-    basisCaution:
-      "We compare with the latest result where the owner's name was read. If you checked several homes, make sure the original is the registry of the home you are renting.",
-    nameLabel: "Name on the ID",
-    namePrivacy:
-      "The name is sent only when you tap Compare and is not saved. Do not enter a date of birth, ID number or photo.",
-    checkName: "Compare name",
-    checking: "Comparing the name",
-    loginToCheck: "Sign in to compare the name",
-    retryCheck: "Try comparing again",
-    checkFailed: "We couldn't compare. Check the name you entered and try again.",
-    noRegistryResult:
-      "There is no owner information to compare with. Upload the PDF in the pre-contract registry check.",
-    nameMatched: "The name you entered matches one of the owners in the registry",
-    matchLimit:
-      "This only compares names. Check the person, the contract and the ID in front of you yourself, and verify the ID below.",
   },
   proxy: {
     title: "Did someone come on the landlord’s behalf?",
@@ -328,6 +387,14 @@ const en: Resource = {
       "Even in person, a landlord may give another person’s account. Compare the account name before sending the initial payment.",
     emptyDesc:
       "You can still check authorization and ID. Check the registry first to compare the account name.",
+    accountCheckScope:
+      "Enter the account holder name you checked in your bank app to compare it with the owner in the registry. This does not look up the account.",
+    accountNamePrivacy:
+      "The name is sent only when you tap Compare and is not saved. Do not enter an account number or password.",
+    accountNameMatched:
+      "The account holder name you entered matches one of the owners in the registry",
+    accountMatchLimit:
+      "This only compares names. It does not confirm who owns the account or whether the representative is authorized. If a representative came, also check the power of attorney and seal certificate, and call the landlord directly before marking this done.",
     accountLabel: "Recipient name shown in your banking app",
     accountPlaceholder: "Account holder name",
     registryOwner: "Registered owner",
@@ -337,14 +404,6 @@ const en: Resource = {
       "The account name differs from the registered owner’s name. Ask the agent why before sending money.",
     namePrivacy: "The name you enter is not stored",
     note: "Not legal advice",
-    accountCheckScope:
-      "Enter the account holder name you checked in your bank app to compare it with the owner in the registry. This does not look up the account.",
-    accountNamePrivacy:
-      "The name is sent only when you tap Compare and is not saved. Do not enter an account number or password.",
-    accountNameMatched:
-      "The account holder name you entered matches one of the owners in the registry",
-    accountMatchLimit:
-      "This only compares names. It does not confirm who owns the account or whether the representative is authorized. If a representative came, also check the power of attorney and seal certificate, and call the landlord directly before marking this done.",
   },
   agent: {
     title: "Check the agency’s registration",
@@ -437,6 +496,23 @@ const en: Resource = {
     noBuilding: "No building record has been checked yet. View the original on Government24.",
     noRegistry: "Check the property registry first to compare the landlord’s name",
     registryDate: "Compared with · Pre-contract registry ({{date}})",
+    sources:
+      "Building, unit, use and exclusive-use area are compared with the building record; the landlord's name is compared with the property registry",
+    ownerLabel: "Landlord name written in the contract",
+    ownerPrivacy:
+      "The name is sent only for the comparison. It is not stored in the browser and is cleared when you edit, leave or switch accounts",
+    ownerCheck: "Compare with the registry name",
+    ownerChecking: "Comparing the name",
+    ownerRetry: "Try comparing again",
+    ownerFailed: "We couldn't compare the name. Your input is still here. Please tap again",
+    ownerLogin: "Sign in to compare the name",
+    ownerBasis: "Compared with · Registry result #{{id}}",
+    ownerTime: "Issued · {{time}} (Korea time)",
+    ownerTimeUnknown: "We couldn't read when the registry was issued. Check the original registry",
+    ownerCaution:
+      "We compare with the latest registry where the owner's name was read. It may be a different home, so check in the original that it matches the address, building and unit above. A matching name does not guarantee ownership or that the contract is safe",
+    ownerSameHouse:
+      "I checked in the original that the compared registry is for the same home as the address, building and unit above",
     tableTitle: "Compare side by side",
     item: "Item",
     contract: "Contract",
@@ -449,7 +525,7 @@ const en: Resource = {
     },
     blank: "Blank",
     unchecked: "Not checked",
-    identityResult: "Identity check result",
+    identityResult: "Landlord name you entered",
     owner: {
       MATCHED: "Names match",
       NOT_MATCHED: "Names differ",
@@ -605,7 +681,6 @@ const en: Resource = {
     },
   },
   task: {
-    REGISTRY_BEFORE_BALANCE: { title: "Check the registry before the balance payment" },
     REGISTRY_BEFORE_CONTRACT: {
       title: "Check address and debts in the registry",
     },
@@ -635,6 +710,9 @@ const en: Resource = {
     },
     STANDARD_CLAUSE: {
       title: "Compare standard clauses",
+    },
+    REGISTRY_BEFORE_BALANCE: {
+      title: "Check the registry before the balance payment",
     },
     MOVE_IN_REPORT: {
       title: "Register move-in after paying the balance",

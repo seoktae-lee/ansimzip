@@ -2,6 +2,16 @@
 import type { Resource } from "@/i18n";
 
 const zh: Resource = {
+  ledgerLookup: {
+    source: "建筑HUB · {{time}} 查询",
+    status: {
+      MATCHED: "已确认你输入的栋·号的专有面积。",
+      NOT_FOUND: "没有找到你输入的栋·号。请确认栋·号和建筑物台账原件。",
+      AMBIGUOUS: "同一栋·号有多条记录，所以没有选定其中一条。请确认建筑物台账原件。",
+      NOT_REQUESTED: "输入房号后，可以对照该房间。",
+      INCOMPLETE: "该房间的记录缺少面积等必要信息，所以没有对照。请确认建筑物台账原件。",
+    },
+  },
   taskSave: {
     checking: "正在确认登录状态。",
     sessionError: "无法确认登录状态，请重试。",
@@ -23,10 +33,12 @@ const zh: Resource = {
     timeline: "返回时间线",
   },
   extractionStorage: {
+    liveNote: "只有点“确认”才会保存日期。其他已有日程保持不变。暂时还不会预约通知。",
     note: "确认的示例日期会实际保存。AI提取和通知尚未接入。",
   },
   scheduleStorage: {
     note: "日期和手动添加的日程会保存到服务器。目前不会安排通知。",
+    conditionsFailed: "日期已保存，但合同条件没有保存成功。输入的条件还在，请再保存一次。",
     conflict: "日程已在其他页面修改，未覆盖原数据。请重新加载后再编辑。",
     reload: "重新加载服务器日程",
     reloadNote: "重新加载会用服务器保存的内容替换当前输入。",
@@ -45,11 +57,11 @@ const zh: Resource = {
     partial: "只找到部分日期，请在“修改日期”中补充其余日期。",
   },
   loginNotice: {
+    googleFailed: "Google登录未完成。请重试，或选择Kakao登录。",
+    googleCancelled: "已取消Google登录。可重试或选择其他方式。",
     failed: "Kakao登录未完成，请重试或选择邮箱登录。",
     cancelled: "已取消Kakao登录，可以重试或选择其他方式。",
     devFailed: "开发登录失败，请检查后端连接后重试。",
-    googleFailed: "Google登录未完成。请重试，或选择Kakao登录。",
-    googleCancelled: "已取消Google登录。可重试或选择其他方式。",
   },
   extraSchedule: {
     title: "添加其他日程",
@@ -73,6 +85,9 @@ const zh: Resource = {
     note: "搬家日与迁入申报日应分别填写。目前不会计算倒计时或安排通知。",
   },
   scheduleReview: {
+    liveError: "没能分析日期。输入内容已保留。请稍后再试，或直接输入日期。",
+    liveNote: "会把遮盖后的对话发送给 OpenAI，查找定金·尾款·中介费日期。确认之前不会保存日程。",
+    livePending: "正在从对话中查找日期，请稍等。",
     prepare: "检查遮盖内容",
     title: "请检查遮盖后的对话",
     intro: "如仍有姓名、电话号码或地址，请自行删除或替换。",
@@ -89,6 +104,10 @@ const zh: Resource = {
     previewNote: "开发示例 · 不发送对话，也不进行AI分析",
   },
   extraction: {
+    liveCheck: "这可能是过去的日期，或日期顺序不对。请对照原对话亲自确认。",
+    liveIntro: "请亲自确认找到的日期和时间是否与对话内容一致。",
+    liveEvidence: "这是提取出的日期。请与原对话亲自对照。",
+    liveNotice: "目前只查找定金·尾款·中介费日期和定金时间。其他日程请直接输入。",
     title: "检查找到的日程",
     count: "找到{{total}}项日程",
     intro: "请确认日期后再添加。示例基准日为2026-11-01。",
@@ -116,6 +135,8 @@ const zh: Resource = {
     retry: "重试示例",
   },
   schedulePaste: {
+    livePrivacyBody:
+      "原对话只保留在这个页面，离开就会删除。你先亲自确认遮盖个人信息后的内容，然后才会发送给 OpenAI。",
     title: "粘贴KakaoTalk对话查找日程",
     intro: "请复制与中介或房东讨论日期的部分",
     inputLabel: "用于查找日程的KakaoTalk对话",
@@ -123,6 +144,16 @@ const zh: Resource = {
     count: "{{length}} / {{max}}字符",
     paste: "粘贴",
     pasting: "正在粘贴",
+    choiceTitle: "要怎么粘贴？",
+    choiceDescription: "在你选择之前，当前内容会保持不变。选择“全部替换”会替换已输入的内容。",
+    append: "接在后面",
+    replace: "全部替换",
+    cancelPaste: "取消",
+    afterPasteCount: "粘贴后 {{length}} / {{max}} 字",
+    appendTooLong: "接在后面会超过 3,000 字。请缩短当前内容，或选择“全部替换”。",
+    emptyClipboard: "没有复制到对话。当前内容没有变化。请复制文字后再试。",
+    clipboardTooLong:
+      "复制的内容超过 3,000 字，未粘贴。当前内容没有变化。请只复制与日期有关的部分。",
     tooLong: "最多输入3,000个字符，请只保留涉及日期的部分。",
     clipboardHelp: "无法自动粘贴，请长按输入框或使用键盘粘贴。",
     privacyTitle: "不保存对话原文",
@@ -181,6 +212,22 @@ const zh: Resource = {
       order: "尾款日不得早于签约款支付日",
       required: "请填写此项",
       long: "日程名称请控制在30个字符以内",
+      amount: "请只输入数字（例：8000 或 32.5）",
+      amountRange: "请输入 1,000 亿韩元以下的金额",
+    },
+    conditions: {
+      title: "合同条件",
+      desc: "用于计算入住申报期限，以及是否需要租赁申报。不清楚可以留空。",
+      moveInDate: "入住日（可选）",
+      moveInHint: "留空时，按尾款日当天入住来计算",
+      leaseType: "合同类型",
+      JEONSE: "全租",
+      MONTHLY: "月租",
+      deposit: "押金",
+      monthlyRent: "月租",
+      unit: "万韩元",
+      note: "押金超过 6,000 万韩元或月租超过 30 万韩元时，需要做租赁申报。",
+      law: "《不动产交易申报等相关法律施行令》第4条之3",
     },
   },
   app: {
@@ -209,6 +256,7 @@ const zh: Resource = {
     today: "今天",
     finished: "结束",
     emptyEvents: "填写日期后，日程会显示在这里",
+    balanceRegistryNote: "支付尾款前请再次核查登记簿",
     balanceNote: "尾款日的任务请在“签约后”标签继续查看",
     complete: "已完成{{count}}项签约日任务",
     nextTask: "下一项：{{order}} · {{title}}",
@@ -224,7 +272,6 @@ const zh: Resource = {
       AGENT_LICENSE: "核查中介登记",
       CONTRACT_LEDGER_MATCH: "对照合同与登记资料",
     },
-    balanceRegistryNote: "支付尾款前请再次核查登记簿",
   },
   identity: {
     title: "确认签约人是否为房东",
@@ -233,6 +280,22 @@ const zh: Resource = {
     inApp: "在应用内",
     manual: "自行核查",
     link: "外部链接",
+    basisHelp: "输入身份证件上的姓名，与已保存登记簿上的所有权人核对。",
+    basisId: "核对依据 · 登记簿结果 #{{id}}",
+    issuedAt: "查阅时间 · {{date}}（韩国时间）",
+    issuedAtUnknown: "无法读取查阅时间。请在登记簿原件中确认。",
+    basisCaution:
+      "与最近一次读取到所有权人姓名的结果进行核对。如果查看过多套房屋，请确认原件是要签约房屋的登记簿。",
+    nameLabel: "身份证件上的姓名",
+    namePrivacy: "姓名仅在点击核对按钮时发送，不会保存。请勿输入出生日期、证件号码或照片。",
+    checkName: "核对姓名",
+    checking: "正在核对姓名",
+    loginToCheck: "登录后核对姓名",
+    retryCheck: "重新核对姓名",
+    checkFailed: "无法核对。请检查输入的姓名后重试。",
+    noRegistryResult: "没有可核对的所有权人信息。请在签约前登记簿核查中上传PDF。",
+    nameMatched: "输入的姓名与登记簿上的一位所有权人相同",
+    matchLimit: "这只是姓名核对的结果。请亲自核实眼前的人、合同和身份证件，并在下方确认证件真伪。",
     ownerSummary: "{{name}} · {{count}}人",
     ownerSection: "甲区所有权人",
     registrySource: "读取自{{date}}上传的登记簿",
@@ -262,22 +325,6 @@ const zh: Resource = {
     multipleDesc: "共有房产建议与所有人签约。公司房产请核查法人印鉴证明及代表人身份证件。",
     proxy: "前往第2项代理人核查",
     note: "此内容不构成法律意见。不清楚时请直接询问中介。",
-    basisHelp: "输入身份证件上的姓名，与已保存登记簿上的所有权人核对。",
-    basisId: "核对依据 · 登记簿结果 #{{id}}",
-    issuedAt: "查阅时间 · {{date}}（韩国时间）",
-    issuedAtUnknown: "无法读取查阅时间。请在登记簿原件中确认。",
-    basisCaution:
-      "与最近一次读取到所有权人姓名的结果进行核对。如果查看过多套房屋，请确认原件是要签约房屋的登记簿。",
-    nameLabel: "身份证件上的姓名",
-    namePrivacy: "姓名仅在点击核对按钮时发送，不会保存。请勿输入出生日期、证件号码或照片。",
-    checkName: "核对姓名",
-    checking: "正在核对姓名",
-    loginToCheck: "登录后核对姓名",
-    retryCheck: "重新核对姓名",
-    checkFailed: "无法核对。请检查输入的姓名后重试。",
-    noRegistryResult: "没有可核对的所有权人信息。请在签约前登记簿核查中上传PDF。",
-    nameMatched: "输入的姓名与登记簿上的一位所有权人相同",
-    matchLimit: "这只是姓名核对的结果。请亲自核实眼前的人、合同和身份证件，并在下方确认证件真伪。",
   },
   proxy: {
     title: "有人代替房东到场吗？",
@@ -304,6 +351,12 @@ const zh: Resource = {
     accountOnlyTitle: "再核查一项 · 收款账户户名",
     accountOnlyDesc: "房东本人到场也可能提供他人账户。支付签约款前请核对收款人姓名。",
     emptyDesc: "可继续核查授权书和证件。核对账户户名前请先核查登记簿。",
+    accountCheckScope:
+      "输入在银行应用中亲自确认的收款人姓名，与登记簿上的所有权人核对。此功能不会查询账户。",
+    accountNamePrivacy: "姓名仅在点击核对按钮时发送，不会保存。请勿输入账号或密码。",
+    accountNameMatched: "输入的收款人姓名与登记簿上的一位所有权人相同",
+    accountMatchLimit:
+      "这只是姓名核对的结果，并未确认账户的实际所有人或代理人的授权。如是代理人到场，请同时确认授权书、印鉴证明并直接与房东通话后再完成。",
     accountLabel: "银行应用转账页面显示的收款人姓名",
     accountPlaceholder: "账户户名",
     registryOwner: "登记簿上的房东",
@@ -312,12 +365,6 @@ const zh: Resource = {
     notMatched: "账户户名与登记簿所有权人姓名不一致。转账前请向中介问明原因。",
     namePrivacy: "不保存输入的姓名",
     note: "不构成法律意见",
-    accountCheckScope:
-      "输入在银行应用中亲自确认的收款人姓名，与登记簿上的所有权人核对。此功能不会查询账户。",
-    accountNamePrivacy: "姓名仅在点击核对按钮时发送，不会保存。请勿输入账号或密码。",
-    accountNameMatched: "输入的收款人姓名与登记簿上的一位所有权人相同",
-    accountMatchLimit:
-      "这只是姓名核对的结果，并未确认账户的实际所有人或代理人的授权。如是代理人到场，请同时确认授权书、印鉴证明并直接与房东通话后再完成。",
   },
   agent: {
     title: "核查中介事务所登记",
@@ -405,6 +452,20 @@ const zh: Resource = {
     noBuilding: "尚未核查建筑物台账，请在Government24查看原件。",
     noRegistry: "核对房东姓名前请先核查不动产登记簿",
     registryDate: "对照基准 · 签约前登记簿（{{date}}）",
+    sources: "栋·号·用途·专有面积与建筑物台账对照，房东姓名与登记簿对照",
+    ownerLabel: "合同上写的房东姓名",
+    ownerPrivacy: "姓名只在对照请求时发送。不保存在浏览器里，修改·离开·切换账号时会删除",
+    ownerCheck: "与登记簿姓名对照",
+    ownerChecking: "正在对照姓名",
+    ownerRetry: "重新对照姓名",
+    ownerFailed: "没能对照姓名。输入内容还在，请再点一次",
+    ownerLogin: "登录后对照姓名",
+    ownerBasis: "对照依据 · 登记簿结果 #{{id}}",
+    ownerTime: "查阅时间 · {{time}}（韩国时间）",
+    ownerTimeUnknown: "没能读取查阅时间。请确认登记簿原件",
+    ownerCaution:
+      "会与读取到姓名的最新登记簿对照。可能是另一套房子，请用原件确认是否与上面的地址·栋·号为同一套房。姓名一致并不能保证所有权或合同安全",
+    ownerSameHouse: "我已用原件确认，作为对照依据的登记簿与上面的地址·栋·号是同一套房",
     tableTitle: "与合同并排对照",
     item: "项目",
     contract: "合同",
@@ -417,7 +478,7 @@ const zh: Resource = {
     },
     blank: "未填写",
     unchecked: "尚未核查",
-    identityResult: "身份核查结果",
+    identityResult: "你输入的房东姓名",
     owner: {
       MATCHED: "姓名一致",
       NOT_MATCHED: "姓名不一致",
@@ -470,9 +531,6 @@ const zh: Resource = {
     sheetTitle: "登录后可保存日程",
     sheetDesc: "可在其他设备继续查看，并接收日期提醒。",
     kakao: "使用Kakao继续",
-    devLogin: "开发登录",
-    later: "稍后再说",
-    note: "仅获取用于识别会员的账户ID，不要求邮箱、姓名或电话号码。",
     google: "使用Google继续",
     googlePrivacy: "不获取Google账户的邮箱或姓名。",
     externalBrowser: "请在Chrome或Safari中打开此页面进行Google登录。可复制地址并粘贴到浏览器中。",
@@ -480,6 +538,9 @@ const zh: Resource = {
     addressCopied: "已复制地址。请粘贴到Chrome或Safari中。",
     copyManually: "无法自动复制。请长按下方地址进行复制。",
     appAddress: "在浏览器中打开的地址",
+    devLogin: "开发登录",
+    later: "稍后再说",
+    note: "仅获取用于识别会员的账户ID，不要求邮箱、姓名或电话号码。",
   },
   checkResult: {
     NO_ISSUE: "未见异常事项",
@@ -568,7 +629,6 @@ const zh: Resource = {
     },
   },
   task: {
-    REGISTRY_BEFORE_BALANCE: { title: "支付尾款前核查登记簿" },
     REGISTRY_BEFORE_CONTRACT: {
       title: "上传登记簿核查地址和债务",
     },
@@ -598,6 +658,9 @@ const zh: Resource = {
     },
     STANDARD_CLAUSE: {
       title: "对照标准特别条款",
+    },
+    REGISTRY_BEFORE_BALANCE: {
+      title: "支付尾款前核查登记簿",
     },
     MOVE_IN_REPORT: {
       title: "支付尾款后申报迁入",
