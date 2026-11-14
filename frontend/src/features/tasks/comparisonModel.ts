@@ -16,6 +16,14 @@ const unitPart = (value: string | null | undefined, suffix: string) =>
   text(value)
     ?.replace(new RegExp(`${suffix}$`), "")
     .trim() || null;
+/** 계약서 소수를 Number로 먼저 반올림하면 작은 차이도 일치로 바뀔 수 있다. */
+function decimal(value: string) {
+  const parts = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(value);
+  if (!parts) return null;
+  const digits = (parts[1] + (parts[2] ?? "")).replace(/^0+/, "");
+  const zeros = digits.length - digits.replace(/0+$/, "").length;
+  return `${digits.slice(0, digits.length - zeros) || "0"}:${(parts[2]?.length ?? 0) - Number(parts[3] ?? 0) - zeros}`;
+}
 export function compareLedger(
   draft: ContractLedgerDraft,
   evidence: LedgerEvidence,
@@ -51,8 +59,26 @@ export function compareLedger(
       contract: draft.exclusiveAreaM2,
       official: validArea ? String(area) : null,
       matches: Boolean(
-        draft.exclusiveAreaM2 && validArea && Number(draft.exclusiveAreaM2) === area,
+        draft.exclusiveAreaM2 &&
+        validArea &&
+        decimal(draft.exclusiveAreaM2) === decimal(String(area)),
       ),
     },
   ];
+}
+
+/** 이름만 같다고 다른 집의 결과나 미확인 항목을 완료로 보지 않는다. */
+export function canCompleteLedger(
+  rows: ComparisonRow[],
+  ready: boolean,
+  datesConfirmed: boolean,
+  ownerConfirmed: boolean,
+) {
+  return (
+    ready &&
+    rows.length === 4 &&
+    rows.every((row) => row.matches) &&
+    datesConfirmed &&
+    ownerConfirmed
+  );
 }

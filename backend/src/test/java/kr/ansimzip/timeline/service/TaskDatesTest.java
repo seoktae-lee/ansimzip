@@ -116,6 +116,31 @@ class TaskDatesTest {
     }
 
     @Test
+    void registryBeforeBalanceFollowsBalanceDateForBothCitizensAndForeigners() {
+        var kr = korean("2026-11-28", null);
+        var krTask = task(REGISTRY_BEFORE_BALANCE, kr);
+        assertTrue(krTask.isApplicable());
+        assertEquals("2026-11-28", krTask.dueDate());
+        assertEquals(1L, krTask.dDay());
+        assertNull(krTask.deadline());
+        assertNull(krTask.effectiveAt());
+
+        var vn = facts("2026-11-03", "2026-12-10", null, null, null, 1L, null, true);
+        var vnTask = task(REGISTRY_BEFORE_BALANCE, vn);
+        assertTrue(vnTask.isApplicable());
+        assertEquals("2026-12-10", vnTask.dueDate());
+        assertEquals(13L, vnTask.dDay());
+        assertNull(vnTask.deadline());
+        assertNull(vnTask.effectiveAt());
+
+        var noBalance = facts("2026-11-03", null, null, null, null, 1L, null, false);
+        var noBalanceTask = task(REGISTRY_BEFORE_BALANCE, noBalance);
+        assertTrue(noBalanceTask.isApplicable());
+        assertNull(noBalanceTask.dueDate());
+        assertNull(noBalanceTask.dDay());
+    }
+
+    @Test
     void registryRecheckFollowsReportThenEntry() {
         var reported = korean("2026-11-28", "2026-12-02");
         assertEquals("2026-12-03", task(REGISTRY_AFTER_MOVE_IN, reported).dueDate());

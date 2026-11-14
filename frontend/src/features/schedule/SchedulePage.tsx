@@ -13,6 +13,8 @@ import { scheduleDraft, scheduleWrite } from "./storageModel";
 import { ExtractionResult } from "./ExtractionResult";
 import type { ExtractionCard } from "./extractionModel";
 import { parseScheduleMode, type ManualScheduleDraft } from "./manualModel";
+import type { ManualScheduleResponse } from "@/types/api";
+import { extractSchedule } from "@/lib/api/scheduleExtractions";
 import {
   conditionsFromContract,
   conditionsPatch,
@@ -46,6 +48,23 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
   const login = useLoginSheet();
   const [result, setResult] = useState(false);
   const [editing, setEditing] = useState<ManualScheduleDraft | null>(null);
+  const [cards, setCards] = useState<ExtractionCard[] | null>(null);
+  const [extractionBase, setExtractionBase] = useState<ManualScheduleResponse | null>(null);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const clear = () => {
+      pending.current?.abort();
+      setCards(null);
+      setExtractionBase(null);
+      setResult(false);
+      setEditing(null);
+    };
+    window.addEventListener("pagehide", clear);
+    return () => {
+      pending.current?.abort();
+      window.removeEventListener("pagehide", clear);
+    };
+  }, []);
   // 날짜 저장 뒤 화면이 새 revision으로 다시 그려져도 저장 못 한 조건 입력을 잃지 않게 둔다.
   const [pendingConditions, setPendingConditions] = useState<ConditionsDraft | null>(null);
   const client = useQueryClient();
@@ -58,7 +77,7 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
   const query = useQuery({
     queryKey: manualScheduleKey(me.data?.id),
     queryFn: getManualSchedule,
-    enabled: Boolean(me.data) && (mode === "manual" || Boolean(exampleCards)),
+    enabled: Boolean(me.data),
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -71,20 +90,22 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
   });
   // 예시 결과 확인 흐름(/dev/schedule-save)은 날짜만 다룬다.
   const withConditions = !exampleCards;
+  // 계약 조회는 수동 탭에서만 켜진다. 꺼진 조회도 isPending이라 자동 탭(붙여넣기)까지 막지 않게 탭으로 가른다.
+  const waitContract = withConditions && mode === "manual";
   const access = me.isPending
     ? "loading"
     : me.isError
       ? "error"
       : !me.data
         ? "guest"
-        : query.isPending || (withConditions && contract.isPending)
+        : query.isPending || (waitContract && contract.isPending)
           ? "loading"
-          : query.isError || (withConditions && contract.isError)
+          : query.isError || (waitContract && contract.isError)
             ? "error"
             : "member";
   async function save(draft: ManualScheduleDraft, conditions?: ConditionsDraft) {
     const ownerId = me.data?.id;
-    const revision = query.data?.revision;
+    const revision = extractionBase?.revision ?? query.data?.revision;
     if (ownerId === undefined || revision === undefined) throw new Error("Schedule unavailable");
     setFailure(null);
     let datesSaved = false;
@@ -146,6 +167,9 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
               const result = await query.refetch();
               if (result.isSuccess) {
                 setEditing(null);
+                setExtractionBase(null);
+                setCards(null);
+                setResult(false);
                 setFailure(null);
               }
             }}
@@ -161,11 +185,12 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
           {t("scheduleStorage.conditionsFailed")}
         </aside>
       )}
-      {result && exampleCards && query.data ? (
+      {result && (exampleCards || cards) && (extractionBase || query.data) ? (
         <ExtractionResult
-          key={query.data.revision}
-          cards={exampleCards}
-          base={scheduleDraft(query.data)}
+          key={(extractionBase ?? query.data)!.revision}
+          cards={exampleCards ?? cards!}
+          live={!exampleCards}
+          base={scheduleDraft((extractionBase ?? query.data)!)}
           onBack={() => setResult(false)}
           onConfirm={save}
           onEdit={(draft) => {
@@ -177,7 +202,7 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
             setMode("manual");
             setResult(false);
           }}
-          saveNote={t("extractionStorage.note")}
+          saveNote={t(exampleCards ? "extractionStorage.note" : "extractionStorage.liveNote")}
           saveErrorText={saveErrorText}
         />
       ) : (
@@ -192,7 +217,9 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
                   : "wait"
           }`}
           mode={mode}
+          liveExtraction={!exampleCards}
           onModeChange={(next) => {
+            pending.current?.abort();
             setMode(next);
             if (next === "auto") setEditing(null);
           }}
@@ -202,19 +229,33 @@ function ScheduleWorkspace({ me, exampleCards }: Props & { me: ReturnType<typeof
                   setFailure(null);
                   setResult(true);
                 }
-              : undefined
+              : !exampleCards && query.data
+                ? async (text) => {
+                    if (pending.current && !pending.current.signal.aborted) return;
+                    const controller = new AbortController();
+                    pending.current = controller;
+                    const base = query.data;
+                    try {
+                      const found = await extractSchedule(text, controller.signal);
+                      if (!controller.signal.aborted && base) {
+                        setFailure(null);
+                        setExtractionBase(base);
+                        setCards(
+                          found.map((card) => ({
+                            ...card,
+                            title: t(`scheduleManual.fields.${card.field}`),
+                            evidence: t("extraction.liveEvidence"),
+                          })),
+                        );
+                        setResult(true);
+                      }
+                    } finally {
+                      controller.abort();
+                    }
+                  }
+                : undefined
           }
-          pasteAccess={
-            exampleCards
-              ? access
-              : me.isPending
-                ? "loading"
-                : me.isError
-                  ? "error"
-                  : me.data
-                    ? "member"
-                    : "guest"
-          }
+          pasteAccess={access}
           onPasteRetry={() => {
             if (me.isError) void me.refetch();
             else void query.refetch();
