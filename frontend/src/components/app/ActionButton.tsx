@@ -15,7 +15,8 @@ const actionButtonVariants = cva(
         violation: "bg-coral text-ink",
         secondary: "bg-surface text-fg",
         outline: "border border-line bg-transparent text-fg",
-        kakao: "rounded-md bg-kakao text-kakao-ink",
+        // 구글 버튼(google-button.css)과 같은 알약형 · 왼쪽 심볼 간격 12px
+        kakao: "gap-3 bg-kakao text-kakao-ink",
       },
       size: {
         main: "h-14",

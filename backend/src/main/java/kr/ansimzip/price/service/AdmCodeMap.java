@@ -25,7 +25,8 @@ public class AdmCodeMap {
         this(load());
     }
 
-    AdmCodeMap(Map<String, List<String>> oldByNew) {
+    /** 시험용. 실제로는 data/adm_code_map.csv 를 읽는다 */
+    public AdmCodeMap(Map<String, List<String>> oldByNew) {
         this.oldByNew = oldByNew;
     }
 

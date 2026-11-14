@@ -1,7 +1,7 @@
 package kr.ansimzip.common.ai;
 
 /**
- * 쉬운 말 · 카톡 일정 추출 · 특약 대조가 쓰는 LLM 호출. 구현은 {@link ClaudeLlmClient}, 키가 없으면 {@link FakeLlmClient}.
+ * 쉬운 말 · 카톡 일정 추출 · 특약 대조가 쓰는 LLM 호출. 일반 구현은 {@link OpenAiLlmClient}이며 키·모델이 없으면 실패한다.
  *
  * <p>모든 구현은 {@link LlmPrompt#user()} 를 {@code Masker} 로 가린 뒤 보낸다. 호출하는 쪽이 따로 마스킹하지 않아도 된다.
  *

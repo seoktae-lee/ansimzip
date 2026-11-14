@@ -1,6 +1,17 @@
 // 한국어 문구. 키 구조의 기준이라 다른 언어 파일은 이 파일과 같은 키를 쓴다.
 // 화면 글자는 코드에 직접 쓰지 않고 t("키") 로 가져온다 (API.md 10장). enum 값은 키 이름에 그대로 쓴다.
 const ko = {
+  ledgerLookup: {
+    source: "건축HUB · {{time}} 조회",
+    status: {
+      MATCHED: "입력한 동·호의 전유면적을 확인했어요.",
+      NOT_FOUND: "입력한 동·호의 정보를 확인하지 못했어요. 동·호와 대장 원본을 확인해 주세요.",
+      AMBIGUOUS: "같은 동·호에 여러 기록이 있어 하나로 고르지 않았어요. 대장 원본을 확인해 주세요.",
+      NOT_REQUESTED: "호수를 입력하면 해당 호실을 대조할 수 있어요.",
+      INCOMPLETE:
+        "호실 기록에 면적 등 필요한 정보가 비어 있어 대조하지 않았어요. 대장 원본을 확인해 주세요.",
+    },
+  },
   onboarding: {
     title: "안녕하세요\n환영합니다",
     who: "내국인 · 외국인 선택",
@@ -32,10 +43,14 @@ const ko = {
     timeline: "타임라인으로 돌아가기",
   },
   extractionStorage: {
+    liveNote:
+      "확인 버튼을 눌러야 날짜를 저장해요. 기존 다른 일정은 유지해요. 알림은 아직 예약하지 않아요.",
     note: "확인한 예시 날짜를 실제 저장해요. AI 추출과 알림은 아직 연결하지 않았어요.",
   },
   scheduleStorage: {
     note: "날짜와 직접 추가한 일정은 서버에 저장해요. 알림은 아직 예약하지 않아요.",
+    conditionsFailed:
+      "날짜는 저장했어요. 계약 조건만 저장하지 못했어요. 입력한 조건은 남아 있으니 다시 저장해 주세요.",
     conflict:
       "다른 화면에서 일정이 변경됐어요. 덮어쓰지 않았습니다. 새로 불러온 뒤 다시 수정해 주세요.",
     reload: "서버 일정 새로 불러오기",
@@ -86,6 +101,11 @@ const ko = {
     note: "이사일·전입신고일은 구분해 두어요. D-Day·알림은 아직 계산하거나 예약하지 않아요.",
   },
   scheduleReview: {
+    liveError:
+      "일정을 분석하지 못했어요. 입력은 유지했어요. 잠시 후 다시 시도하거나 날짜를 직접 넣어 주세요.",
+    liveNote:
+      "가린 대화를 OpenAI에 보내 계약금·잔금·중개보수 날짜를 찾아요. 확인 전에는 일정을 저장하지 않아요.",
+    livePending: "대화에서 날짜를 찾고 있어요. 잠시 기다려 주세요.",
     prepare: "가린 내용 확인",
     title: "가린 대화를 확인해 주세요",
     intro: "남아 있는 이름·전화번호·주소가 있으면 직접 지우거나 바꿔 주세요.",
@@ -102,6 +122,12 @@ const ko = {
     previewNote: "개발 예시 · 대화를 전송하거나 AI로 분석하지 않아요",
   },
   extraction: {
+    liveCheck:
+      "과거 날짜이거나 날짜 순서가 맞지 않을 수 있어요. 원래 대화와 날짜를 직접 확인해 주세요.",
+    liveIntro: "찾은 날짜와 시각이 대화 내용과 맞는지 직접 확인해 주세요.",
+    liveEvidence: "추출된 날짜예요. 원래 대화와 직접 대조해 주세요.",
+    liveNotice:
+      "현재는 계약금·잔금·중개보수 날짜와 계약금 시각을 찾아요. 다른 일정은 직접 넣어 주세요.",
     title: "찾은 일정 확인",
     count: "일정 {{total}}개를 찾았어요",
     intro: "날짜가 맞는지 보고 넣어 주세요. 예시 기준일은 2026.11.1이에요.",
@@ -132,6 +158,8 @@ const ko = {
     retry: "예시 다시 보기",
   },
   schedulePaste: {
+    livePrivacyBody:
+      "원문은 이 화면에만 유지하고 떠나면 지워요. 먼저 개인정보를 가린 내용을 직접 확인한 뒤 OpenAI에 보내요.",
     title: "카톡 대화를 붙여넣으면 일정을 찾아 드려요",
     intro: "중개사나 집주인과 날짜 이야기를 나눈 부분을 복사해 오세요",
     inputLabel: "일정을 찾을 카톡 대화",
@@ -139,6 +167,19 @@ const ko = {
     count: "{{length}} / {{max}}자",
     paste: "붙여넣기",
     pasting: "붙여넣는 중",
+    choiceTitle: "어떻게 붙여넣을까요?",
+    choiceDescription:
+      "기존 내용은 선택하기 전까지 남아 있어요. 전체 바꾸기를 누르면 지금 입력한 내용이 바뀌어요.",
+    append: "뒤에 붙이기",
+    replace: "전체 바꾸기",
+    cancelPaste: "취소",
+    afterPasteCount: "붙인 뒤 {{length}} / {{max}}자",
+    appendTooLong:
+      "뒤에 붙이면 3,000자를 넘어요. 기존 내용을 줄이거나 전체 바꾸기를 선택해 주세요.",
+    emptyClipboard:
+      "복사한 대화가 없어요. 기존 내용은 그대로예요. 대화를 복사한 뒤 다시 눌러 주세요.",
+    clipboardTooLong:
+      "복사한 내용이 3,000자를 넘어서 붙이지 않았어요. 기존 내용은 그대로예요. 날짜 이야기가 있는 부분만 다시 복사해 주세요.",
     tooLong: "3,000자까지만 입력할 수 있어요. 날짜 이야기가 있는 부분만 남겨 주세요.",
     clipboardHelp:
       "자동으로 붙여넣지 못했어요. 입력칸을 길게 눌러 붙여넣거나 키보드의 붙여넣기를 사용해 주세요.",
@@ -201,6 +242,22 @@ const ko = {
       order: "잔금일은 계약금 지불 날짜와 같거나 뒤여야 해요",
       required: "이 칸을 입력해 주세요",
       long: "일정 이름은 30자 이내로 줄여 주세요",
+      amount: "숫자만 입력해 주세요 (예: 8000 또는 32.5)",
+      amountRange: "1,000억 원 이하로 입력해 주세요",
+    },
+    conditions: {
+      title: "계약 조건",
+      desc: "전입신고 기한과 임대차 신고 대상인지 계산하는 데 써요. 모르면 비워 두세요.",
+      moveInDate: "입주일 (선택)",
+      moveInHint: "비워 두면 잔금일에 입주한다고 보고 계산해요",
+      leaseType: "계약 형태",
+      JEONSE: "전세",
+      MONTHLY: "월세",
+      deposit: "보증금",
+      monthlyRent: "월세",
+      unit: "만 원",
+      note: "보증금 6천만 원 또는 월세 30만 원을 넘으면 임대차 신고 대상이에요.",
+      law: "부동산 거래신고 등에 관한 법률 시행령 제4조의3",
     },
   },
 
@@ -230,6 +287,7 @@ const ko = {
     today: "오늘",
     finished: "끝",
     emptyEvents: "날짜를 넣으면 내 일정이 여기에 떠요",
+    balanceRegistryNote: "잔금 보내기 전에 등기부를 다시 확인하세요",
     balanceNote: "잔금일에 할 일은 계약 후 탭에서 이어져요",
     complete: "계약하는 날 할 일 {{count}}개 끝",
     nextTask: "다음은 {{order}} · {{title}}이에요",
@@ -429,6 +487,21 @@ const ko = {
     noBuilding: "아직 확인한 건축물대장이 없어요. 정부24에서 원본을 확인해 주세요",
     noRegistry: "집주인 이름을 대조하려면 먼저 등기부를 확인해 주세요",
     registryDate: "비교 기준 · 계약 전 등기부({{date}})",
+    sources: "동·호·용도·전용면적은 건축물대장과, 임대인 이름은 등기부와 비교해요",
+    ownerLabel: "계약서에 적힌 임대인 이름",
+    ownerPrivacy:
+      "이름은 대조 요청에만 보내요. 브라우저 저장소에 저장하지 않고 수정·이탈·계정 변경 시 지워요",
+    ownerCheck: "등기부 이름과 대조",
+    ownerChecking: "이름을 대조하고 있어요",
+    ownerRetry: "이름 대조 다시 시도",
+    ownerFailed: "이름을 대조하지 못했어요. 입력은 남아 있으니 다시 눌러 주세요",
+    ownerLogin: "로그인하고 이름 대조",
+    ownerBasis: "비교 기준 · 등기부 결과 #{{id}}",
+    ownerTime: "열람 일시 · {{time}} (한국 시간)",
+    ownerTimeUnknown: "열람 일시를 읽지 못했어요. 등기부 원본을 확인해 주세요",
+    ownerCaution:
+      "이름을 읽은 가장 최근 등기부와 비교해요. 다른 집일 수 있으니 위 주소·동·호와 같은 집인지 원본을 확인해 주세요. 이름 일치는 소유권이나 계약의 안전을 보장하지 않아요",
+    ownerSameHouse: "비교 기준 등기부가 위 주소·동·호와 같은 집인지 원본으로 확인했어요",
     tableTitle: "계약서와 나란히 보기",
     item: "항목",
     contract: "계약서",
@@ -436,7 +509,7 @@ const ko = {
     row: { unit: "동·호수", owner: "집주인", use: "용도", area: "전용면적" },
     blank: "비어 있음",
     unchecked: "확인 전",
-    identityResult: "본인 확인 결과",
+    identityResult: "직접 입력한 임대인 이름",
     owner: {
       MATCHED: "이름 일치",
       NOT_MATCHED: "이름 불일치",
@@ -584,7 +657,7 @@ const ko = {
         APARTMENT: "아파트",
         OFFICETEL: "오피스텔",
       },
-      officetelSoon: "오피스텔은 준비 중이에요",
+      officetelHint: "오피스텔은 공시가격 대신 국세청 기준시가로 계산해요",
       depositLabel: "보증금 (만 원)",
       depositPlaceholder: "예: 20000",
       depositPreview: "{{amount}}원",
@@ -601,13 +674,37 @@ const ko = {
         PUBLIC_HOUSING_PRICE: "공동주택가격",
         NTS_STANDARD_PRICE: "기준시가",
       },
-      priceNote:
-        "공시가격은 정부가 해마다 정해 알리는 가격이라 시세와 달라요. 비율을 보고 판단은 직접 하세요.",
-      notFoundTitle: "이 집의 공시가격을 찾지 못했어요",
-      notFoundDesc:
-        "동 · 호가 공시 자료와 다르게 적혔거나, 아직 공시되지 않은 새 건물일 수 있어요. 동 · 호를 다시 보거나 부동산공시가격알리미에서 직접 찾아보세요.",
-      unavailableTitle: "공시가격을 불러오지 못했어요",
-      unavailableDesc: "기관 서버가 응답하지 않아요. 공시가격이 없다는 뜻이 아니에요.",
+      priceNote: {
+        PUBLIC_HOUSING_PRICE:
+          "공시가격은 정부가 해마다 정해 알리는 가격이라 시세와 달라요. 비율을 보고 판단은 직접 하세요.",
+        NTS_STANDARD_PRICE:
+          "기준시가는 국세청이 세금 계산을 위해 해마다 1월 1일에 정해 알리는 가격이라 시세와 달라요. 비율을 보고 판단은 직접 하세요.",
+      },
+      notFoundTitle: {
+        PUBLIC_HOUSING_PRICE: "이 집의 공시가격을 찾지 못했어요",
+        NTS_STANDARD_PRICE: "이 오피스텔의 기준시가를 찾지 못했어요",
+      },
+      notFoundDesc: {
+        PUBLIC_HOUSING_PRICE:
+          "동 · 호가 공시 자료와 다르게 적혔거나, 아직 공시되지 않은 새 건물일 수 있어요. 동 · 호를 다시 보거나 부동산공시가격알리미에서 직접 찾아보세요.",
+        NTS_STANDARD_PRICE:
+          "동 · 호가 국세청 자료와 다르게 적혔거나, 올해 1월 1일 뒤에 지어진 건물일 수 있어요. 동 · 호를 다시 보거나 홈택스에서 직접 찾아보세요.",
+      },
+      unavailableTitle: {
+        PUBLIC_HOUSING_PRICE: "공시가격을 불러오지 못했어요",
+        NTS_STANDARD_PRICE: "기준시가를 불러오지 못했어요",
+      },
+      unavailableDesc: {
+        PUBLIC_HOUSING_PRICE: "기관 서버가 응답하지 않아요. 공시가격이 없다는 뜻이 아니에요.",
+        NTS_STANDARD_PRICE:
+          "기준시가 자료를 아직 준비하고 있어요. 기준시가가 없다는 뜻이 아니에요.",
+      },
+      candidatesTitle: "같은 호가 여러 줄 있어요",
+      candidatesDesc:
+        "국세청 자료에 같은 호가 여러 줄 있고 값이 달라요. 계약서에 적힌 층과 면적이 맞는 줄을 골라 주세요.",
+      candidateHo: "{{ho}}호",
+      candidateArea: "전용 {{exclusive}}㎡ · 공용 {{shared}}㎡",
+      hometaxStandardPrice: "오피스텔 기준시가 직접 찾기",
       failedTitle: "조회하지 못했어요",
       failedKept: "입력한 주소와 보증금은 이 화면에 그대로 있어요",
       tradesTitle: "같은 건물 매매 거래",
@@ -905,6 +1002,9 @@ const ko = {
       ask: "중개사에게 물어볼 문구 만들기",
       askSoon: "문구 만들기는 준비 중이에요",
       checkedDone: "중개사·집주인에게 확인했어요",
+      retryFinish: "완료 다시 저장하기",
+      autoFinishFailed:
+        "결과는 확인했지만 완료 상태를 저장하지 못했어요. ‘완료 다시 저장하기’를 눌러 주세요.",
       failedKept: "타임라인과 지난 결과는 그대로 있어요",
       guestTitle: "로그인하면 비교할 수 있어요",
       guestDesc:
