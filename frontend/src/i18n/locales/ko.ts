@@ -167,6 +167,19 @@ const ko = {
     count: "{{length}} / {{max}}자",
     paste: "붙여넣기",
     pasting: "붙여넣는 중",
+    choiceTitle: "어떻게 붙여넣을까요?",
+    choiceDescription:
+      "기존 내용은 선택하기 전까지 남아 있어요. 전체 바꾸기를 누르면 지금 입력한 내용이 바뀌어요.",
+    append: "뒤에 붙이기",
+    replace: "전체 바꾸기",
+    cancelPaste: "취소",
+    afterPasteCount: "붙인 뒤 {{length}} / {{max}}자",
+    appendTooLong:
+      "뒤에 붙이면 3,000자를 넘어요. 기존 내용을 줄이거나 전체 바꾸기를 선택해 주세요.",
+    emptyClipboard:
+      "복사한 대화가 없어요. 기존 내용은 그대로예요. 대화를 복사한 뒤 다시 눌러 주세요.",
+    clipboardTooLong:
+      "복사한 내용이 3,000자를 넘어서 붙이지 않았어요. 기존 내용은 그대로예요. 날짜 이야기가 있는 부분만 다시 복사해 주세요.",
     tooLong: "3,000자까지만 입력할 수 있어요. 날짜 이야기가 있는 부분만 남겨 주세요.",
     clipboardHelp:
       "자동으로 붙여넣지 못했어요. 입력칸을 길게 눌러 붙여넣거나 키보드의 붙여넣기를 사용해 주세요.",
