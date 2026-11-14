@@ -81,6 +81,7 @@ class GeminiEasyAiClientTest {
         assertThat(query.get()).isNull();
         assertThat(body.get()).contains("[전화]").doesNotContain("1234-5678");
         assertThat(body.get()).contains("\"systemInstruction\"").contains("지시문");
+        assertThat(body.get()).contains("\"thinkingLevel\":\"minimal\"");
     }
 
     @Test

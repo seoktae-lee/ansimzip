@@ -21,15 +21,15 @@ class EasyTextServiceTest {
     final EasyTextService service = new EasyTextService(client, quota);
 
     @Test
-    void 결과와_남은_횟수를_돌려주고_250자로_자른다() {
+    void 결과와_남은_횟수를_돌려주고_600자로_자른다() {
         given(quota.take(7L)).willReturn(9);
-        given(client.complete(anyString(), eq("만기 통지"))).willReturn("가".repeat(300));
+        given(client.complete(anyString(), eq("만기 통지"))).willReturn("가".repeat(700));
 
         var response = service.convert(7L, EasyTextMode.INTERPRET, "만기 통지", "ko");
 
         assertThat(response.mode()).isEqualTo(EasyTextMode.INTERPRET);
         assertThat(response.remainingToday()).isEqualTo(9);
-        assertThat(response.result()).hasSize(250).endsWith("…");
+        assertThat(response.result()).hasSize(600).endsWith("…");
     }
 
     @Test
@@ -37,7 +37,7 @@ class EasyTextServiceTest {
         given(client.complete(anyString(), anyString())).willReturn("ok");
 
         service.convert(7L, EasyTextMode.INTERPRET, "글", "vi");
-        verify(client).complete(contains("베트남어로 써"), eq("글"));
+        verify(client).complete(contains("쉬운 베트남어로"), eq("글"));
 
         service.convert(7L, EasyTextMode.REPHRASE, "text", "en");
         verify(client).complete(contains("결과는 한국어로"), eq("text"));

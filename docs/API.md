@@ -1048,7 +1048,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | `mode` | `INTERPRET`(받은 메시지 해석) · `REPHRASE`(하고 싶은 말을 부동산 용어로). 없으면 `VALIDATION_FAILED`(`REQUIRED`), 모르는 값이면 `INVALID_FORMAT` |
 | `text` | 앞뒤 공백 뺀 1~200자(코드 포인트). 비면 `VALIDATION_FAILED`, 넘으면 `400 TEXT_TOO_LONG` |
 | `language` | 선택. `ko` `en` `zh` `vi`, 없으면 `ko`. `INTERPRET` 결과를 이 언어로 쓴다. `REPHRASE` 결과는 집주인 · 중개사에게 보낼 글이라 **언제나 한국어** |
-| `result` | 250자 이내(넘으면 서버가 자르고 `…`) |
+| `result` | 600자 이내(지시문은 한국어 200자 · 다른 언어 300자. 베트남어 등은 지시보다 길게 쓰는 일이 있어 넉넉히 둠. 넘으면 서버가 자르고 `…`) |
 | `remainingToday` | 이 호출까지 센 뒤 오늘 남은 횟수 |
 
 #### `GET /easy-texts/usage` → `200` (로그인 필요)
@@ -1087,7 +1087,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | `localhost` 호출 확인 (2026-10-31). 키가 도메인별이라 배포 환경엔 배포용 키를 넣는다 |
 | 오피스텔 기준시가 | 국세청 파일 (API 없음) | 동규 | 없음 | 2026-01-01 고시분 구조 확인 (2026-11-01) |
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
-| 쉬운 말 AI | Google Gemini `generateContent` | 동규(`easy/client`) | `GEMINI_API_KEY`, `GEMINI_MODEL`, `EASY_DAILY_PER_USER`, `EASY_DAILY_TOTAL` | 무료 등급 키(2026-11-14). 키가 비면 `local`은 연습용 답, `prod`는 `LLM_FAILED`. 한도 숫자는 안 넣으면 기본값(빈 값으로 넣으면 서버가 안 뜸) |
+| 쉬운 말 AI | Google Gemini `generateContent` | 동규(`easy/client`) | `GEMINI_API_KEY`, `GEMINI_MODEL`, `EASY_DAILY_PER_USER`, `EASY_DAILY_TOTAL` | 무료 등급 키(2026-11-14), 모델 `gemini-3.5-flash-lite`(답 1초 안팎. `gemini-3.6-flash`는 생각이 길어 20초를 넘김). 키가 비면 `local`은 연습용 답, `prod`는 `LLM_FAILED`. 한도 숫자는 안 넣으면 기본값(빈 값으로 넣으면 서버가 안 뜸) |
 | LLM | OpenAI GPT Responses API | 석태(`common/ai`) | `OPENAI_API_KEY`, `OPENAI_MODEL` | 운영 값은 `OPENAI_MODEL`, 현재 검증 모델 `gpt-5.4-2026-03-05`(GPT 일정 추출 부록). 키/모델이 없으면 일반 추출은 실패 처리 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 로그인 | 구글 | 석태 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | |

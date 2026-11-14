@@ -25,7 +25,7 @@ public class GeminiEasyAiClient implements EasyAiClient {
 
     static final String BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 
-    /** 생각(thinking) 토큰도 이 안에서 쓰므로 답(250자)보다 넉넉하게 */
+    /** 생각(thinking) 토큰도 이 안에서 쓰므로 답(600자)보다 넉넉하게 */
     static final int MAX_OUTPUT_TOKENS = 2048;
 
     private final String key;
@@ -71,7 +71,14 @@ public class GeminiEasyAiClient implements EasyAiClient {
                                             "parts",
                                             List.of(Map.of("text", Masker.mask(user))))),
                             "generationConfig",
-                            Map.of("maxOutputTokens", MAX_OUTPUT_TOKENS, "temperature", 0.3));
+                            Map.of(
+                                    "maxOutputTokens",
+                                    MAX_OUTPUT_TOKENS,
+                                    "temperature",
+                                    0.2,
+                                    // 생각을 길게 하면 무료 등급에서 20초를 넘기는 일이 잦았다
+                                    "thinkingConfig",
+                                    Map.of("thinkingLevel", "minimal")));
             HttpResponse<String> response =
                     http.send(
                             HttpRequest.newBuilder(endpoint)

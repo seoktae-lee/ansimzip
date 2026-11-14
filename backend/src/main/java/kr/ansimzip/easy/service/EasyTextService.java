@@ -12,8 +12,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class EasyTextService {
 
-    /** 결과 글자 수 상한 (API.md 8-10) */
-    static final int MAX_RESULT = 250;
+    /** 결과 글자 수 상한 (API.md 8-10). 지시문은 한국어 200자 · 다른 언어 300자로 쓰게 하고, 넘치면 여기서 자른다 */
+    static final int MAX_RESULT = 600;
 
     /** 입력 글자 수 상한 (API.md 8-10) */
     public static final int MAX_TEXT = 200;

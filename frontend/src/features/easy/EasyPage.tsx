@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Copy, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/components/app/ActionButton";
@@ -179,7 +179,7 @@ function SignedIn() {
           </aside>
         )}
 
-        {result && <ResultCard result={result} />}
+        {result && <ResultCard key={`${result.remainingToday}-${result.result}`} result={result} />}
 
         <p className="text-caption text-fg-dim flex gap-2">
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -213,6 +213,12 @@ function SignedIn() {
 function ResultCard({ result }: { result: EasyTextResponse }) {
   const { t } = useTranslation();
   const output = useRef<HTMLParagraphElement>(null);
+  const card = useRef<HTMLElement>(null);
+
+  // 결과가 하단 버튼 뒤에 가려지지 않게 카드 위쪽으로 내려 준다 (새 결과마다 key 가 바뀌어 다시 붙는다)
+  useEffect(() => {
+    card.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
 
   async function copy() {
@@ -231,7 +237,11 @@ function ResultCard({ result }: { result: EasyTextResponse }) {
   }
 
   return (
-    <section aria-live="polite" className="bg-surface border-lime rounded-lg border p-4">
+    <section
+      ref={card}
+      aria-live="polite"
+      className="bg-surface border-lime scroll-mt-4 rounded-lg border p-4"
+    >
       <h2 className="text-caption text-lime font-semibold">
         {t(`easy.resultTitle.${result.mode}`)}
       </h2>
