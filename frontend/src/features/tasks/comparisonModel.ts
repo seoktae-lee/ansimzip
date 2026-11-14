@@ -66,3 +66,19 @@ export function compareLedger(
     },
   ];
 }
+
+/** 이름만 같다고 다른 집의 결과나 미확인 항목을 완료로 보지 않는다. */
+export function canCompleteLedger(
+  rows: ComparisonRow[],
+  ready: boolean,
+  datesConfirmed: boolean,
+  ownerConfirmed: boolean,
+) {
+  return (
+    ready &&
+    rows.length === 4 &&
+    rows.every((row) => row.matches) &&
+    datesConfirmed &&
+    ownerConfirmed
+  );
+}

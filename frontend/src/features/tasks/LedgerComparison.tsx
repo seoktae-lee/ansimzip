@@ -9,10 +9,12 @@ import { BottomCTA } from "@/components/app/BottomCTA";
 import { TaskDetailStep } from "./TaskDetailStep";
 import { EXTERNAL_LINKS } from "@/constants/externalLinks";
 import { cn } from "@/lib/utils";
-import { compareLedger, type LedgerEvidence } from "./comparisonModel";
+import { canCompleteLedger, compareLedger, type LedgerEvidence } from "./comparisonModel";
 import type { ContractLedgerDraft } from "./ledgerModel";
 
 type Props = {
+  ownerCheck?: ReactNode;
+  ownerConfirmed?: boolean;
   saveFeedback?: ReactNode;
   saving?: boolean;
   draft: ContractLedgerDraft;
@@ -25,6 +27,8 @@ type Props = {
   onRetry?: () => void;
 };
 export function LedgerComparison({
+  ownerCheck,
+  ownerConfirmed = true,
   saveFeedback,
   saving = false,
   draft,
@@ -41,6 +45,7 @@ export function LedgerComparison({
   const rows = compareLedger(draft, evidence);
   const allMatch = rows.every((row) => row.matches);
   const ready = state === "ready";
+  const completable = canCompleteLedger(rows, ready, datesConfirmed, ownerConfirmed);
   return (
     <>
       <StepHeader position={{ phase: "DURING", order: 4, total: 5 }} onBack={onEdit} />
@@ -109,7 +114,7 @@ export function LedgerComparison({
                 {t("ledgerCompare.noBuilding")}
               </p>
             )}
-            {ready && evidence.ownerMatch === "NO_REGISTRY" && (
+            {ready && !ownerCheck && evidence.ownerMatch === "NO_REGISTRY" && (
               <div className="border-lime mt-3 rounded-lg border p-4">
                 <p className="text-label">{t("ledgerCompare.noRegistry")}</p>
                 <Link
@@ -126,6 +131,7 @@ export function LedgerComparison({
               </p>
             )}
           </TaskDetailStep>
+          {ownerCheck && <li className="space-y-3">{ownerCheck}</li>}
           <TaskDetailStep
             number={2}
             title={t("ledgerCompare.tableTitle")}
@@ -229,12 +235,15 @@ export function LedgerComparison({
         primary={{
           loading: saving,
           label: saving ? t("taskSave.saving") : t("taskStatus.DONE"),
-          onClick: onDone,
-          disabled: !ready || !allMatch || !datesConfirmed || !onDone,
+          onClick: () => {
+            if (completable && !saving) onDone?.();
+          },
+          disabled: saving || !completable || !onDone,
         }}
         secondary={{
           label: onSkip ? t("taskStatus.SKIPPED") : t("taskDetail.nextClauses"),
           onClick: onSkip ?? onNext,
+          disabled: saving,
         }}
         note={t("registryNotice.checkOriginal")}
       />
