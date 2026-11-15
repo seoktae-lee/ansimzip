@@ -32,7 +32,7 @@ export function DuringTimeline({
   const eventGroups = groupTimelineEvents(data.events);
   const contractEvents = data.contract.date ? (eventGroups.get(data.contract.date) ?? []) : [];
   const otherGroups = [...eventGroups].filter(([date]) => date !== data.contract.date);
-  const balanceIsGrouped = data.balance.date !== null && eventGroups.has(data.balance.date);
+  const balanceIsGrouped = otherGroups.some(([date]) => date === data.balance.date);
 
   function taskTitle(task: TimelineTask) {
     const code = task.taskCode;
@@ -41,7 +41,19 @@ export function DuringTimeline({
     return t(`task.${code}.title`);
   }
 
-  const balanceNote = <p className="text-caption text-fg-muted">{t("timeline.balanceNote")}</p>;
+  const balanceNote = (
+    <div className="space-y-2">
+      <p className="text-caption text-fg-muted">{t("timeline.balanceRegistryNote")}</p>
+      <Link
+        to="/tasks/REGISTRY_BEFORE_BALANCE"
+        className="text-label text-lime focus-visible:ring-lime inline-flex min-h-11 items-center gap-1 rounded-sm font-semibold focus-visible:ring-2"
+      >
+        {t("task.REGISTRY_BEFORE_BALANCE.title")}
+        <ArrowRight className="size-4 shrink-0" aria-hidden />
+      </Link>
+      <p className="text-caption text-fg-muted">{t("timeline.balanceNote")}</p>
+    </div>
+  );
 
   return (
     <section aria-label={t("timeline.duringTitle")} className="flex flex-col gap-4">

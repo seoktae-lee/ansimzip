@@ -49,6 +49,8 @@ const ko = {
   },
   scheduleStorage: {
     note: "날짜와 직접 추가한 일정은 서버에 저장해요. 알림은 아직 예약하지 않아요.",
+    conditionsFailed:
+      "날짜는 저장했어요. 계약 조건만 저장하지 못했어요. 입력한 조건은 남아 있으니 다시 저장해 주세요.",
     conflict:
       "다른 화면에서 일정이 변경됐어요. 덮어쓰지 않았습니다. 새로 불러온 뒤 다시 수정해 주세요.",
     reload: "서버 일정 새로 불러오기",
@@ -165,6 +167,19 @@ const ko = {
     count: "{{length}} / {{max}}자",
     paste: "붙여넣기",
     pasting: "붙여넣는 중",
+    choiceTitle: "어떻게 붙여넣을까요?",
+    choiceDescription:
+      "기존 내용은 선택하기 전까지 남아 있어요. 전체 바꾸기를 누르면 지금 입력한 내용이 바뀌어요.",
+    append: "뒤에 붙이기",
+    replace: "전체 바꾸기",
+    cancelPaste: "취소",
+    afterPasteCount: "붙인 뒤 {{length}} / {{max}}자",
+    appendTooLong:
+      "뒤에 붙이면 3,000자를 넘어요. 기존 내용을 줄이거나 전체 바꾸기를 선택해 주세요.",
+    emptyClipboard:
+      "복사한 대화가 없어요. 기존 내용은 그대로예요. 대화를 복사한 뒤 다시 눌러 주세요.",
+    clipboardTooLong:
+      "복사한 내용이 3,000자를 넘어서 붙이지 않았어요. 기존 내용은 그대로예요. 날짜 이야기가 있는 부분만 다시 복사해 주세요.",
     tooLong: "3,000자까지만 입력할 수 있어요. 날짜 이야기가 있는 부분만 남겨 주세요.",
     clipboardHelp:
       "자동으로 붙여넣지 못했어요. 입력칸을 길게 눌러 붙여넣거나 키보드의 붙여넣기를 사용해 주세요.",
@@ -227,6 +242,22 @@ const ko = {
       order: "잔금일은 계약금 지불 날짜와 같거나 뒤여야 해요",
       required: "이 칸을 입력해 주세요",
       long: "일정 이름은 30자 이내로 줄여 주세요",
+      amount: "숫자만 입력해 주세요 (예: 8000 또는 32.5)",
+      amountRange: "1,000억 원 이하로 입력해 주세요",
+    },
+    conditions: {
+      title: "계약 조건",
+      desc: "전입신고 기한과 임대차 신고 대상인지 계산하는 데 써요. 모르면 비워 두세요.",
+      moveInDate: "입주일 (선택)",
+      moveInHint: "비워 두면 잔금일에 입주한다고 보고 계산해요",
+      leaseType: "계약 형태",
+      JEONSE: "전세",
+      MONTHLY: "월세",
+      deposit: "보증금",
+      monthlyRent: "월세",
+      unit: "만 원",
+      note: "보증금 6천만 원 또는 월세 30만 원을 넘으면 임대차 신고 대상이에요.",
+      law: "부동산 거래신고 등에 관한 법률 시행령 제4조의3",
     },
   },
 
@@ -256,6 +287,7 @@ const ko = {
     today: "오늘",
     finished: "끝",
     emptyEvents: "날짜를 넣으면 내 일정이 여기에 떠요",
+    balanceRegistryNote: "잔금 보내기 전에 등기부를 다시 확인하세요",
     balanceNote: "잔금일에 할 일은 계약 후 탭에서 이어져요",
     complete: "계약하는 날 할 일 {{count}}개 끝",
     nextTask: "다음은 {{order}} · {{title}}이에요",
@@ -455,6 +487,21 @@ const ko = {
     noBuilding: "아직 확인한 건축물대장이 없어요. 정부24에서 원본을 확인해 주세요",
     noRegistry: "집주인 이름을 대조하려면 먼저 등기부를 확인해 주세요",
     registryDate: "비교 기준 · 계약 전 등기부({{date}})",
+    sources: "동·호·용도·전용면적은 건축물대장과, 임대인 이름은 등기부와 비교해요",
+    ownerLabel: "계약서에 적힌 임대인 이름",
+    ownerPrivacy:
+      "이름은 대조 요청에만 보내요. 브라우저 저장소에 저장하지 않고 수정·이탈·계정 변경 시 지워요",
+    ownerCheck: "등기부 이름과 대조",
+    ownerChecking: "이름을 대조하고 있어요",
+    ownerRetry: "이름 대조 다시 시도",
+    ownerFailed: "이름을 대조하지 못했어요. 입력은 남아 있으니 다시 눌러 주세요",
+    ownerLogin: "로그인하고 이름 대조",
+    ownerBasis: "비교 기준 · 등기부 결과 #{{id}}",
+    ownerTime: "열람 일시 · {{time}} (한국 시간)",
+    ownerTimeUnknown: "열람 일시를 읽지 못했어요. 등기부 원본을 확인해 주세요",
+    ownerCaution:
+      "이름을 읽은 가장 최근 등기부와 비교해요. 다른 집일 수 있으니 위 주소·동·호와 같은 집인지 원본을 확인해 주세요. 이름 일치는 소유권이나 계약의 안전을 보장하지 않아요",
+    ownerSameHouse: "비교 기준 등기부가 위 주소·동·호와 같은 집인지 원본으로 확인했어요",
     tableTitle: "계약서와 나란히 보기",
     item: "항목",
     contract: "계약서",
@@ -462,7 +509,7 @@ const ko = {
     row: { unit: "동·호수", owner: "집주인", use: "용도", area: "전용면적" },
     blank: "비어 있음",
     unchecked: "확인 전",
-    identityResult: "본인 확인 결과",
+    identityResult: "직접 입력한 임대인 이름",
     owner: {
       MATCHED: "이름 일치",
       NOT_MATCHED: "이름 불일치",
@@ -661,7 +708,7 @@ const ko = {
         APARTMENT: "아파트",
         OFFICETEL: "오피스텔",
       },
-      officetelSoon: "오피스텔은 준비 중이에요",
+      officetelHint: "오피스텔은 공시가격 대신 국세청 기준시가로 계산해요",
       depositLabel: "보증금 (만 원)",
       depositPlaceholder: "예: 20000",
       depositPreview: "{{amount}}원",
@@ -678,13 +725,37 @@ const ko = {
         PUBLIC_HOUSING_PRICE: "공동주택가격",
         NTS_STANDARD_PRICE: "기준시가",
       },
-      priceNote:
-        "공시가격은 정부가 해마다 정해 알리는 가격이라 시세와 달라요. 비율을 보고 판단은 직접 하세요.",
-      notFoundTitle: "이 집의 공시가격을 찾지 못했어요",
-      notFoundDesc:
-        "동 · 호가 공시 자료와 다르게 적혔거나, 아직 공시되지 않은 새 건물일 수 있어요. 동 · 호를 다시 보거나 부동산공시가격알리미에서 직접 찾아보세요.",
-      unavailableTitle: "공시가격을 불러오지 못했어요",
-      unavailableDesc: "기관 서버가 응답하지 않아요. 공시가격이 없다는 뜻이 아니에요.",
+      priceNote: {
+        PUBLIC_HOUSING_PRICE:
+          "공시가격은 정부가 해마다 정해 알리는 가격이라 시세와 달라요. 비율을 보고 판단은 직접 하세요.",
+        NTS_STANDARD_PRICE:
+          "기준시가는 국세청이 세금 계산을 위해 해마다 1월 1일에 정해 알리는 가격이라 시세와 달라요. 비율을 보고 판단은 직접 하세요.",
+      },
+      notFoundTitle: {
+        PUBLIC_HOUSING_PRICE: "이 집의 공시가격을 찾지 못했어요",
+        NTS_STANDARD_PRICE: "이 오피스텔의 기준시가를 찾지 못했어요",
+      },
+      notFoundDesc: {
+        PUBLIC_HOUSING_PRICE:
+          "동 · 호가 공시 자료와 다르게 적혔거나, 아직 공시되지 않은 새 건물일 수 있어요. 동 · 호를 다시 보거나 부동산공시가격알리미에서 직접 찾아보세요.",
+        NTS_STANDARD_PRICE:
+          "동 · 호가 국세청 자료와 다르게 적혔거나, 올해 1월 1일 뒤에 지어진 건물일 수 있어요. 동 · 호를 다시 보거나 홈택스에서 직접 찾아보세요.",
+      },
+      unavailableTitle: {
+        PUBLIC_HOUSING_PRICE: "공시가격을 불러오지 못했어요",
+        NTS_STANDARD_PRICE: "기준시가를 불러오지 못했어요",
+      },
+      unavailableDesc: {
+        PUBLIC_HOUSING_PRICE: "기관 서버가 응답하지 않아요. 공시가격이 없다는 뜻이 아니에요.",
+        NTS_STANDARD_PRICE:
+          "기준시가 자료를 아직 준비하고 있어요. 기준시가가 없다는 뜻이 아니에요.",
+      },
+      candidatesTitle: "같은 호가 여러 줄 있어요",
+      candidatesDesc:
+        "국세청 자료에 같은 호가 여러 줄 있고 값이 달라요. 계약서에 적힌 층과 면적이 맞는 줄을 골라 주세요.",
+      candidateHo: "{{ho}}호",
+      candidateArea: "전용 {{exclusive}}㎡ · 공용 {{shared}}㎡",
+      hometaxStandardPrice: "오피스텔 기준시가 직접 찾기",
       failedTitle: "조회하지 못했어요",
       failedKept: "입력한 주소와 보증금은 이 화면에 그대로 있어요",
       tradesTitle: "같은 건물 매매 거래",
@@ -769,6 +840,44 @@ const ko = {
         unknown: "잠시 후 다시 시도해 주세요.",
       },
     },
+  },
+  rentConversion: {
+    title: "전월세 전환율 확인",
+    intro: "전세를 월세로 바꿀 때 법정 전환율로 계산하면 월세가 얼마인지 보여 줘요.",
+    jeonseLabel: "전세가격 (만 원)",
+    jeonsePlaceholder: "예: 30000",
+    depositLabel: "보증금 (만 원) (월세로 바꾼 뒤 남는 보증금)",
+    depositPlaceholder: "예: 3000",
+    depositNotLess: "보증금은 전세가격보다 적어야 해요",
+    links: {
+      naverLand: "네이버페이 부동산",
+      zigbang: "직방",
+      dabang: "다방",
+    },
+    resultLabel: "법정 전·월세 전환율 {{rate}}%로 바꾼 월세",
+    monthly: "{{amount}}원",
+    empty: "금액을 넣어 주세요",
+    formula: "월세 = 전환율(%) × (전세 − 월세보증금) ÷ 12",
+    legal: {
+      title: "이 금액, 법적으로 지켜야 하나요?",
+      chip: "참고 기준",
+      newTitle: "새로 맺는 계약이면 — 법적 효력 없음",
+      newDesc:
+        "법정 전환율은 <em>새 계약에는 적용되지 않아요.</em> 이 금액보다 월세가 높아도 불법은 아니에요. 주변 시세와 비교할 때 참고하는 숫자로만 쓰세요.",
+      duringTitle: "살던 집에서 계약 중 · 갱신 때 바꾸면 — 법적 상한",
+      duringDesc:
+        "계약 기간 중이나 갱신할 때 보증금 일부를 월세로 바꾸면, 집주인은 이 금액보다 높게 받을 수 없어요 (주택임대차보호법 제7조의2).",
+    },
+    caution: {
+      title: "주의사항",
+      compare: "주변 비슷한 매물의 월세와 이 금액을 나란히 놓고 비교해 보세요.",
+      negotiate:
+        "이 금액보다 많이 높다면 중개사 · 집주인에게 근거를 물어보고 조정을 요청할 수 있어요. 계약할지는 직접 정하세요.",
+      baseRate:
+        "법정 전환율 = 한국은행 기준금리({{base}}%, {{date}} 결정) + 2%p. 기준금리가 바뀌면 함께 바뀌어요.",
+    },
+    privacyNote: "입력한 금액은 저장하지 않아요",
+    done: "확인했어요 · 다음 단계",
   },
   landlordTax: {
     title: "집주인 밀린\n세금 확인",
@@ -982,6 +1091,9 @@ const ko = {
       ask: "중개사에게 물어볼 문구 만들기",
       askSoon: "문구 만들기는 준비 중이에요",
       checkedDone: "중개사·집주인에게 확인했어요",
+      retryFinish: "완료 다시 저장하기",
+      autoFinishFailed:
+        "결과는 확인했지만 완료 상태를 저장하지 못했어요. ‘완료 다시 저장하기’를 눌러 주세요.",
       failedKept: "타임라인과 지난 결과는 그대로 있어요",
       guestTitle: "로그인하면 비교할 수 있어요",
       guestDesc:

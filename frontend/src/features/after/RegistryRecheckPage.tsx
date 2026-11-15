@@ -25,6 +25,7 @@ import {
   RECHECK_PURPOSE,
   shouldAutoFinish,
   shouldOfferManualFinish,
+  shouldOfferFinishRetry,
 } from "./recheckModel";
 import { useAfterTaskFinish } from "./useAfterTaskFinish";
 import { useAfterTimeline } from "./useAfterTimeline";
@@ -278,7 +279,15 @@ function RecheckResult({
       finish();
     },
   };
-  const note = done.failed ? (
+  const retryFinish = shouldOfferFinishRetry(view.kind === "job", result, done.failed);
+  const retry = {
+    label: t("after.registry.retryFinish"),
+    loading: done.saving,
+    onClick: () => finish(),
+  };
+  const note = retryFinish ? (
+    t("after.registry.autoFinishFailed")
+  ) : done.failed ? (
     t("taskSave.failed")
   ) : askNotice ? (
     t("after.registry.askSoon")
@@ -371,7 +380,15 @@ function RecheckResult({
                 }
               : toTimeline
         }
-        secondary={stale ? toTimeline : shouldOfferManualFinish(result) ? manualFinish : otherFile}
+        secondary={
+          stale
+            ? toTimeline
+            : shouldOfferManualFinish(result)
+              ? manualFinish
+              : retryFinish
+                ? retry
+                : otherFile
+        }
         note={note}
       />
     </>

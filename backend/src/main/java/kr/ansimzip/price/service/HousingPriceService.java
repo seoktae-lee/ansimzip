@@ -22,12 +22,13 @@ import kr.ansimzip.price.domain.HouseType;
 import kr.ansimzip.price.domain.OfficialPriceStatus;
 import kr.ansimzip.price.domain.OfficialPriceType;
 import kr.ansimzip.price.dto.HousingPriceResponse;
+import kr.ansimzip.price.officetel.OfficetelLookup;
 import org.springframework.stereotype.Service;
 
 /**
  * 공시가격 · 보증금 비율 · 같은 건물 실거래 (API.md 8-9). 가격을 추정하지 않는다: 공시된 값끼리의 비율과 실제 거래 기록만.
  *
- * <p>지금은 빌라 · 아파트(브이월드 공동주택가격)만. 오피스텔(국세청 기준시가 V6)은 다음 PR.
+ * <p>빌라 · 아파트는 브이월드 공동주택가격, 오피스텔은 적재한 국세청 기준시가(V13, {@link OfficetelLookup}).
  */
 @Service
 public class HousingPriceService {
@@ -39,6 +40,7 @@ public class HousingPriceService {
     private final TradeClient trades;
     private final TradeCache cache;
     private final AdmCodeMap codeMap;
+    private final OfficetelLookup officetel;
     private final Clock clock;
 
     public HousingPriceService(
@@ -46,15 +48,30 @@ public class HousingPriceService {
             TradeClient trades,
             TradeCache cache,
             AdmCodeMap codeMap,
+            OfficetelLookup officetel,
             Clock clock) {
         this.vworld = vworld;
         this.trades = trades;
         this.cache = cache;
         this.codeMap = codeMap;
+        this.officetel = officetel;
         this.clock = clock;
     }
 
     public HousingPriceResponse lookup(Query q) {
+        if (q.houseType() == HouseType.OFFICETEL) {
+            var found = officetel.find(q.pnu(), q.dong(), q.ho(), q.buildingName(), q.unitId());
+            return new HousingPriceResponse(
+                    q.houseType(),
+                    q.deposit(),
+                    found.price(),
+                    found.status(),
+                    OfficialPriceType.NTS_STANDARD_PRICE,
+                    found.candidates(),
+                    found.baseYear(),
+                    ratio(q.deposit(), found.price()),
+                    trades(q));
+        }
         Official official = official(q);
         Long price = official.row() == null ? null : official.row().price();
         return new HousingPriceResponse(
@@ -223,5 +240,7 @@ public class HousingPriceService {
             String dong,
             String ho,
             long deposit,
-            BigDecimal exclusiveArea) {}
+            BigDecimal exclusiveArea,
+            String buildingName,
+            Long unitId) {}
 }

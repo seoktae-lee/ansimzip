@@ -82,6 +82,7 @@ public final class TaskDates {
 
     static LocalDate dueDate(TaskCode code, Facts f) {
         return switch (code) {
+            case REGISTRY_BEFORE_BALANCE -> f.balanceDate();
             // 잔금 뒤에 입주하면 입주 전에 신고를 안내하지 않는다.
             case MOVE_IN_REPORT, RESIDENCE_CHANGE_REPORT -> entry(f);
             // 계약 후 단계지만 기한이 잔금보다 먼저 올 수 있어 빠른 날로 안내한다.

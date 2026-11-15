@@ -31,11 +31,17 @@ test("저장값이 없으면 정해진 순서의 5개이고 첫 항목이 현재
     assert.equal(rows[0].isCurrent, true);
 });
 
-test("전월세 전환율 말고는 상세 화면으로 들어갈 수 있다", () => {
+test("계약 전 할 일은 모두 상세 화면으로 들어갈 수 있다", () => {
     const ready = getBeforeTimeline(null).rows.filter((row) => row.isReady);
     assert.deepEqual(
         ready.map((row) => row.taskCode),
-        ["REGISTRY_BEFORE_CONTRACT", "DEPOSIT_RATIO", "DEFAULTER_LIST", "LANDLORD_TAX"],
+        [
+            "REGISTRY_BEFORE_CONTRACT",
+            "DEPOSIT_RATIO",
+            "RENT_CONVERSION",
+            "DEFAULTER_LIST",
+            "LANDLORD_TAX",
+        ],
     );
 });
 
@@ -57,21 +63,16 @@ test("먼저 할 일은 준비 중을 건너뛰고 누를 수 있는 다음 할 
     assert.equal(current?.isReady, true);
 });
 
-test("누를 수 있는 할 일을 다 하면 준비 중 카드에 먼저 할 일을 붙이지 않는다", () => {
+test("할 일을 다 하면 먼저 할 일 강조를 붙이지 않는다", () => {
     const stored = Object.fromEntries(
-        getBeforeTimeline(null)
-            .rows.filter((row) => row.isReady)
-            .map((row) => [row.taskCode, { status: "DONE" }]),
+        getBeforeTimeline(null).rows.map((row) => [row.taskCode, { status: "DONE" }]),
     );
-    const { rows } = getBeforeTimeline(stored);
+    const { rows, doneCount, totalCount } = getBeforeTimeline(stored);
     assert.equal(
         rows.some((row) => row.isCurrent),
         false,
     );
-    assert.equal(
-        rows.some((row) => row.status === "TODO"),
-        true,
-    );
+    assert.equal(doneCount, totalCount);
 });
 
 test("SKIPPED 는 완료 수에 넣지 않는다", () => {
