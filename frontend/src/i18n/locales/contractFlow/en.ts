@@ -1,4 +1,4 @@
-// 계약 전 · 계약 후 · 내 정보 · 온보딩 화면 영어 문구.
+// 계약 전 · 계약 후 · 내 정보 · 온보딩 · 쉬운 말 화면 영어 문구.
 // 공통 · 계약 중 · 일정관리 문구(en.ts)와 파일을 나눠, 두 사람이 같은 파일을 동시에 고치다 충돌하지 않게 한다.
 // 키 구조는 ko.ts 와 같다. 기관 · 법 이름은 처음 나올 때 영어 설명을 붙인다.
 import type { Resource } from "@/i18n";
@@ -413,7 +413,8 @@ const en = {
       freshFile: "Upload a registry copy taken today",
       toTimeline: "Back to timeline",
       ask: "Write a question for the agent",
-      askSoon: "Writing questions is coming soon",
+      askDraft:
+        "A new mortgage that was not on the registry before the contract has appeared. I want to ask when and why it was set up.",
       checkedDone: "I checked with the agent and landlord",
       retryFinish: "Save as done again",
       autoFinishFailed:
@@ -447,6 +448,70 @@ const en = {
         loanNone: "No new mortgages that weren't on the pre-contract registry",
       },
     },
+  },
+  easy: {
+    title: {
+      REPHRASE: "Real estate wording",
+      INTERPRET: "Real estate explainer",
+    },
+    desc: {
+      REPHRASE: "We turn what you want to say into real estate terms",
+      INTERPRET: "We explain hard real estate messages in plain words",
+    },
+    modeLabel: "What do you need?",
+    mode: {
+      REPHRASE: "Use real estate terms",
+      INTERPRET: "Explain real estate terms",
+    },
+    inputLabel: {
+      REPHRASE: "What you, the tenant, want to say",
+      INTERPRET: "Message from your agent or landlord",
+    },
+    placeholder: {
+      REPHRASE: "e.g. I want to move out when the contract ends and get my deposit back safely",
+      INTERPRET: "e.g. Please restore the property to its original condition by the expiry date",
+    },
+    count: "{{length}} / {{max}} characters",
+    submit: {
+      REPHRASE: "Convert",
+      INTERPRET: "Explain",
+    },
+    resultTitle: {
+      REPHRASE: "In real estate terms",
+      INTERPRET: "In plain words",
+    },
+    example: {
+      REPHRASE: {
+        in: "I want to move out when the contract ends and get my deposit back safely.",
+        out: "Notice of refusal to renew the lease upon expiry, and request for return of the lease deposit",
+      },
+      INTERPRET: {
+        in: "We notify you of our refusal to renew the lease at its expiry. Please restore the property to its original condition by the expiry date and discuss the move-out schedule.",
+        out: "They will not extend the contract and want you to move out. When you leave, return the home as it was at first (restoration), and agree on the move-out date together (handover).",
+      },
+    },
+    rephraseKorean: "This is for your landlord or agent, so it will be written in Korean.",
+    disclaimer: "For reference only. It has no legal effect",
+    copy: "Copy",
+    copied: "Copied",
+    copyManually: "Could not copy automatically. Press and hold the text to copy it.",
+    remaining: "{{count}} left today",
+    privacy:
+      "Your text is sent to Google's AI (Gemini) to get an answer. Names, phone numbers and account numbers are hidden and nothing is saved, but do not enter personal details such as ID numbers.",
+    tooLong: "You can write up to 200 characters. Please shorten it.",
+    empty: "Please enter some text",
+    error: {
+      RATE_LIMITED: "You have used all 10 tries for today. You can use it again after midnight.",
+      AI_QUOTA_EXCEEDED: "Today's limit has been reached. Please try again tomorrow.",
+      failed: "We could not get an answer. Please try again in a moment.",
+    },
+    signedOut: {
+      title: "Sign in to use this",
+      desc: "Each person can use AI 10 times a day, so you need to sign in.",
+      exampleLabel: "How it helps",
+      login: "Sign in",
+    },
+    loadError: "Could not load how many tries are left",
   },
 } satisfies Resource;
 

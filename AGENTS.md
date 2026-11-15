@@ -41,7 +41,7 @@
 | 프론트 | React 19 · TypeScript · Vite · Tailwind 4 · shadcn/ui (radix-nova) · oxlint · Prettier | `frontend/`. `@/` = `src/`. 백엔드 호출은 `src/lib/api.ts` |
 | 데이터 | PostgreSQL 16 · Redis 7 | `infra/docker-compose.yml` |
 | 인프라 | Docker Compose · nginx · GitHub Actions | 대회 제공 **NCP** 서버 1대 + Cloud DB. 배포 순서는 [`docs/배포_NCP.md`](docs/배포_NCP.md) |
-| AI | OpenAI GPT API (카톡 일정 추출 · 특약 대조 · 쉬운 말) | 클라이언트·마스킹은 `backend/.../common/`, 모델은 환경변수로 지정 |
+| AI | OpenAI GPT API (카톡 일정 추출 · 특약 대조) · Google Gemini API (쉬운 말만) | GPT 클라이언트·마스킹은 `backend/.../common/`, Gemini 클라이언트는 `easy/client`. 모델은 환경변수로 지정 |
 
 ## Spring Boot 4 함정 — 3.x 블로그 따라 하면 여기서 막힘
 
