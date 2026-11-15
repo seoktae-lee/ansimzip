@@ -56,7 +56,12 @@ for (const stage of ["POST", "GET", "body"]) {
             if (blocked && ((stage === "POST" && post) || (stage === "GET" && !post)))
                 return stall(options.signal);
             if (blocked && stage === "body" && !post)
-                return { ok: true, status: 200, json: () => stall(options.signal) };
+                return {
+                    ok: true,
+                    status: 200,
+                    text: () => stall(options.signal),
+                    json: () => stall(options.signal),
+                };
             return Response.json(post ? accepted : done);
         });
         const outer = new AbortController();
