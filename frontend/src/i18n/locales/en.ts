@@ -544,6 +544,11 @@ const en: Resource = {
     title: "Check for missing standard clauses",
     intro:
       "Compare your contract with special clauses in the government’s standard residential lease",
+    catalogScope:
+      "We only check the first three special terms on page 2 of the original (revised 2023.10.6). This is not a review of the whole contract. The parties must agree on and fill in the blank dates and amounts.",
+    sourceLink: "View the Ministry of Justice original post · new window",
+    blankNote:
+      "Before sending, check with the agent the blank dates and amounts and what ‘the above special term’ refers to. The app does not change the original text or fill in blanks.",
     checkTitle: "Compare with your contract’s special clauses",
     loading: "Loading original standard clauses",
     error: "Could not load standard clauses",
@@ -574,6 +579,55 @@ const en: Resource = {
     finalTitle: "Check once more before signing",
     finalDesc:
       "Check that requested clauses were added. If so, change the items above to Included.",
+    aiCandidateMark: "AI suggestion · Needs verification",
+    aiConfirmNote:
+      "Items filled from AI suggestions must be checked against the original and contract directly to complete.",
+    ai: {
+      title: "Check with AI first (Optional)",
+      intro:
+        "Paste the special terms from your contract, and AI will compare them with the standard clauses above to suggest matches. AI only compares and does not write new clause text.",
+      rawField: "Contract special terms (Please paste the entire section)",
+      characters: "chars",
+      tooLong: "You can enter up to 3,000 characters. Please paste only the special terms section.",
+      required: "Please enter the special terms text.",
+      mask: "Mask personal info and review",
+      maskedCount: "{{total}} areas masked automatically",
+      maskedField: "Masked special terms (Editable)",
+      notice: "Automatic masking may not catch all personal information.",
+      privacy:
+        "Only phone number patterns are pre-masked on this screen. Other personal info like names or addresses may remain, so please delete them manually. If dates, amounts, or exception terms are missing or masked, comparison becomes difficult. Text is kept only on this screen and erased when you leave. When submitted, the server masks it once more before sending to OpenAI.",
+      approve:
+        "I have checked for remaining personal info and included the entire special terms section.",
+      run: "Compare clauses",
+      retry: "Compare again",
+      restart: "Paste special terms again",
+      pending: "Comparing with official text. Please wait a moment.",
+      discarded: "Text changed. Previous AI suggestions were cleared, so please compare again.",
+      failure: {
+        auth: "Available after signing in. Your entered text is kept on this screen.",
+        rate: "Too many requests right now. Please try again in a moment.",
+        tooLong: "You can enter up to 3,000 characters.",
+        timeout:
+          "Could not verify results. Your input is preserved. Please compare again or select manually below.",
+        failed:
+          "Comparison failed. Your input is preserved. Please compare again or select manually below.",
+      },
+      resultTitle: "AI comparison suggestions",
+      resultNote:
+        "These suggestions are based solely on the pasted special terms. They do not judge the entire contract or its legal validity. Please check the original text and your contract directly.",
+      candidate: {
+        INCLUDED: "Likely included",
+        MISSING: "Not found",
+        UNCLEAR: "Needs checking",
+      },
+      currentChoice: "Current selection: {{choice}}",
+      overwrite:
+        "Applying will replace your currently selected {{total}} items with AI suggestions.",
+      apply: "Apply comparison results",
+      applied: "Applied to review",
+      appliedNote:
+        "AI suggestions have been applied. Please compare the original and contract directly before completing.",
+    },
   },
   step: {
     position: "{{phase}} · {{order}}/{{total}}",

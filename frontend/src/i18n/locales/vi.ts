@@ -541,6 +541,11 @@ const vi: Resource = {
   clauses: {
     title: "Kiểm tra điều khoản mẫu còn thiếu",
     intro: "Đối chiếu hợp đồng với điều khoản đặc biệt trong mẫu hợp đồng thuê nhà của chính phủ",
+    catalogScope:
+      "Chỉ kiểm tra ba điều khoản đặc biệt đầu tiên ở trang 2 của bản gốc (sửa đổi ngày 6/10/2023). Đây không phải là xem xét toàn bộ hợp đồng. Các bên phải thỏa thuận và tự điền ngày, số tiền còn trống.",
+    sourceLink: "Xem bài đăng gốc của Bộ Tư pháp · cửa sổ mới",
+    blankNote:
+      "Trước khi gửi, hãy hỏi môi giới về ngày, số tiền còn trống và nội dung mà ‘điều khoản đặc biệt trên’ nói đến. Ứng dụng không sửa bản gốc hay điền chỗ trống.",
     checkTitle: "Đối chiếu mục điều khoản đặc biệt",
     loading: "Đang tải điều khoản mẫu nguyên văn",
     error: "Không tải được điều khoản mẫu",
@@ -570,6 +575,54 @@ const vi: Resource = {
       "Câu chữ mẫu chưa thẩm định · Chỉ chốt sau khi môi giới có chứng chỉ hoặc chuyên gia pháp lý kiểm tra",
     finalTitle: "Kiểm tra lại trước khi ký",
     finalDesc: "Kiểm tra điều khoản yêu cầu đã được thêm. Nếu đã có, đổi các mục trên thành Đã có.",
+    aiCandidateMark: "Gợi ý AI · Cần tự kiểm tra",
+    aiConfirmNote:
+      "Các mục điền từ gợi ý AI cần được đối chiếu trực tiếp với văn bản gốc và hợp đồng rồi nhấn chọn để hoàn thành.",
+    ai: {
+      title: "Đối chiếu thử bằng AI trước (Tùy chọn)",
+      intro:
+        "Dán nội dung điều khoản đặc biệt trong hợp đồng, AI sẽ so sánh với điều khoản mẫu ở trên và gợi ý kết quả. AI chỉ so sánh, không tự tạo thêm câu chữ.",
+      rawField: "Điều khoản đặc biệt trong hợp đồng (Vui lòng dán toàn bộ)",
+      characters: "ký tự",
+      tooLong: "Có thể nhập tối đa 3.000 ký tự. Vui lòng chỉ dán phần điều khoản đặc biệt.",
+      required: "Vui lòng nhập nội dung điều khoản đặc biệt.",
+      mask: "Ẩn thông tin cá nhân và kiểm tra",
+      maskedCount: "Đã tự động ẩn {{total}} chỗ",
+      maskedField: "Điều khoản đã ẩn (Có thể tự sửa)",
+      notice: "Tự động ẩn có thể không tìm thấy toàn bộ thông tin cá nhân.",
+      privacy:
+        "Màn hình này chỉ ẩn trước định dạng số điện thoại. Thông tin cá nhân khác như tên, địa chỉ có thể còn lại, vui lòng tự xóa. Nếu ngày, số tiền hoặc điều kiện ngoại lệ bị thiếu hoặc bị ẩn, việc so sánh sẽ khó khăn. Văn bản chỉ được lưu trên màn hình này và bị xóa khi rời đi. Khi gửi đi, máy chủ sẽ ẩn thêm một lần nữa trước khi gửi cho OpenAI.",
+      approve:
+        "Tôi đã tự kiểm tra thông tin cá nhân còn lại và đã nhập đầy đủ toàn bộ phần điều khoản đặc biệt.",
+      run: "Đối chiếu điều khoản",
+      retry: "Đối chiếu lại",
+      restart: "Dán lại điều khoản",
+      pending: "Đang so sánh với văn bản chính thức. Vui lòng đợi trong giây lát.",
+      discarded: "Văn bản đã thay đổi. Gợi ý AI trước đó đã bị xóa, vui lòng đối chiếu lại.",
+      failure: {
+        auth: "Có thể dùng sau khi đăng nhập. Văn bản đã nhập vẫn được giữ trên màn hình.",
+        rate: "Hiện có quá nhiều yêu cầu, chưa thể đối chiếu. Vui lòng thử lại sau giây lát.",
+        tooLong: "Có thể nhập tối đa 3.000 ký tự.",
+        timeout:
+          "Không thể xác nhận kết quả. Nội dung nhập vẫn được giữ. Vui lòng đối chiếu lại hoặc tự chọn bên dưới.",
+        failed:
+          "Không thể đối chiếu. Nội dung nhập vẫn được giữ. Vui lòng đối chiếu lại hoặc tự chọn bên dưới.",
+      },
+      resultTitle: "Gợi ý đối chiếu AI",
+      resultNote:
+        "Đây là gợi ý chỉ dựa trên phần điều khoản đặc biệt đã dán. Không đánh giá toàn bộ hợp đồng hay hiệu lực pháp lý. Vui lòng trực tiếp xem văn bản gốc và hợp đồng để kiểm tra.",
+      candidate: {
+        INCLUDED: "Có vẻ đã có",
+        MISSING: "Không tìm thấy",
+        UNCLEAR: "Cần kiểm tra",
+      },
+      currentChoice: "Nội dung đang chọn: {{choice}}",
+      overwrite: "Nếu áp dụng, {{total}} mục đang chọn sẽ được đổi thành gợi ý của AI.",
+      apply: "Áp dụng kết quả đối chiếu",
+      applied: "Đã áp dụng vào xem xét",
+      appliedNote:
+        "Đã áp dụng gợi ý AI. Vui lòng tự đối chiếu văn bản gốc và hợp đồng trước khi hoàn thành.",
+    },
   },
   step: {
     position: "{{phase}} · {{order}}/{{total}}",
