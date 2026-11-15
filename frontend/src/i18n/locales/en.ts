@@ -1,9 +1,167 @@
-// 번역 전. 빈 키는 한국어(ko)로 대신 보인다(i18n/index.ts 의 fallbackLng).
-// 번역할 때는 ko.ts 와 같은 키 구조로 채운다.
+// 로그인·계약 중·일정관리·공통 문구. 한국어 전송 문안은 원문을 유지한다.
 import type { Resource } from "@/i18n";
 
 const en: Resource = {
+  ledgerLookup: {
+    source: "Building HUB · checked {{time}}",
+    status: {
+      MATCHED: "We checked the exclusive-use area for the building and unit you entered.",
+      NOT_FOUND:
+        "We couldn't find the building and unit you entered. Check the building and unit and the original record.",
+      AMBIGUOUS:
+        "There are several records for the same building and unit, so we didn't pick one. Check the original record.",
+      NOT_REQUESTED: "Enter the unit number to compare that unit.",
+      INCOMPLETE:
+        "The unit record is missing information such as the area, so we didn't compare it. Check the original record.",
+    },
+  },
+  taskSave: {
+    checking: "Checking your sign-in status.",
+    sessionError: "Could not check your sign-in status. Please try again.",
+    note: "Tap Done after checking. Skipping does not count as completion.",
+    auth: "Sign in to save completion, then tap the button again.",
+    failed: "Could not confirm the save. Your input is still here. Tap the same button to retry.",
+    saving: "Saving task status.",
+    loading: "Loading saved dates and task status.",
+    loadError:
+      "Could not load the timeline. Any data shown is from the last response. Please reload.",
+  },
+  taskDetail: {
+    noticeTitle: "Completion saving is not ready yet",
+    inputDraft: "Input on this screen is not saved when you move to the next check.",
+    notSaved: "You can read the guidance now. Moving on will not mark this task as done.",
+    nextProxy: "Next · Representative authorization",
+    nextAgent: "Next · Agent registration",
+    nextLedger: "Next · Contract and records",
+    nextClauses: "Next · Standard clauses",
+    timeline: "Back to timeline",
+  },
+  extractionStorage: {
+    liveNote:
+      "Dates are saved only when you tap Confirm. Your other events stay as they are. Notifications are not scheduled yet.",
+    note: "Confirmed sample dates will be saved. AI extraction and notifications are not connected yet.",
+  },
+  scheduleStorage: {
+    note: "Dates and events you add are saved on the server. Notifications are not scheduled yet.",
+    conditionsFailed:
+      "Your dates were saved, but the contract terms were not. Your terms are still here. Please save again.",
+    conflict:
+      "The schedule changed on another screen. Nothing was overwritten. Reload before editing again.",
+    reload: "Reload saved schedule",
+    reloadNote: "Reloading replaces your current input with the saved schedule.",
+    invalid:
+      "Check dates, times, event names and the limit of 100 extra events. Your input is still here.",
+    loading: "Loading saved schedule.",
+    loadError:
+      "Could not load the schedule. Any dates shown are from the last response. Please reload.",
+    retry: "Reload",
+    taskPending:
+      "Dates and added events are saved. Saving completion for tasks on the right is not ready yet.",
+  },
+  emptySchedule: {
+    manual: "Enter dates manually",
+    dateHint: "Include the part that mentions the dates.",
+    shortHint: "For long chats, copy only the parts about dates.",
+    manualHint: "If no dates are found, you can enter them manually.",
+    discarded: "The pasted chat has already been deleted.",
+    partial: "Only some dates were found. Add the rest under Edit dates.",
+  },
+  loginNotice: {
+    googleFailed: "Google sign-in did not finish. Try again or continue with Kakao.",
+    googleCancelled: "Google sign-in was cancelled. Try again or choose another option.",
+    failed: "Kakao sign-in did not finish. Try again or continue with Google.",
+    cancelled: "Kakao sign-in was cancelled. Try again or choose another option.",
+    devFailed: "Developer sign-in failed. Check the backend connection and try again.",
+  },
+  extraSchedule: {
+    title: "Add another event",
+    editTitle: "Edit event",
+    intro: "What is the event?",
+    kinds: {
+      MOVE_IN: "Moving day",
+      MOVE_IN_REPORT: "Move-in registration",
+      FIXED_DATE: "Certified date",
+      INTERIM_PAYMENT: "Interim payment",
+      CUSTOM: "Custom",
+    },
+    name: "Event name",
+    date: "Date",
+    time: "Time (optional)",
+    save: "Add event",
+    update: "Save changes",
+    close: "Close",
+    edit: "Edit this event",
+    invalid: "Check the event name (1–30 characters), date and time.",
+    note: "Moving day and move-in registration are separate. D-Days and notifications are not calculated or scheduled yet.",
+  },
+  scheduleReview: {
+    liveError:
+      "We couldn't analyze the dates. Your input is still here. Try again shortly or enter the dates yourself.",
+    liveNote:
+      "The redacted chat is sent to OpenAI to find the initial payment, balance payment and agent fee dates. Nothing is saved until you confirm.",
+    livePending: "Finding dates in the chat. Please wait a moment.",
+    prepare: "Review redacted text",
+    title: "Review the redacted chat",
+    intro: "Delete or replace any names, phone numbers or addresses that remain.",
+    maskedCount: "{{total}} parts redacted automatically",
+    field: "Redacted chat (editable)",
+    characters: "characters",
+    required: "Enter a chat that includes dates",
+    notice: "Automatic redaction may miss personal information",
+    privacy:
+      "Only participant labels and some mobile-number formats are redacted. Names in messages and other personal data may remain. The chat stays only on this screen and is deleted when you leave.",
+    approve: "I checked and removed the remaining personal information",
+    error: "Could not prepare the example. Please retry.",
+    restart: "Paste the chat again",
+    previewNote: "Development example · No chat is sent or analyzed by AI",
+  },
+  extraction: {
+    liveCheck:
+      "This date may be in the past or out of order. Check it against the original chat yourself.",
+    liveIntro: "Check that the dates and times found match the chat.",
+    liveEvidence: "Extracted date. Compare it with the original chat yourself.",
+    liveNotice:
+      "For now we find the initial payment, balance payment and agent fee dates, and the initial payment time. Enter other events yourself.",
+    title: "Review found dates",
+    count: "{{total}} events found",
+    intro: "Check the dates before adding them. The sample reference date is 2026-11-01.",
+    cards: "Found events",
+    emptyTitle: "No dates found in the chat",
+    emptyIntro: "Paste the parts about dates again, or enter dates manually.",
+    invalid: "Check the dates and their order. You can fix them under Edit dates.",
+    check: "Needs checking",
+    registryNotice:
+      "Registry records can change after checking on contract day. Check the original again immediately before paying the balance.",
+    registryPending:
+      "Registry recheck dates and notifications are not scheduled automatically yet.",
+    exampleNotice:
+      "These dates and quotes are fixed development examples, not results from your pasted chat.",
+    confirm: "Confirm and add to timeline",
+    edit: "Edit dates",
+    restart: "Paste chat again",
+    notSaved: "Preview only · Not saved to the server",
+    pendingTitle: "Finding dates in the chat",
+    pendingIntro: "Preparing sample results. No real AI analysis is performed.",
+    maskStep: "Review redacted chat",
+    prepareStep: "Prepare sample dates",
+    resultStep: "Open review screen",
+    cancel: "Stop",
+    cancelNote: "Stopping also deletes the redacted chat immediately",
+    errorTitle: "Could not find dates",
+    errorIntro:
+      "Could not prepare the example. The chat was deleted. Retry the example or paste a new chat.",
+    retry: "Retry example",
+  },
   schedulePaste: {
+    livePrivacyBody:
+      "The original chat stays only on this screen and is cleared when you leave. You first check the redacted text yourself, then it is sent to OpenAI.",
+    title: "Paste a KakaoTalk chat to find dates",
+    intro: "Copy the part where you discussed dates with the agent or landlord",
+    inputLabel: "KakaoTalk chat to check",
+    placeholder: "Tap here to paste your chat",
+    count: "{{length}} / {{max}} characters",
+    paste: "Paste",
+    pasting: "Pasting",
     choiceTitle: "How would you like to paste?",
     choiceDescription:
       "Your current text stays until you choose. Replace all will replace what you have entered.",
@@ -17,6 +175,462 @@ const en: Resource = {
       "No conversation was copied. Your current text is unchanged. Copy some text and try again.",
     clipboardTooLong:
       "The copied text exceeds 3,000 characters and was not pasted. Your current text is unchanged. Copy only the part with dates.",
+    tooLong: "Up to 3,000 characters. Keep only the parts about dates.",
+    clipboardHelp:
+      "Could not paste automatically. Press and hold the field or use your keyboard to paste.",
+    privacyTitle: "The original chat is not stored",
+    privacyBody:
+      "Input stays only on this screen. It is cleared when you switch to Manual or leave. Once analysis is connected, names and phone numbers will be redacted before sending.",
+    loading: "Checking sign-in status",
+    loadError: "Could not check sign-in status. Please retry.",
+    retryLoad: "Check again",
+    find: "Find dates",
+    retryCheck: "Try again",
+    checkError: "Could not finish the input-check example. Your chat is still here. Please retry.",
+    checked:
+      "Input length checked. This example does not analyze dates. Results review will be connected later.",
+    loginNote: "Tap the input field to sign in",
+    previewNote: "Input-check example · No chat is sent or analyzed",
+    pendingNote: "Date analysis is not ready yet. Your chat is not being sent.",
+  },
+  scheduleManual: {
+    mode: "How to enter dates",
+    auto: "Automatic",
+    manual: "Manual",
+    title: "Enter dates manually",
+    optional: "Enter only confirmed dates. Leave unknown dates blank.",
+    fields: {
+      downPaymentDate: "Initial payment date",
+      balanceDate: "Balance payment date",
+      brokerFeeDate: "Agent fee payment date",
+      registryCheckDate: "Registry check date",
+    },
+    hints: {
+      downPaymentDate: "The day you sign the contract",
+      balanceDate: "Check the balance payment date in your contract",
+      brokerFeeDate: "Usually paid on the balance payment date",
+      registryCheckDate:
+        "A morning recheck on balance day will be added once the server is connected",
+      registryCheckExtracted: "Date found in the chat. Edit or remove it if incorrect",
+    },
+    time: "Time (optional)",
+    date: "Date",
+    extra: "Other events {{count}}",
+    eventTitle: "Event name (up to 30 characters)",
+    remove: "Delete this event",
+    add: "Add another event",
+    loading: "Loading contract dates",
+    loadError: "Could not load dates. Please retry.",
+    retry: "Reload",
+    save: "Save to timeline",
+    retrySave: "Save again",
+    saveError: "Could not save changes. Your input is still here. Please retry.",
+    pending: "Only date loading is connected. Saving is not ready yet.",
+    loginNote: "Sign in to enter dates",
+    previewNote: "Development preview · No server saving or notification scheduling",
+    autoTitle: "Find dates in a chat",
+    autoPending:
+      "Chat date extraction will be connected later. Your manually entered dates are kept.",
+    errors: {
+      date: "Enter a valid date as YYYY-MM-DD",
+      time: "Enter a time from 00:00 to 23:59",
+      order: "Balance payment must be on or after the initial payment date",
+      required: "Fill in this field",
+      long: "Keep the event name within 30 characters",
+      amount: "Enter numbers only (e.g. 8000 or 32.5)",
+      amountRange: "Enter 100 billion won or less",
+    },
+    conditions: {
+      title: "Contract terms",
+      desc: "Used to calculate the move-in registration deadline and whether a lease report is required. Leave blank if you don't know.",
+      moveInDate: "Move-in date (optional)",
+      moveInHint: "If left blank, we assume you move in on the balance payment date",
+      leaseType: "Lease type",
+      JEONSE: "Jeonse",
+      MONTHLY: "Monthly rent",
+      deposit: "Security deposit",
+      monthlyRent: "Monthly rent",
+      unit: "×10,000 KRW",
+      note: "A lease report is required if the deposit is over 60 million won or the monthly rent is over 300,000 won.",
+      law: "Enforcement Decree of the Act on Report on Real Estate Transactions, Article 4-3",
+    },
+  },
+  app: {
+    name: "AnsimZip",
+    schedule: "Schedule",
+    back: "Back",
+  },
+  tab: {
+    timeline: "Timeline",
+    easy: "Plain language",
+    me: "My profile",
+  },
+  phase: {
+    BEFORE: "Before signing",
+    DURING: "At signing",
+    AFTER: "After signing",
+  },
+  timeline: {
+    duringTitle: "Contract signing timeline",
+    myEvents: "My events",
+    myTasks: "Tasks",
+    duringHeading: "Check when signing",
+    contractDay: "Contract signing day",
+    balanceDay: "Balance payment day",
+    dateUnknown: "Date not set",
+    today: "Today",
+    finished: "Finished",
+    emptyEvents: "Add dates to see your events here",
+    balanceRegistryNote: "Check the registry again before you send the balance payment",
+    balanceNote: "Balance-day tasks continue in the After signing tab",
+    complete: "{{count}} signing-day tasks completed",
+    nextTask: "Next: {{order}} · {{title}}",
+    nextBalance: "Next: balance payment on {{date}}",
+    nextAfter: "Continue with tasks after signing",
+    skippedRemain: "Some tasks were left for later",
+    source: {
+      CONTRACT: "Contract date",
+      USER: "Added manually",
+      EXTRACTED: "From KakaoTalk",
+    },
+    taskTitle: {
+      AGENT_LICENSE: "Check agent registration",
+      CONTRACT_LEDGER_MATCH: "Compare contract and records",
+    },
+  },
+  identity: {
+    title: "Check that you are signing with the landlord",
+    intro: "A first check against impersonation. Compare the ID with the property registry.",
+    ownerTitle: "Landlord named in the registry",
+    inApp: "In app",
+    manual: "Check yourself",
+    link: "Link",
+    basisHelp: "Enter the name on the ID to compare it with the owner in your saved registry.",
+    basisId: "Compared with · Registry result #{{id}}",
+    issuedAt: "Issued · {{date}} (Korea time)",
+    issuedAtUnknown: "We couldn't read when the registry was issued. Check the original registry.",
+    basisCaution:
+      "We compare with the latest result where the owner's name was read. If you checked several homes, make sure the original is the registry of the home you are renting.",
+    nameLabel: "Name on the ID",
+    namePrivacy:
+      "The name is sent only when you tap Compare and is not saved. Do not enter a date of birth, ID number or photo.",
+    checkName: "Compare name",
+    checking: "Comparing the name",
+    loginToCheck: "Sign in to compare the name",
+    retryCheck: "Try comparing again",
+    checkFailed: "We couldn't compare. Check the name you entered and try again.",
+    noRegistryResult:
+      "There is no owner information to compare with. Upload the PDF in the pre-contract registry check.",
+    nameMatched: "The name you entered matches one of the owners in the registry",
+    matchLimit:
+      "This only compares names. Check the person, the contract and the ID in front of you yourself, and verify the ID below.",
+    ownerSummary: "{{name}} · {{count}} owners",
+    ownerSection: "Owner in Section A",
+    registrySource: "Read from the registry uploaded on {{date}}",
+    first: "Do this first",
+    emptyTitle: "Check the property registry first",
+    emptyDesc:
+      "Prepare a registry PDF viewed today on IROS. Continue from the pre-contract registry check.",
+    openRegistry: "Open pre-contract registry check",
+    openIros: "View registry on IROS",
+    compareTitle: "Compare with the ID",
+    compareDesc:
+      "Do the person in front of you, the contract signer and the registered owner have the same name and date of birth?",
+    locked: "Check the registry before comparing",
+    same: "They match",
+    different: "They differ",
+    mismatchDesc:
+      "Ask why before signing. A name change or representative may explain it. For a representative, check authorization in task 2.",
+    questionLabel: "Message to ask the agent (Korean)",
+    question: "신분증 이름이 등기부 소유자와 달라서요. 어떻게 된 건지 설명해 주실 수 있을까요?",
+    copy: "Copy Korean message",
+    copied: "Message copied",
+    copyManual: "Could not copy automatically. Press and hold or select the text above to copy it.",
+    verifyTitle: "Check whether the ID is genuine",
+    gov24: "Government24",
+    phone: "Call 1382",
+    efine: "E-Fine",
+    residentId: "Korean resident ID card",
+    driverId: "Driver’s license",
+    multipleTitle: "If there are multiple owners or a company",
+    multipleDesc:
+      "For multiple owners, signing with all of them is recommended. For a company, check its corporate seal certificate and the representative’s ID.",
+    proxy: "Go to task 2: Representative",
+    note: "Not legal advice. If unsure, ask the agent directly.",
+  },
+  proxy: {
+    title: "Did someone come on the landlord’s behalf?",
+    intro: "Without documents authorizing the representative, the contract may be invalid.",
+    visitorQuestion: "Who came to sign?",
+    visitor: {
+      LANDLORD: "The landlord came in person",
+      PROXY: "A representative came",
+    },
+    noDelegation: "No authorization letter check is needed",
+    checkIdentity: "Check the landlord’s identity in task 1",
+    authorizationTitle: "Check the authorization letter",
+    authorizationDesc:
+      "Does it name the landlord and representative, the property address, and authority to receive the security deposit?",
+    sealTitle: "Check the seal certificate",
+    sealDesc:
+      "Check that it is an original issued within 3 months and the seal matches the authorization letter.",
+    openSeal: "Government24 · Verify issued documents",
+    sealMenu: "Choose the relevant document under Government24’s fact and authenticity checks.",
+    phoneTitle: "Call the landlord directly",
+    phoneQuestion1: "① Did you authorize this person to sign?",
+    phoneQuestion2: "② Is the security deposit {{deposit}} and the lease term {{term}}?",
+    phoneQuestion2Empty: "② Do the security deposit and lease term match the contract?",
+    phoneQuestion3: "③ Should I send the security deposit to the landlord’s bank account?",
+    accountTitle: "Name on the receiving account",
+    accountOnlyTitle: "One more check · Receiving account name",
+    accountOnlyDesc:
+      "Even in person, a landlord may give another person’s account. Compare the account name before sending the initial payment.",
+    emptyDesc:
+      "You can still check authorization and ID. Check the registry first to compare the account name.",
+    accountCheckScope:
+      "Enter the account holder name you checked in your bank app to compare it with the owner in the registry. This does not look up the account.",
+    accountNamePrivacy:
+      "The name is sent only when you tap Compare and is not saved. Do not enter an account number or password.",
+    accountNameMatched:
+      "The account holder name you entered matches one of the owners in the registry",
+    accountMatchLimit:
+      "This only compares names. It does not confirm who owns the account or whether the representative is authorized. If a representative came, also check the power of attorney and seal certificate, and call the landlord directly before marking this done.",
+    accountLabel: "Recipient name shown in your banking app",
+    accountPlaceholder: "Account holder name",
+    registryOwner: "Registered owner",
+    notChecked: "Not checked",
+    matched: "The two names match",
+    notMatched:
+      "The account name differs from the registered owner’s name. Ask the agent why before sending money.",
+    namePrivacy: "The name you enter is not stored",
+    note: "Not legal advice",
+  },
+  agent: {
+    title: "Check the agency’s registration",
+    intro:
+      "If a closed office or unlicensed person handles the contract, compensation may be difficult if problems arise.",
+    businessTitle: "Check whether the business is operating",
+    businessLabel: "Business number on the registration certificate",
+    numberPlaceholder: "123-45-67890",
+    numberHelp: "Enter 10 digits. Hyphens are allowed.",
+    lookup: "Check",
+    lookingUp: "Checking",
+    retry: "Check again",
+    loading: "Checking business registration status",
+    errorTitle: "Could not check right now",
+    errorDesc: "Could not get a result. Your number is still here. Please retry.",
+    openHometax: "Check directly on Hometax",
+    directLookup: "For now, check business status directly on Hometax",
+    status: {
+      ACTIVE: "Business is operating",
+      SUSPENDED: "Business is temporarily suspended",
+      CLOSED: "Business has closed",
+      NOT_REGISTERED: "Number not found in National Tax Service records",
+    },
+    activeNote: "Not suspended or closed",
+    source: "National Tax Service · Checked {{time}}",
+    closedDate: "Closed on {{date}}",
+    guidance: {
+      SUSPENDED: "Check VWorld again to see whether it has reopened.",
+      CLOSED:
+        "The number may have changed after an office move. Ask to see the current certificate before signing.",
+      NOT_REGISTERED: "Check all 10 digits. If correct, ask to see the certificate again.",
+    },
+    registeredTitle: "Check the licensed real estate agent",
+    registeredDesc:
+      "Search by registration number or office name to see status, licensed agents and assistants.",
+    openVworld: "VWorld · Real estate agencies",
+    vworldMenu: "Use the real estate agency search menu on VWorld.",
+    personTitle: "Check who is explaining the contract",
+    personDesc:
+      "Does their face match the certificate on the wall? Assistants can show homes, but a licensed agent must explain and sign the contract.",
+    documentTitle: "Get the property disclosure document",
+    documentDesc: "It records the explanation of property rights. Keep a copy signed by the agent.",
+    next: "Next step",
+    note: "This shows tax registration status only. It does not guarantee the agent.",
+  },
+  ledgerInput: {
+    title: "Enter the property and contract details",
+    intro: "Find official records by address and compare them with the contract",
+    addressTitle: "1 · Find the property address",
+    searchLabel: "Property address",
+    searchPlaceholder: "Road-name or lot-number address",
+    searchHelp: "Enter at least 2 characters to search",
+    search: "Search",
+    searching: "Searching",
+    retry: "Search again",
+    loading: "Finding addresses",
+    errorTitle: "Could not find the address right now",
+    errorDesc:
+      "Could not connect to address search. Your address input is still here. Please retry.",
+    noResults: "No addresses found",
+    noResultsDesc: "Check the road name or lot number and try a slightly different address.",
+    results: "Address search results",
+    jibun: "Lot address · {{address}}",
+    selected: "Selected address · {{address}}",
+    pages: "Address results pages",
+    previous: "Previous",
+    next: "Next",
+    page: "Page {{current}} / {{total}}",
+    fieldsTitle: "2 · Details in the contract",
+    dong: "Building (optional)",
+    ho: "Unit (optional)",
+    use: "Use (optional)",
+    area: "Exclusive-use area (m²)",
+    optional: "Leave blank if not in the contract",
+    areaHelp: "Enter the number from the contract. Use a dot (.) for decimals.",
+    compare: "Compare with official records",
+    note: "Building record data is fetched each time and is not stored",
+    edit: "Edit your input",
+    comparisonTitle: "Contract and record comparison",
+  },
+  ledgerCompare: {
+    title: "Compare the contract with official records",
+    intro:
+      "Even one wrong digit in the unit number may make your security deposit harder to protect later",
+    sourceTitle: "Load official records",
+    change: "Change · Edit input",
+    loading: "Checking official records",
+    error: "Could not load official records",
+    retry: "Reload",
+    noBuilding: "No building record has been checked yet. View the original on Government24.",
+    noRegistry: "Check the property registry first to compare the landlord’s name",
+    registryDate: "Compared with · Pre-contract registry ({{date}})",
+    sources:
+      "Building, unit, use and exclusive-use area are compared with the building record; the landlord's name is compared with the property registry",
+    ownerLabel: "Landlord name written in the contract",
+    ownerPrivacy:
+      "The name is sent only for the comparison. It is not stored in the browser and is cleared when you edit, leave or switch accounts",
+    ownerCheck: "Compare with the registry name",
+    ownerChecking: "Comparing the name",
+    ownerRetry: "Try comparing again",
+    ownerFailed: "We couldn't compare the name. Your input is still here. Please tap again",
+    ownerLogin: "Sign in to compare the name",
+    ownerBasis: "Compared with · Registry result #{{id}}",
+    ownerTime: "Issued · {{time}} (Korea time)",
+    ownerTimeUnknown: "We couldn't read when the registry was issued. Check the original registry",
+    ownerCaution:
+      "We compare with the latest registry where the owner's name was read. It may be a different home, so check in the original that it matches the address, building and unit above. A matching name does not guarantee ownership or that the contract is safe",
+    ownerSameHouse:
+      "I checked in the original that the compared registry is for the same home as the address, building and unit above",
+    tableTitle: "Compare side by side",
+    item: "Item",
+    contract: "Contract",
+    official: "Official records",
+    row: {
+      unit: "Building / Unit",
+      owner: "Landlord",
+      use: "Use",
+      area: "Exclusive-use area",
+    },
+    blank: "Blank",
+    unchecked: "Not checked",
+    identityResult: "Landlord name you entered",
+    owner: {
+      MATCHED: "Names match",
+      NOT_MATCHED: "Names differ",
+      NOT_PROVIDED: "Name not checked",
+      NO_REGISTRY: "No registry available",
+    },
+    checkNote: "Needs checking · Review differences or blanks in the originals and ask the agent",
+    datesTitle: "Check the payment dates",
+    datesDesc: "Compare the contract’s initial and balance payment dates with your schedule",
+    datesConfirmed: "I checked the contract dates against my schedule",
+    violationTitle: "Check the unauthorized-building notation",
+    gov24: "Government24 · Building records",
+    next: "View the next task",
+  },
+  clauses: {
+    title: "Check for missing standard clauses",
+    intro:
+      "Compare your contract with special clauses in the government’s standard residential lease",
+    catalogScope:
+      "We only check the first three special terms on page 2 of the original (revised 2023.10.6). This is not a review of the whole contract. The parties must agree on and fill in the blank dates and amounts.",
+    sourceLink: "View the Ministry of Justice original post · new window",
+    blankNote:
+      "Before sending, check with the agent the blank dates and amounts and what ‘the above special term’ refers to. The app does not change the original text or fill in blanks.",
+    checkTitle: "Compare with your contract’s special clauses",
+    loading: "Loading original standard clauses",
+    error: "Could not load standard clauses",
+    empty: "No standard clauses are available to check",
+    unavailable: "Load the original clause list before comparing",
+    retry: "Reload",
+    clauseNumber: "Standard clause {{number}}",
+    status: {
+      INCLUDED: "Included in the contract",
+      MISSING: "Missing from the contract",
+      UNCLEAR: "Needs checking",
+    },
+    choice: {
+      INCLUDED: "Included",
+      MISSING: "Missing",
+      UNCLEAR: "Not sure",
+    },
+    unclearNote: "If unsure, review the original alongside your contract and ask the agent",
+    requestTitle: "Ask to add missing clauses",
+    requestLabel: "Message to send · Original standard contract wording",
+    finishChoices: "Check every item first. Unclear items still need checking.",
+    copy: "Copy KakaoTalk message",
+    originalNote:
+      "Clauses are copied exactly from the standard contract. The app does not write new clauses.",
+    copied: "Message copied",
+    reviewNote:
+      "Unreviewed sample wording · To be finalized after review by a licensed agent or legal professional",
+    finalTitle: "Check once more before signing",
+    finalDesc:
+      "Check that requested clauses were added. If so, change the items above to Included.",
+    aiCandidateMark: "AI suggestion · Needs verification",
+    aiConfirmNote:
+      "Items filled from AI suggestions must be checked against the original and contract directly to complete.",
+    ai: {
+      title: "Check with AI first (Optional)",
+      intro:
+        "Paste the special terms from your contract, and AI will compare them with the standard clauses above to suggest matches. AI only compares and does not write new clause text.",
+      rawField: "Contract special terms (Please paste the entire section)",
+      characters: "chars",
+      tooLong: "You can enter up to 3,000 characters. Please paste only the special terms section.",
+      required: "Please enter the special terms text.",
+      mask: "Mask personal info and review",
+      maskedCount: "{{total}} areas masked automatically",
+      maskedField: "Masked special terms (Editable)",
+      notice: "Automatic masking may not catch all personal information.",
+      privacy:
+        "Only phone number patterns are pre-masked on this screen. Other personal info like names or addresses may remain, so please delete them manually. If dates, amounts, or exception terms are missing or masked, comparison becomes difficult. Text is kept only on this screen and erased when you leave. When submitted, the server masks it once more before sending to OpenAI.",
+      approve:
+        "I have checked for remaining personal info and included the entire special terms section.",
+      run: "Compare clauses",
+      retry: "Compare again",
+      restart: "Paste special terms again",
+      pending: "Comparing with official text. Please wait a moment.",
+      discarded: "Text changed. Previous AI suggestions were cleared, so please compare again.",
+      failure: {
+        auth: "Available after signing in. Your entered text is kept on this screen.",
+        rate: "Too many requests right now. Please try again in a moment.",
+        tooLong: "You can enter up to 3,000 characters.",
+        timeout:
+          "Could not verify results. Your input is preserved. Please compare again or select manually below.",
+        failed:
+          "Comparison failed. Your input is preserved. Please compare again or select manually below.",
+      },
+      resultTitle: "AI comparison suggestions",
+      resultNote:
+        "These suggestions are based solely on the pasted special terms. They do not judge the entire contract or its legal validity. Please check the original text and your contract directly.",
+      candidate: {
+        INCLUDED: "Likely included",
+        MISSING: "Not found",
+        UNCLEAR: "Needs checking",
+      },
+      currentChoice: "Current selection: {{choice}}",
+      overwrite:
+        "Applying will replace your currently selected {{total}} items with AI suggestions.",
+      apply: "Apply comparison results",
+      applied: "Applied to review",
+      appliedNote:
+        "AI suggestions have been applied. Please compare the original and contract directly before completing.",
+    },
+  },
+  step: {
+    position: "{{phase}} · {{order}}/{{total}}",
   },
   auth: {
     sheetTitle: "Sign in to save your schedule",
@@ -34,12 +648,165 @@ const en: Resource = {
     later: "Maybe later",
     note: "We only request an account ID. We do not request your email, name or phone number.",
   },
-  loginNotice: {
-    failed: "Kakao sign-in did not finish. Try again or continue with Google.",
-    googleFailed: "Google sign-in did not finish. Try again or continue with Kakao.",
-    cancelled: "Kakao sign-in was cancelled. Try again or choose another option.",
-    googleCancelled: "Google sign-in was cancelled. Try again or choose another option.",
-    devFailed: "Developer sign-in failed. Check the backend connection and try again.",
+  checkResult: {
+    NO_ISSUE: "No notable findings",
+    NEEDS_CHECK: "Needs checking",
+    VIOLATION: "Contract clause violation",
+  },
+  taskStatus: {
+    TODO: "To do",
+    DONE: "Done",
+    SKIPPED: "Later",
+  },
+  fieldError: {
+    REQUIRED: "Required",
+    INVALID_FORMAT: "Check the format",
+    OUT_OF_RANGE: "Outside the allowed range",
+    TOO_LONG: "Too long",
+  },
+  upload: {
+    title: "Upload property registry PDF",
+    hint: "PDF viewed on IROS · Up to 10MB",
+    choose: "Choose file",
+    change: "Choose another file",
+    privacy: "The PDF is deleted immediately after analysis",
+    notPdf: "Only PDF files are accepted",
+    tooLarge: "File must be 10MB or smaller",
+  },
+  registryNotice: {
+    checkOriginal: "Check the original property registry yourself",
+    notLegalAdvice: "Not legal advice. Check the originals and consult a qualified professional.",
+  },
+  loading: {
+    keepOpen: "Results remain available for 30 minutes even if you close this screen",
+    timedOut: "This is taking longer than expected. Please try again shortly.",
+  },
+  jobStep: {
+    ADDRESS: "Check address",
+    OWNERSHIP: "Check ownership",
+    MORTGAGE: "Check mortgages",
+    RESTRICTION: "Check seizures and provisional seizures",
+  },
+  link: {
+    open: "Open in a new window",
+    identityGov24: {
+      title: "Government24",
+      desc: "Verify Korean resident ID",
+    },
+    efine: {
+      title: "E-Fine",
+      desc: "Verify driver’s license",
+    },
+    rtms: {
+      title: "Real Estate Transaction Management System",
+      desc: "Report a residential lease",
+    },
+    khug: {
+      title: "Korea Housing & Urban Guarantee Corporation (HUG)",
+      desc: "Jeonse deposit return guarantee",
+    },
+    hikorea: {
+      title: "Hi Korea",
+      desc: "Report a foreign resident’s address change",
+    },
+    gov24: {
+      title: "Government24",
+      desc: "Move-in registration · Building records",
+    },
+    hometax: {
+      title: "Hometax",
+      desc: "Check unpaid national taxes",
+    },
+    wetax: {
+      title: "Wetax",
+      desc: "Check unpaid local taxes",
+    },
+    iros: {
+      title: "Internet Registry Office (IROS)",
+      desc: "View property registry",
+    },
+    vworld: {
+      title: "VWorld",
+      desc: "Search real estate agencies",
+    },
+    realtyprice: {
+      title: "Real Estate Public Price Information",
+      desc: "Find public apartment prices",
+    },
+  },
+  task: {
+    REGISTRY_BEFORE_CONTRACT: {
+      title: "Check address and debts in the registry",
+    },
+    DEPOSIT_RATIO: {
+      title: "Compare deposit with the public price",
+    },
+    RENT_CONVERSION: {
+      title: "Check deposit-to-rent conversion rate",
+    },
+    DEFAULTER_LIST: {
+      title: "Search the public defaulter list",
+    },
+    LANDLORD_TAX: {
+      title: "Check the landlord’s unpaid taxes",
+    },
+    LANDLORD_IDENTITY: {
+      title: "Check the landlord’s identity",
+    },
+    PROXY_CHECK: {
+      title: "Check representative authorization",
+    },
+    AGENT_LICENSE: {
+      title: "Check agent registration and business status",
+    },
+    CONTRACT_LEDGER_MATCH: {
+      title: "Compare contract and building records",
+    },
+    STANDARD_CLAUSE: {
+      title: "Compare standard clauses",
+    },
+    REGISTRY_BEFORE_BALANCE: {
+      title: "Check the registry before the balance payment",
+    },
+    MOVE_IN_REPORT: {
+      title: "Register move-in after paying the balance",
+    },
+    LEASE_REPORT: {
+      title: "Report the residential lease",
+    },
+    REGISTRY_AFTER_MOVE_IN: {
+      title: "Recheck registry the day after move-in registration",
+    },
+    DEPOSIT_GUARANTEE: {
+      title: "Apply for deposit return guarantee",
+    },
+    RESIDENCE_CHANGE_REPORT: {
+      title: "Report change of residence",
+    },
+  },
+  eventType: {
+    CONTRACT: "Signing day",
+    DOWN_PAYMENT: "Initial payment",
+    INTERIM_PAYMENT: "Interim payment",
+    BALANCE: "Balance payment day",
+    MOVE_IN: "Moving day",
+    MOVE_IN_REPORT: "Move-in registration",
+    BROKER_FEE: "Agent fee",
+    LEASE_END: "Lease end date",
+    OTHER: "My event",
+  },
+  error: {
+    NETWORK: "Check your internet connection",
+    EXTERNAL_API_FAILED: "The external service is not responding",
+    EXTERNAL_API_TIMEOUT: "The external service is not responding",
+    LLM_FAILED: "Please try again",
+    RATE_LIMITED: "Please try again shortly",
+    INTERNAL_ERROR: "Please try again shortly",
+    retry: "Retry",
+  },
+  placeholder: {
+    title: "{{name}} screen",
+    desc: "This screen is not built yet. Owner: {{owner}}",
   },
 };
 

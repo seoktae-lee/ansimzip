@@ -19,6 +19,11 @@ export type Resource = DeepPartial<typeof ko>;
 
 export const LANGUAGES: Language[] = ["ko", "en", "zh", "vi", "ja"];
 
+// 네이티브 날짜 입력·스크린리더도 화면 언어를 따르게 한다.
+i18n.on("languageChanged", (language) => {
+  if (typeof document !== "undefined") document.documentElement.lang = language;
+});
+
 void i18n.use(initReactI18next).init({
   resources: {
     ko: { translation: ko },
