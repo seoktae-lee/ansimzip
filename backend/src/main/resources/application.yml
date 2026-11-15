@@ -103,6 +103,7 @@ ansimzip:
     daily-total: ${EASY_DAILY_TOTAL:200}     # 서비스 전체. Gemini 무료 등급 하루 요청 수보다 낮게
   rate-limit:
     llm-per-hour: 30
+    llm-daily-total: ${LLM_DAILY_TOTAL:300}  # GPT(카톡 추출·특약 대조) 서비스 전체 하루 상한. 계정을 여러 개 만들어도 비용이 여기서 멈춘다
   webpush:                             # 비면 가짜 푸시. 만드는 법은 docs/알림_API.md
     public-key: ${WEBPUSH_PUBLIC_KEY:}
     private-key: ${WEBPUSH_PRIVATE_KEY:}

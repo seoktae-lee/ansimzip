@@ -82,7 +82,9 @@ async function run(
   } catch (cause) {
     if (cause instanceof ClauseCheckError || signal.aborted) throw cause;
     if (isApiError(cause, "AUTH_REQUIRED")) throw new ClauseCheckError("auth");
-    if (isApiError(cause, "RATE_LIMITED")) throw new ClauseCheckError("rate");
+    // 사람당 시간 한도와 서비스 전체 하루 상한 모두 '지금은 많아요, 나중에 다시' 안내로 같다
+    if (isApiError(cause, "RATE_LIMITED") || isApiError(cause, "AI_QUOTA_EXCEEDED"))
+      throw new ClauseCheckError("rate");
     if (isApiError(cause, "TEXT_TOO_LONG")) throw new ClauseCheckError("tooLong");
     if (cause instanceof DOMException) throw cause;
     throw new ClauseCheckError("failed");

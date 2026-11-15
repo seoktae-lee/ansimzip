@@ -140,6 +140,7 @@ GET /api/v1/jobs/{jobId}   (1초 간격, 60초 지나면 프론트가 중단 →
 ### 2-6. 호출 횟수 제한
 
 LLM을 쓰는 API(카톡 추출, 특약 대조)는 사용자(비로그인은 IP)당 **시간당 30회**. 넘으면 `429 RATE_LIMITED`.
+두 API를 합친 서비스 전체 **하루 `LLM_DAILY_TOTAL`회**(기본 300, 한국 시간 자정에 다시 채움). 넘으면 `429 AI_QUOTA_EXCEEDED`. 계정을 여러 개 만들어도 GPT 비용이 여기서 멈추게 하려는 것이다. 사람당 한도에 걸린 요청은 전체 횟수에 넣지 않는다.
 
 쉬운 말은 Gemini 무료 등급 한도 안에서 쓰려고 따로 센다(8-10): 한 사람 **하루 10회**(`429 RATE_LIMITED`), 서비스 전체 **하루 `EASY_DAILY_TOTAL`회**(`429 AI_QUOTA_EXCEEDED`). 날짜는 한국 시간, 자정에 다시 채운다.
 
@@ -1108,7 +1109,7 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 | 오피스텔 기준시가 | 국세청 파일 (API 없음) | 동규 | 없음 | 2026-01-01 고시분 구조 확인 (2026-11-01) |
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
 | 쉬운 말 AI | Google Gemini `generateContent` | 동규(`easy/client`) | `GEMINI_API_KEY`, `GEMINI_MODEL`, `EASY_DAILY_PER_USER`, `EASY_DAILY_TOTAL` | 무료 등급 키(2026-11-14), 모델 `gemini-3.5-flash-lite`(답 1초 안팎. `gemini-3.6-flash`는 생각이 길어 20초를 넘김). 키가 비면 `local`은 연습용 답, `prod`는 `LLM_FAILED`. 한도 숫자는 안 넣으면 기본값(빈 값으로 넣으면 서버가 안 뜸) |
-| LLM | OpenAI GPT Responses API | 석태(`common/ai`) | `OPENAI_API_KEY`, `OPENAI_MODEL` | 운영 값은 `OPENAI_MODEL`, 현재 검증 모델 `gpt-5.4-2026-03-05`(GPT 일정 추출 부록). 키/모델이 없으면 일반 추출은 실패 처리 |
+| LLM | OpenAI GPT Responses API | 석태(`common/ai`) | `OPENAI_API_KEY`, `OPENAI_MODEL`, `LLM_DAILY_TOTAL` | 하루 상한은 안 넣으면 기본 300(2-6). OpenAI 대시보드의 프로젝트 예산 한도도 함께 건다. 운영 값은 `OPENAI_MODEL`, 현재 검증 모델 `gpt-5.4-2026-03-05`(GPT 일정 추출 부록). 키/모델이 없으면 일반 추출은 실패 처리 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 로그인 | 구글 | 석태 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | |
 | 이름 해시 | — | 동규 | `NAME_HASH_SECRET` | 아무 긴 랜덤 문자열. 소유자 이름 · 부동산 고유번호 해시에 쓴다. 비우면 `local` 프로필에서만 로컬용 키로 돌고, 그 밖(`prod` · `demo`)은 서버가 안 뜬다 |
@@ -1152,7 +1153,7 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 | `NOT_FOUND` | 404 | 없는 리소스 | |
 | `JOB_NOT_FOUND` | 404 | 30분 지난 작업 | "다시 시도해 주세요" |
 | `RATE_LIMITED` | 429 | 시간당 30회 초과 · 쉬운 말 한 사람 하루 10회 초과 | "잠시 후 다시" · 쉬운 말은 "자정 지나면 다시" |
-| `AI_QUOTA_EXCEEDED` | 429 | 쉬운 말 서비스 전체 하루 한도 초과 · Gemini 한도 초과 | "오늘은 다 찼어요. 내일 다시" |
+| `AI_QUOTA_EXCEEDED` | 429 | 쉬운 말 서비스 전체 하루 한도 초과 · Gemini 한도 초과 · GPT(카톡 추출 · 특약 대조) 서비스 전체 하루 상한 초과 | "오늘은 다 찼어요. 내일 다시" |
 | `EXTERNAL_API_FAILED` | 502 | 공공 API 장애 | "기관 서버가 응답하지 않아요" + 링크 |
 | `EXTERNAL_API_TIMEOUT` | 504 | 5초(LLM 20초) 초과 | 위와 같음 |
 | `LLM_FAILED` | 502 | LLM 오류 | "다시 시도해 주세요" |
@@ -1218,6 +1219,7 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 | 2026-11-13 | v1.0.28 | 8-4 계약 전 3번 `RENT_CONVERSION` 화면 규칙(브라우저 계산 · 저장 없음, 법정 전환율 = min(10%, 기준금리 + 2%p), 새 계약 법적 효력 없음 표기). 12장 결정 대기에서 뺌. v1.0.25~27은 #83 · #89 · #209 |
 | 2026-11-14 | v1.0.29 | 8-10 쉬운 말: AI를 Google Gemini로(쉬운 말만), **로그인 필요**로 바꿈(2-2), 한 사람 하루 10회 · 서비스 전체 하루 한도와 `AI_QUOTA_EXCEEDED`(2-6 · 11장), 요청 `language` · 응답 `remainingToday` · `GET /easy-texts/usage` 추가, 9장 `GEMINI_*` · `EASY_DAILY_*`. v1.0.28은 #211 |
 | 2026-11-14 | v1.0.30 | 법제처 현행 조문으로 전입·체류지 변경·임대차 신고 기한, 신고 금액·지역, 익일 대항력을 대조하고 12장 미확정 항목을 해소. [법정기한 부록](법정기한_타임라인_API.md)에 시행일·구현/테스트 대조 기록 추가. v1.0.29는 #213 |
+| 2026-11-15 | v1.0.31 | 2-6 GPT(카톡 추출 · 특약 대조) 서비스 전체 하루 상한 `LLM_DAILY_TOTAL`(기본 300) → `429 AI_QUOTA_EXCEEDED`, 11장 `AI_QUOTA_EXCEEDED` 설명, 9장 LLM 행에 환경변수 추가. 계정 여러 개로 호출해 비용이 늘어나는 것을 막는다 |
 
 
 ## 수동 일정 편집 부록
