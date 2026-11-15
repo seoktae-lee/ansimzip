@@ -41,6 +41,41 @@ const en: Resource = {
     googleCancelled: "Google sign-in was cancelled. Try again or choose another option.",
     devFailed: "Developer sign-in failed. Check the backend connection and try again.",
   },
+  notifications: {
+    open: "Notification settings",
+    header: "Notifications",
+    title: "We will notify you on task dates",
+    onTitle: "Notifications are on",
+    desc: "Receive contract task notifications on this device.",
+    when: "We remind you at 8 PM the day before and 8 AM on the task day. For move-in report, we also remind you that legal force takes effect at 00:00 the next day.",
+    privacy:
+      "Notifications only show task names and counts. No names, addresses, or amounts are sent.",
+    loading: "Checking notification status",
+    login: "Sign in and turn on notifications",
+    enable: "Turn on notifications",
+    disable: "Turn off notifications on this device",
+    retry: "Reload",
+    toTimeline: "Go to timeline",
+    note: "Tapping will ask for notification permission on this device",
+    disabledInMe:
+      "Notifications are turned off in My Page, so none are sent right now. You can turn them back on in My Page.",
+    homeTitle: "On iPhone, add to Home Screen to receive notifications",
+    homeStep1: "Tap the Share button in Safari (square with an arrow pointing up)",
+    homeStep2: "Tap ‘Add to Home Screen’",
+    homeStep3:
+      "Open AnsimZip from your Home Screen, sign in once more, and tap ‘Turn on notifications’",
+    homeLoginNote:
+      "The Home Screen app has a separate login from Safari, so you need to sign in again inside the app.",
+    iosTooOld:
+      "Notifications require iOS 16.4 or later. You can still check D-Days on the timeline.",
+    unsupported:
+      "This browser does not support notifications. You can still check D-Days on the timeline.",
+    denied:
+      "Notifications are blocked. Please allow notifications for this app (or browser) in device settings and reopen.",
+    noKey: "This server cannot send notifications yet. You can still check D-Days on the timeline.",
+    error: "Could not load notification settings. Please reload.",
+    failed: "Could not update notification settings. Please try again.",
+  },
 };
 
 export default en;
