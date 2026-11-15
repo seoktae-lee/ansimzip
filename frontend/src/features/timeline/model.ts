@@ -69,10 +69,19 @@ export function groupTimelineEvents(events: TimelineEvent[]) {
 
 /** ISO 날짜의 요일만 표시한다. 사용자 기기 시간대로 날짜가 바뀌지 않게 고정한다. */
 export function formatTimelineDate(date: IsoDate, language: string) {
+  const instant = new Date(`${date}T00:00:00+09:00`);
+  if (!language.startsWith("ko")) {
+    return new Intl.DateTimeFormat(language, {
+      month: "numeric",
+      day: "numeric",
+      weekday: "short",
+      timeZone: "Asia/Seoul",
+    }).format(instant);
+  }
   const [, month, day] = date.split("-");
   const weekday = new Intl.DateTimeFormat(language, {
     weekday: "short",
     timeZone: "Asia/Seoul",
-  }).format(new Date(`${date}T00:00:00+09:00`));
+  }).format(instant);
   return `${Number(month)}.${Number(day)}(${weekday})`;
 }

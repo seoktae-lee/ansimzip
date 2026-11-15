@@ -140,6 +140,10 @@
     @apply bg-background text-foreground;
     word-break: keep-all;
   }
+  /* 중국어에는 단어 사이 공백이 없어 keep-all 이 문장 전체를 밀어낸다. */
+  html:lang(zh) body {
+    word-break: normal;
+  }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;

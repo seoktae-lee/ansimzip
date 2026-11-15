@@ -26,7 +26,7 @@ export function PhaseToggle({ value, onChange, currentPhase }: Props) {
             aria-selected={selected}
             onClick={() => onChange(phase)}
             className={cn(
-              "text-label relative h-11 rounded-full font-semibold transition-colors",
+              "text-label relative min-h-11 rounded-full px-2 py-2 font-semibold transition-colors",
               selected ? "bg-lime text-ink" : "text-fg-muted",
             )}
           >

@@ -62,9 +62,24 @@ test("요일 표시는 브라우저 시간대와 무관하게 한국 날짜를 �
         process.env.TZ = "America/Los_Angeles";
         assert.equal(formatTimelineDate("2026-10-20", "ko"), "10.20(화)");
         process.env.TZ = "Pacific/Honolulu";
-        assert.equal(formatTimelineDate("2026-10-30", "en"), "10.30(Fri)");
+        assert.equal(formatTimelineDate("2026-10-30", "en"), "Fri, 10/30");
     } finally {
         if (previous === undefined) delete process.env.TZ;
         else process.env.TZ = previous;
     }
+});
+
+test("다국어 날짜는 서울 기준의 같은 날짜를 언어별 순서로 표시한다", () => {
+    for (const date of ["2026-01-01", "2026-11-07", "2026-12-31"]) {
+        for (const language of ["en", "zh", "vi"]) {
+            const expected = new Intl.DateTimeFormat(language, {
+                month: "numeric",
+                day: "numeric",
+                weekday: "short",
+                timeZone: "Asia/Seoul",
+            }).format(new Date(`${date}T00:00:00+09:00`));
+            assert.equal(formatTimelineDate(date, language), expected);
+        }
+    }
+    assert.equal(formatTimelineDate("2026-11-07", "ko"), "11.7(토)");
 });
