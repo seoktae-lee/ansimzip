@@ -1,4 +1,4 @@
-// 계약 전 · 계약 후 · 내 정보 · 온보딩 화면 베트남어 문구. 설명은 contractFlow/en.ts 맨 위 참고.
+// 계약 전 · 계약 후 · 내 정보 · 온보딩 · 쉬운 말 화면 베트남어 문구. 설명은 contractFlow/en.ts 맨 위 참고.
 import type { Resource } from "@/i18n";
 
 const vi = {
@@ -170,6 +170,45 @@ const vi = {
         unknown: "Hãy thử lại sau giây lát.",
       },
     },
+  },
+  rentConversion: {
+    title: "Kiểm tra tỷ lệ chuyển đổi jeonse sang thuê tháng",
+    intro:
+      "Cho biết tiền thuê hằng tháng là bao nhiêu nếu chuyển jeonse theo tỷ lệ chuyển đổi luật định.",
+    jeonseLabel: "Giá jeonse (10.000 KRW)",
+    jeonsePlaceholder: "VD: 30000",
+    depositLabel: "Tiền bảo đảm (10.000 KRW) (phần còn lại sau khi chuyển)",
+    depositPlaceholder: "VD: 3000",
+    depositNotLess: "Tiền bảo đảm phải nhỏ hơn giá jeonse",
+    links: {
+      naverLand: "Naver Pay Bất động sản",
+      zigbang: "Zigbang",
+      dabang: "Dabang",
+    },
+    resultLabel: "Tiền thuê tháng theo tỷ lệ chuyển đổi luật định {{rate}}%",
+    monthly: "{{amount}} KRW",
+    empty: "Hãy nhập số tiền",
+    formula: "Tiền thuê tháng = tỷ lệ (%) × (jeonse − tiền bảo đảm) ÷ 12",
+    legal: {
+      title: "Số tiền này có hiệu lực pháp lý không?",
+      chip: "Tham khảo",
+      newTitle: "Hợp đồng mới — không có hiệu lực pháp lý",
+      newDesc:
+        "Tỷ lệ luật định <em>không áp dụng cho hợp đồng mới.</em> Tiền thuê cao hơn số này không phạm luật. Chỉ dùng làm con số tham khảo khi so sánh với giá xung quanh.",
+      duringTitle: "Thay đổi trong thời hạn hợp đồng hoặc khi gia hạn — mức trần luật định",
+      duringDesc:
+        "Nếu chuyển một phần tiền bảo đảm sang tiền thuê tháng trong thời hạn hợp đồng hoặc khi gia hạn, chủ nhà không được thu cao hơn số tiền này (Luật Bảo vệ Thuê nhà ở, Điều 7-2).",
+    },
+    caution: {
+      title: "Lưu ý",
+      compare: "Hãy đặt số tiền này cạnh tiền thuê của các căn tương tự gần đó để so sánh.",
+      negotiate:
+        "Nếu tiền thuê cao hơn nhiều, bạn có thể hỏi môi giới hoặc chủ nhà lý do và đề nghị điều chỉnh. Ký hay không là do bạn quyết định.",
+      baseRate:
+        "Tỷ lệ luật định = lãi suất cơ bản của Ngân hàng Hàn Quốc ({{base}}%, quyết định ngày {{date}}) + 2%p. Thay đổi khi lãi suất cơ bản thay đổi.",
+    },
+    privacyNote: "Số tiền bạn nhập không được lưu",
+    done: "Đã hiểu · Bước tiếp theo",
   },
   landlordTax: {
     title: "Kiểm tra thuế\nchủ nhà còn nợ",
@@ -369,7 +408,8 @@ const vi = {
       freshFile: "Tải lên hồ sơ đăng ký lấy hôm nay",
       toTimeline: "Về dòng thời gian",
       ask: "Soạn câu hỏi cho môi giới",
-      askSoon: "Tính năng soạn câu hỏi đang được chuẩn bị",
+      askDraft:
+        "Một khoản thế chấp mới xuất hiện mà trước khi ký hợp đồng không có trong hồ sơ đăng ký. Tôi muốn hỏi khoản này được lập khi nào và vì sao.",
       checkedDone: "Tôi đã hỏi môi giới · chủ nhà",
       retryFinish: "Lưu hoàn thành lại",
       autoFinishFailed:
@@ -403,6 +443,71 @@ const vi = {
         loanNone: "Không có thế chấp mới nào chưa có trong hồ sơ đăng ký trước khi ký",
       },
     },
+  },
+  easy: {
+    title: {
+      REPHRASE: "Đổi sang thuật ngữ nhà đất",
+      INTERPRET: "Giải thích thuật ngữ nhà đất",
+    },
+    desc: {
+      REPHRASE: "Chuyển điều bạn muốn nói sang thuật ngữ nhà đất",
+      INTERPRET: "Giải thích tin nhắn nhà đất khó hiểu cho dễ hiểu",
+    },
+    modeLabel: "Bạn cần gì",
+    mode: {
+      REPHRASE: "Đổi thuật ngữ",
+      INTERPRET: "Giải thích thuật ngữ",
+    },
+    inputLabel: {
+      REPHRASE: "Điều người thuê nhà muốn nói",
+      INTERPRET: "Tin nhắn từ người môi giới hoặc chủ nhà",
+    },
+    placeholder: {
+      REPHRASE: "Ví dụ: Hết hợp đồng tôi muốn chuyển đi và nhận lại tiền đặt cọc an toàn",
+      INTERPRET: "Ví dụ: Vui lòng khôi phục nguyên trạng căn nhà trước ngày hết hạn",
+    },
+    count: "{{length}} / {{max}} ký tự",
+    submit: {
+      REPHRASE: "Chuyển đổi",
+      INTERPRET: "Giải thích",
+    },
+    resultTitle: {
+      REPHRASE: "Cách nói bằng thuật ngữ nhà đất",
+      INTERPRET: "Giải thích dễ hiểu",
+    },
+    example: {
+      REPHRASE: {
+        in: "Hết hợp đồng tôi muốn chuyển đi và nhận lại tiền đặt cọc an toàn.",
+        out: "Thông báo từ chối gia hạn do hợp đồng thuê hết hạn và yêu cầu hoàn trả tiền đặt cọc thuê nhà",
+      },
+      INTERPRET: {
+        in: "Chúng tôi thông báo từ chối gia hạn hợp đồng thuê khi hết hạn. Vui lòng khôi phục nguyên trạng căn nhà trước ngày hết hạn và thỏa thuận lịch bàn giao.",
+        out: "Nghĩa là hợp đồng hết hạn thì họ không gia hạn và muốn bạn chuyển đi. Khi đi, bạn trả nhà như lúc mới vào (khôi phục nguyên trạng) và cùng thỏa thuận ngày dọn đi (bàn giao nhà).",
+      },
+    },
+    rephraseKorean:
+      "Đây là tin nhắn gửi chủ nhà hoặc người môi giới nên sẽ được viết bằng tiếng Hàn.",
+    disclaimer: "Chỉ để tham khảo. Không có hiệu lực pháp lý",
+    copy: "Sao chép",
+    copied: "Đã sao chép",
+    copyManually: "Không thể tự sao chép. Hãy nhấn giữ đoạn chữ để sao chép.",
+    remaining: "Hôm nay còn {{count}} lần",
+    privacy:
+      "Nội dung của bạn được gửi tới AI của Google (Gemini) để nhận câu trả lời. Tên, số điện thoại, số tài khoản được che và không được lưu, nhưng đừng nhập thông tin cá nhân như số định danh.",
+    tooLong: "Bạn có thể viết tối đa 200 ký tự. Hãy rút ngắn lại.",
+    empty: "Hãy nhập nội dung",
+    error: {
+      RATE_LIMITED: "Bạn đã dùng hết 10 lần hôm nay. Sau 12 giờ đêm bạn có thể dùng lại.",
+      AI_QUOTA_EXCEEDED: "Hôm nay đã hết lượt sử dụng. Hãy thử lại vào ngày mai.",
+      failed: "Không nhận được câu trả lời. Hãy thử lại sau ít phút.",
+    },
+    signedOut: {
+      title: "Đăng nhập để sử dụng",
+      desc: "Mỗi người được dùng AI 10 lần mỗi ngày nên bạn cần đăng nhập.",
+      exampleLabel: "Cách chúng tôi giúp bạn",
+      login: "Đăng nhập",
+    },
+    loadError: "Không tải được số lần còn lại",
   },
 } satisfies Resource;
 

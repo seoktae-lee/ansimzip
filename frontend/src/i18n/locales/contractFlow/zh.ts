@@ -1,4 +1,4 @@
-// 계약 전 · 계약 후 · 내 정보 · 온보딩 화면 중국어(간체) 문구. 설명은 contractFlow/en.ts 맨 위 참고.
+// 계약 전 · 계약 후 · 내 정보 · 온보딩 · 쉬운 말 화면 중국어(간체) 문구. 설명은 contractFlow/en.ts 맨 위 참고.
 import type { Resource } from "@/i18n";
 
 const zh = {
@@ -158,6 +158,43 @@ const zh = {
         unknown: "请稍后再试。",
       },
     },
+  },
+  rentConversion: {
+    title: "确认全租转月租换算率",
+    intro: "显示把全租按法定换算率改成月租时，月租是多少。",
+    jeonseLabel: "全租价格（万韩元）",
+    jeonsePlaceholder: "例：30000",
+    depositLabel: "押金（万韩元）（改成月租后剩下的押金）",
+    depositPlaceholder: "例：3000",
+    depositNotLess: "押金必须少于全租价格",
+    links: {
+      naverLand: "Naver Pay 房产",
+      zigbang: "Zigbang",
+      dabang: "Dabang",
+    },
+    resultLabel: "按法定换算率 {{rate}}% 换算的月租",
+    monthly: "{{amount}} 韩元",
+    empty: "请输入金额",
+    formula: "月租 = 换算率(%) × (全租 − 押金) ÷ 12",
+    legal: {
+      title: "这个金额有法律效力吗？",
+      chip: "参考标准",
+      newTitle: "新签合同 — 没有法律效力",
+      newDesc:
+        "法定换算率<em>不适用于新签合同。</em>月租比这个金额高也不违法。请只把它当作和周边行情比较时参考的数字。",
+      duringTitle: "合同期间或续约时变更 — 法定上限",
+      duringDesc:
+        "在合同期间或续约时把部分押金改成月租，房东收取的月租不能超过这个金额（《住宅租赁保护法》第7条之2）。",
+    },
+    caution: {
+      title: "注意事项",
+      compare: "请把这个金额和附近类似房源的月租放在一起比较。",
+      negotiate: "如果月租明显更高，可以向中介或房东询问理由并要求调整。是否签约由你自己决定。",
+      baseRate:
+        "法定换算率 = 韩国银行基准利率（{{base}}%，{{date}} 决定）+ 2%p。基准利率变动时也会随之变动。",
+    },
+    privacyNote: "输入的金额不会保存",
+    done: "已确认 · 下一步",
   },
   landlordTax: {
     title: "确认房东\n拖欠的税款",
@@ -343,7 +380,7 @@ const zh = {
       freshFile: "上传今天调取的登记簿",
       toTimeline: "返回时间线",
       ask: "生成向中介询问的文字",
-      askSoon: "生成文字功能正在准备中",
+      askDraft: "签约前的登记簿上没有的抵押权新出现了。我想请对方说明是什么时候、为什么设立的。",
       checkedDone: "已向中介·房东确认",
       retryFinish: "重新保存为完成",
       autoFinishFailed: "已查看结果，但未能保存完成状态。请点击“重新保存为完成”。",
@@ -370,6 +407,70 @@ const zh = {
         loanNone: "没有签约前登记簿上不存在的抵押权",
       },
     },
+  },
+  easy: {
+    title: {
+      REPHRASE: "房产用语转换",
+      INTERPRET: "房产用语解释",
+    },
+    desc: {
+      REPHRASE: "把你想说的话换成房产用语",
+      INTERPRET: "把难懂的房产消息解释得简单易懂",
+    },
+    modeLabel: "要做什么",
+    mode: {
+      REPHRASE: "房产用语转换",
+      INTERPRET: "房产用语解释",
+    },
+    inputLabel: {
+      REPHRASE: "租客想说的话",
+      INTERPRET: "中介或房东发来的消息",
+    },
+    placeholder: {
+      REPHRASE: "例）合同到期后想搬走，也想安全拿回押金",
+      INTERPRET: "例）请在到期日前履行租赁物的恢复原状义务",
+    },
+    count: "{{length}} / {{max}} 字",
+    submit: {
+      REPHRASE: "转换",
+      INTERPRET: "解释",
+    },
+    resultTitle: {
+      REPHRASE: "转换成房产用语的表达",
+      INTERPRET: "简单易懂的解释",
+    },
+    example: {
+      REPHRASE: {
+        in: "合同到期后想搬走，也想安全拿回押金。",
+        out: "因租赁合同期满通知拒绝续约，并请求返还租赁押金",
+      },
+      INTERPRET: {
+        in: "根据租赁合同到期时间，特此通知拒绝续约。请在到期日前履行租赁物的恢复原状义务，并协商搬离日程。",
+        out: "意思是合同到期后不再续租，请你搬走。搬走时要把房子恢复成刚入住时的样子（恢复原状），并一起商量哪天搬走（交房）。",
+      },
+    },
+    rephraseKorean: "这是要发给房东或中介的消息，所以会用韩语写。",
+    disclaimer: "仅供参考，没有法律效力",
+    copy: "复制",
+    copied: "已复制",
+    copyManually: "无法自动复制。请长按文字进行复制。",
+    remaining: "今天还剩 {{count}} 次",
+    privacy:
+      "你的文字会发送到 Google 的 AI（Gemini）来获得回答。姓名、电话号码、账号会先遮盖且不保存，但请不要输入身份证号等个人信息。",
+    tooLong: "最多可以写 200 个字。请缩短一些。",
+    empty: "请输入内容",
+    error: {
+      RATE_LIMITED: "今天的 10 次已经用完了。过了午夜 12 点可以再用。",
+      AI_QUOTA_EXCEEDED: "今天的使用量已满。请明天再试。",
+      failed: "没能得到回答。请稍后再试。",
+    },
+    signedOut: {
+      title: "登录后可以使用",
+      desc: "每人每天可以使用 AI 10 次，所以需要登录。",
+      exampleLabel: "可以这样帮你",
+      login: "登录",
+    },
+    loadError: "无法读取剩余次数",
   },
 } satisfies Resource;
 

@@ -27,3 +27,13 @@ export const EXTERNAL_LINKS = {
 } as const;
 
 export type ExternalLinkKey = keyof typeof EXTERNAL_LINKS;
+
+/**
+ * 전월세 전환율 화면에서 주변 전세 · 월세 시세를 직접 비교해 볼 곳.
+ * LinkCard(link.<key> 문구)를 쓰지 않는 작은 글자 링크라 EXTERNAL_LINKS 와 나눈다. 화면 이름은 rentConversion.links
+ */
+export const MARKET_LINKS = {
+  naverLand: "https://fin.land.naver.com/",
+  zigbang: "https://www.zigbang.com/",
+  dabang: "https://www.dabangapp.com/",
+} as const;
