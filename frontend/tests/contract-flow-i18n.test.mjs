@@ -13,6 +13,7 @@ import viFlow from "../src/i18n/locales/contractFlow/vi.ts";
 const NAMESPACES = [
     "onboarding",
     "before",
+    "rentConversion",
     "landlordTax",
     "defaulter",
     "me",

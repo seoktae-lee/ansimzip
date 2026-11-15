@@ -174,6 +174,45 @@ const en = {
       },
     },
   },
+  rentConversion: {
+    title: "Check the jeonse-to-monthly conversion rate",
+    intro:
+      "See what the monthly rent would be if jeonse were converted at the legal conversion rate.",
+    jeonseLabel: "Jeonse price (10,000 KRW)",
+    jeonsePlaceholder: "e.g. 30000",
+    depositLabel: "Deposit (10,000 KRW) (what stays as deposit after the change)",
+    depositPlaceholder: "e.g. 3000",
+    depositNotLess: "The deposit must be less than the jeonse price",
+    links: {
+      naverLand: "Naver Pay Real Estate",
+      zigbang: "Zigbang",
+      dabang: "Dabang",
+    },
+    resultLabel: "Monthly rent at the legal conversion rate of {{rate}}%",
+    monthly: "KRW {{amount}}",
+    empty: "Enter the amounts",
+    formula: "Monthly rent = rate (%) × (jeonse − deposit) ÷ 12",
+    legal: {
+      title: "Is this amount legally binding?",
+      chip: "Reference",
+      newTitle: "For a new contract — not legally binding",
+      newDesc:
+        "The legal conversion rate <em>does not apply to new contracts.</em> A higher rent is not illegal. Use it only as a reference number when comparing with nearby prices.",
+      duringTitle: "Changing during a contract or at renewal — legal cap",
+      duringDesc:
+        "If part of the deposit is changed to monthly rent during the contract or at renewal, the landlord cannot charge more than this amount (Housing Lease Protection Act, Article 7-2).",
+    },
+    caution: {
+      title: "Please note",
+      compare: "Put this amount side by side with the rent of similar listings nearby and compare.",
+      negotiate:
+        "If the rent is much higher, you can ask the agent or landlord why and ask for an adjustment. The decision to sign is yours.",
+      baseRate:
+        "Legal rate = Bank of Korea base rate ({{base}}%, set on {{date}}) + 2%p. It changes when the base rate changes.",
+    },
+    privacyNote: "The amounts you enter are not saved",
+    done: "Got it · Next step",
+  },
   landlordTax: {
     title: "Check the landlord's\nunpaid taxes",
     intro:
