@@ -67,6 +67,7 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "JOB_NOT_FOUND"
   | "RATE_LIMITED"
+  | "AI_QUOTA_EXCEEDED"
   | "EXTERNAL_API_FAILED"
   | "EXTERNAL_API_TIMEOUT"
   | "LLM_FAILED"
@@ -448,8 +449,10 @@ export type HousingPriceResponse = {
 // ---- 쉬운 말 (8-10) ----
 
 export type EasyTextMode = "INTERPRET" | "REPHRASE";
-export type EasyTextRequest = { mode: EasyTextMode; text: string };
-export type EasyTextResponse = { mode: EasyTextMode; result: string };
+/** language: 풀어 쓴 결과의 언어(INTERPRET 만). 없으면 ko. REPHRASE 결과는 언제나 한국어 */
+export type EasyTextRequest = { mode: EasyTextMode; text: string; language?: Language };
+export type EasyTextResponse = { mode: EasyTextMode; result: string; remainingToday: number };
+export type EasyTextUsageResponse = { dailyLimit: number; remainingToday: number };
 
 // ---- 알림 · 시연 (8-11) ----
 

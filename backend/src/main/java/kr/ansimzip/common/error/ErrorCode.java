@@ -20,6 +20,7 @@ public enum ErrorCode {
     NOT_FOUND(HttpStatus.NOT_FOUND, "찾을 수 없어요"),
     JOB_NOT_FOUND(HttpStatus.NOT_FOUND, "작업을 찾을 수 없어요"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많아요"),
+    AI_QUOTA_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "오늘 서비스 전체 AI 사용량이 다 찼어요"),
     EXTERNAL_API_FAILED(HttpStatus.BAD_GATEWAY, "외부 기관 서버가 응답하지 않아요"),
     EXTERNAL_API_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "외부 기관 서버 응답이 늦어요"),
     LLM_FAILED(HttpStatus.BAD_GATEWAY, "AI 응답을 받지 못했어요"),

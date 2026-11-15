@@ -19,6 +19,7 @@ const NAMESPACES = [
     "me",
     "withdraw",
     "after",
+    "easy",
 ];
 const languages = {
     en: [en, enFlow],

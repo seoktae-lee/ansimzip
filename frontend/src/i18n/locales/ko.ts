@@ -1089,7 +1089,8 @@ const ko = {
       freshFile: "오늘 뗀 등기부 올리기",
       toTimeline: "타임라인으로",
       ask: "중개사에게 물어볼 문구 만들기",
-      askSoon: "문구 만들기는 준비 중이에요",
+      askDraft:
+        "계약 전 등기부에 없던 근저당이 새로 생겼어요. 언제 왜 생긴 건지 설명해 달라고 하고 싶어요.",
       checkedDone: "중개사·집주인에게 확인했어요",
       retryFinish: "완료 다시 저장하기",
       autoFinishFailed:
@@ -1127,6 +1128,70 @@ const ko = {
   placeholder: {
     title: "{{name}} 화면",
     desc: "아직 만들지 않은 화면이에요. 담당: {{owner}}",
+  },
+  easy: {
+    title: {
+      REPHRASE: "부동산 용어 치환",
+      INTERPRET: "부동산 용어 해석",
+    },
+    desc: {
+      REPHRASE: "하고 싶은 말을 부동산 용어로 바꿔 드려요",
+      INTERPRET: "어려운 부동산 메시지를 알기 쉽게 해석해요",
+    },
+    modeLabel: "무엇을 할까요",
+    mode: {
+      REPHRASE: "부동산 용어 치환",
+      INTERPRET: "부동산 용어 해석",
+    },
+    inputLabel: {
+      REPHRASE: "임차인이 하고 싶은 말",
+      INTERPRET: "중개사 · 집주인에게 받은 메시지",
+    },
+    placeholder: {
+      REPHRASE: "예) 계약 끝나면 나가고 싶고, 냈던 보증금도 안전하게 돌려받고 싶어요",
+      INTERPRET: "예) 만기일까지 임대차 목적물의 원상복구 의무를 이행해 주시기 바랍니다",
+    },
+    count: "{{length}} / {{max}}자",
+    submit: {
+      REPHRASE: "치환하기",
+      INTERPRET: "해석하기",
+    },
+    resultTitle: {
+      REPHRASE: "부동산 용어로 치환된 표현",
+      INTERPRET: "알기 쉽게 해석한 내용",
+    },
+    example: {
+      REPHRASE: {
+        in: "계약 끝나면 나가고 싶고, 냈던 보증금도 안전하게 돌려받고 싶어요.",
+        out: "임대차 계약 만료에 따른 계약 갱신 거절 통지 및 임대차보증금 반환 청구",
+      },
+      INTERPRET: {
+        in: "임대차 계약 만기 시점에 따라 계약 갱신 거절을 통지합니다. 만기일까지 임대차 목적물의 원상복구 의무를 이행해 주시고 명도 일정을 협의해 주시기 바랍니다.",
+        out: "계약이 끝났으니 더 연장하지 않고 나가 달라는 뜻이에요. 나갈 때 집을 처음 상태대로 깨끗이 비워 주고(원상복구), 언제 나갈지(명도) 날짜를 서로 상의하자는 말이에요.",
+      },
+    },
+    rephraseKorean: "집주인 · 중개사에게 보낼 글이라 한국어로 만들어요.",
+    disclaimer: "참고용 표현이에요. 법적 효력은 없어요",
+    copy: "복사하기",
+    copied: "복사했어요",
+    copyManually: "자동으로 복사하지 못했어요. 글을 길게 눌러 복사해 주세요.",
+    remaining: "오늘 {{count}}번 남았어요",
+    privacy:
+      "글은 Google의 AI(Gemini)로 보내 답을 받아요. 이름 · 전화번호 · 계좌번호는 가려서 보내고 저장하지 않지만, 주민등록번호 같은 개인정보는 적지 마세요.",
+    tooLong: "200자까지 쓸 수 있어요. 조금 줄여 주세요.",
+    empty: "내용을 적어 주세요",
+    error: {
+      RATE_LIMITED: "오늘 쓸 수 있는 10번을 다 썼어요. 밤 12시가 지나면 다시 쓸 수 있어요.",
+      AI_QUOTA_EXCEEDED: "오늘은 사용량이 다 찼어요. 내일 다시 써 주세요.",
+      failed: "답을 받지 못했어요. 잠시 후 다시 시도해 주세요.",
+    },
+    signedOut: {
+      title: "로그인하면 쓸 수 있어요",
+      desc: "AI 사용량을 사람마다 하루 10번으로 나누어 쓰기 때문에 로그인이 필요해요.",
+      exampleLabel: "이렇게 도와 드려요",
+      login: "로그인하기",
+    },
+    loadError: "남은 횟수를 불러오지 못했어요",
   },
 } as const;
 
