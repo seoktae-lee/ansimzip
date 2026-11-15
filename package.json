@@ -14,8 +14,8 @@
     "lint": "npm run lint --prefix frontend && node scripts/gradlew.js spotlessCheck",
     "format": "npm run format --prefix frontend && node scripts/gradlew.js spotlessApply",
     "setup": "npm install && npm install --prefix frontend",
-    "prod:up": "docker compose -f infra/docker-compose.prod.yml up -d --build",
-    "prod:down": "docker compose -f infra/docker-compose.prod.yml down"
+    "prod:up": "node scripts/prod-compose.js up -d --build",
+    "prod:down": "node scripts/prod-compose.js down"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

@@ -174,6 +174,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: "/tasks/RENT_CONVERSION",
+            lazy: async () => ({
+              Component: (await import("@/features/before/RentConversionPage")).default,
+            }),
+          },
+          {
             path: "/tasks/DEFAULTER_LIST",
             lazy: async () => ({
               Component: (await import("@/features/before/DefaulterListPage")).default,

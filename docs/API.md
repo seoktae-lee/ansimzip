@@ -229,7 +229,7 @@ Java 필드 · JSON 키 · TS 타입 · DB 컬럼(snake_case로)이 모두 이 �
 | --- | --- | --- | --- | --- | --- |
 | BEFORE | 1 | `REGISTRY_BEFORE_CONTRACT` | 등기부 올려서 주소·빚 확인 | 동규 | `POST /registry-checks` |
 | BEFORE | 2 | `DEPOSIT_RATIO` | 보증금이 공시가격의 몇 %인지 | 동규 | `GET /housing-prices` |
-| BEFORE | 3 | `RENT_CONVERSION` | 전월세 전환율 확인 | 동규 | 구현 전 확정(12장) |
+| BEFORE | 3 | `RENT_CONVERSION` | 전월세 전환율 확인 | 동규 | 브라우저 계산 · 저장 없음(8-4 아래) |
 | BEFORE | 4 | `DEFAULTER_LIST` | 집주인 이름 공개 명단 조회 | 동규 | `GET /defaulters` |
 | BEFORE | 5 | `LANDLORD_TAX` | 집주인 밀린 세금 확인 | 동규 | 없음(안내 + 링크) |
 | DURING | 1 | `LANDLORD_IDENTITY` | 집주인 본인 확인 | 석태 | `POST /registry-checks/owner-match` |
@@ -633,6 +633,17 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 { "title": "이사 업체 견적", "date": "2026-11-20", "time": "14:00" }
 ```
 `title` 1~30자, `time` 선택. 응답은 `events[]` 한 개와 같은 모양.
+
+#### 계약 전 3번 `RENT_CONVERSION` — 화면만 (동규)
+API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우저 어디에도 저장하지 않는다. 끝내면 다른 계약 전 할 일처럼 `PUT /tasks/RENT_CONVERSION/status`(비로그인은 브라우저 완료 상태).
+
+| 항목 | 규칙 |
+| --- | --- |
+| 입력 | 전세가격 · 바꾼 뒤 남는 보증금(만 원). 보증금을 비우면 0, 전세 이상이면 계산하지 않음 |
+| 전환율 | `min(연 10%, 한국은행 기준금리 + 연 2%p)` — 주택임대차보호법 제7조의2 · 시행령 제9조. 기준금리는 프론트 상수(`rentConversionModel.ts` `BASE_RATE`), 금통위 결정 때 고친다 |
+| 월세 | `전환율 × (전세 − 보증금) ÷ 12`, 백 원 단위 반올림 |
+| 표현 | 결과를 "적정 월세"라고 부르지 않는다. 결과 바로 아래에 **새 계약 = 법적 효력 없음(참고 기준)**, **계약 중 · 갱신 때 전환 = 법적 상한**을 나란히 적는다 |
+| 시세 | 가져오지 않는다. 네이버페이 부동산 · 직방 · 다방 링크로 사용자가 직접 비교 |
 
 ---
 
@@ -1154,7 +1165,6 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 국세청·건축HUB 응답 필드 | 석태 | 11/1 |
 | 법정 기한(14·15·30일)·임대차 신고 지역 조건을 법제처 현행본과 대조(전사본으로 조문 확인은 끝남) | 석태 | 11/16 배포 전 |
 | 표준계약서 특약 원문 JSON | 석태 | 11/5 |
-| 전월세 전환율 화면의 입력값·계산 위치(서버/브라우저)·안내 문구 | 동규 | 화면 구현 전 |
 
 ## 변경 이력
 
@@ -1188,6 +1198,7 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | 2026-11-11 | v1.0.25 | 8-6 표준 특약 응답에 `sourceUrl`(공식 출처 HTTPS URL) 추가, `source`를 표준계약서 개정일 · 쪽까지 구체화. 첫 범위 · 전사 기준은 표준 특약 목록 부록으로 연결 |
 | 2026-11-11 | v1.0.26 | 8-6 `POST /clause-checks` 결과를 세 특약 상태(`INCLUDED` · `MISSING` · `UNCLEAR`)로 고정하고 `requestMessage`는 빠진 항목 공식 원문만 서버가 조합(UNCLEAR가 있거나 빠진 게 없으면 빈 문자열). 10장 `TEXT_TOO_LONG`에 특약 3,000자 추가. 세부는 GPT 특약 대조 부록 |
 | 2026-11-12 | v1.0.27 | 8-4 등기부 할 일 완료 규칙을 실제 화면(#192 · #200)에 맞춤. 결과 저장만으로 `DONE`이 되지 않는 것은 그대로. 계약 전 1번은 다음 버튼에서 저장, 잔금 전 · 전입 다음 날은 문제없으면 자동 저장 · 새 대출이 있으면 확인 버튼 · 예전 등기부면 다시 올리기 · 자동 저장 실패면 다시 저장 버튼. v1.0.19의 "자동 DONE 처리하지 않음"을 이것으로 바꾼다. v1.0.25는 #83, v1.0.26은 #89 |
+| 2026-11-13 | v1.0.28 | 8-4 계약 전 3번 `RENT_CONVERSION` 화면 규칙(브라우저 계산 · 저장 없음, 법정 전환율 = min(10%, 기준금리 + 2%p), 새 계약 법적 효력 없음 표기). 12장 결정 대기에서 뺌. v1.0.25~27은 #83 · #89 · #209 |
 
 
 ## 수동 일정 편집 부록
