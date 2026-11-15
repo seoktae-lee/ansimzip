@@ -201,6 +201,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: "/notifications",
+            lazy: async () => ({
+              Component: (await import("@/features/notifications/NotificationsPage")).default,
+            }),
+          },
+          {
             path: "/schedule",
             lazy: async () => ({
               Component: (await import("@/features/schedule/SchedulePage")).default,

@@ -1,0 +1,14 @@
+{
+    "name": "안심집",
+    "short_name": "안심집",
+    "lang": "ko",
+    "start_url": "/timeline",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#121417",
+    "theme_color": "#121417",
+    "icons": [
+        { "src": "/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+    ]
+}

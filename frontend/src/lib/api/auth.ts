@@ -1,6 +1,7 @@
 // 로그인 · 내 정보 (API.md 8-1). PATCH /me · DELETE /me 는 동규형 user 도메인이라 lib/api/me.ts 에 따로 둔다.
 import { useQuery } from "@tanstack/react-query";
 import { api, isApiError } from "@/lib/api";
+import { forgetThisDevice } from "@/features/notifications/pushDevice";
 import type { DevLoginRequest, MeResponse } from "@/types/api";
 
 export const meQueryKey = ["me"] as const;
@@ -33,6 +34,8 @@ export function devLogin(body: DevLoginRequest) {
   return api<void>("/auth/dev-login", { method: "POST", json: body });
 }
 
-export function logout() {
+/** 세션이 살아 있을 때 이 기기 푸시 구독부터 지운다(공용 기기에서 이전 사용자 할 일 이름이 뜨지 않게) */
+export async function logout() {
+  await forgetThisDevice();
   return api<void>("/auth/logout", { method: "POST" });
 }

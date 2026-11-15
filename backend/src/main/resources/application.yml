@@ -103,6 +103,12 @@ ansimzip:
     daily-total: ${EASY_DAILY_TOTAL:200}     # 서비스 전체. Gemini 무료 등급 하루 요청 수보다 낮게
   rate-limit:
     llm-per-hour: 30
+  webpush:                             # 비면 가짜 푸시. 만드는 법은 docs/알림_API.md
+    public-key: ${WEBPUSH_PUBLIC_KEY:}
+    private-key: ${WEBPUSH_PRIVATE_KEY:}
+    subject: ${WEBPUSH_SUBJECT:}
+  demo:
+    admin-token: ${DEMO_ADMIN_TOKEN:}       # demo 프로필 시연 경로 헤더(X-Demo-Token). 비면 시연 경로가 닫힌다
 
 management:
   endpoints:
