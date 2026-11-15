@@ -295,6 +295,7 @@ export type StandardClause = {
   order: number;
   originalText: string;
   source: string;
+  sourceUrl: string;
 };
 
 export type ClauseCheckRequest = { contractClauseText: string };

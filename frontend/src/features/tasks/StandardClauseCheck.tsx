@@ -61,6 +61,8 @@ export function StandardClauseCheck({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("clauses.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("clauses.intro")}</p>
+        <p className="text-label text-fg-muted mt-3">{t("clauses.catalogScope")}</p>
+        <p className="text-caption text-fg-muted mt-2">{t("clauses.reviewNote")}</p>
         {saveFeedback ?? (!onDone && <TaskCompletionNotice />)}
         <ol className="mt-6 space-y-6">
           <TaskDetailStep number={1} title={t("clauses.checkTitle")} mode={t("identity.manual")}>
@@ -123,6 +125,17 @@ export function StandardClauseCheck({
                         <p className="text-caption text-fg-muted mt-2 break-words">
                           {clause.source}
                         </p>
+                        {clause.sourceUrl ===
+                          "https://www.moj.go.kr/bbs/moj/118/575868/artclView.do" && (
+                          <a
+                            href={clause.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-label focus-visible:ring-lime mt-2 inline-flex min-h-11 items-center rounded-sm underline focus-visible:ring-2"
+                          >
+                            {t("clauses.sourceLink")}
+                          </a>
+                        )}
                         <div className="mt-3 grid grid-cols-3 gap-2">
                           {(["INCLUDED", "MISSING", "UNCLEAR"] as ClauseCheckStatus[]).map(
                             (value) => (
@@ -182,6 +195,7 @@ export function StandardClauseCheck({
                 {t("clauses.copy")}
               </button>
               <p className="text-caption text-fg-muted mt-2">{t("clauses.originalNote")}</p>
+              <p className="text-label text-fg-muted mt-2">{t("clauses.blankNote")}</p>
               <p className="text-caption text-fg-muted mt-2">{t("clauses.reviewNote")}</p>
               <p className="text-caption mt-2" aria-live="polite">
                 {copyState === "copied"

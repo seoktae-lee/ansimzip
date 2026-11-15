@@ -31,6 +31,7 @@ export const standardClausesMock: StandardClause[] = [
     order: 1,
     originalText: "(표준계약서 원문)",
     source: "주택임대차표준계약서(법무부·국토교통부)",
+    sourceUrl: "",
   },
 ];
 
