@@ -51,14 +51,14 @@ class EasyTextQuotaTest {
     void 한_사람_하루_한도를_넘으면_RATE_LIMITED_한국_자정에_다시_채워진다() {
         EasyTextQuota today = quota(beforeMidnight, 2, 100);
 
-        assertThat(today.take(userId)).isEqualTo(1);
-        assertThat(today.take(userId)).isZero();
+        assertThat(today.take(userId).remaining()).isEqualTo(1);
+        assertThat(today.take(userId).remaining()).isZero();
         assertCode(() -> today.take(userId), ErrorCode.RATE_LIMITED);
         assertThat(today.remaining(userId)).isZero();
 
         EasyTextQuota tomorrow = quota(beforeMidnight.plusSeconds(60), 2, 100);
         assertThat(tomorrow.remaining(userId)).isEqualTo(2);
-        assertThat(tomorrow.take(userId)).isEqualTo(1);
+        assertThat(tomorrow.take(userId).remaining()).isEqualTo(1);
     }
 
     @Test
@@ -74,13 +74,30 @@ class EasyTextQuotaTest {
     void 실패는_돌려주고_공급자_한도_초과면_오늘은_멈춘다() {
         EasyTextQuota today = quota(beforeMidnight, 10, 100);
 
-        today.take(userId);
-        today.refund(userId);
+        today.refund(today.take(userId));
         assertThat(today.remaining(userId)).isEqualTo(10);
 
-        today.take(userId);
-        today.exhaustToday(userId);
+        today.exhaustToday(today.take(userId));
         assertThat(today.remaining(userId)).isEqualTo(10);
         assertCode(() -> today.take(otherUser), ErrorCode.AI_QUOTA_EXCEEDED);
+    }
+
+    @Test
+    void 자정_전에_세고_자정_뒤에_실패해도_센_날짜에서_돌려준다() {
+        EasyTextQuota today = quota(beforeMidnight, 10, 100);
+        EasyTextQuota tomorrow = quota(beforeMidnight.plusSeconds(60), 10, 100);
+
+        EasyTextQuota.Use use = today.take(userId);
+        tomorrow.refund(use);
+
+        assertThat(today.remaining(userId)).isEqualTo(10);
+        assertThat(tomorrow.remaining(userId)).isEqualTo(10);
+        assertThat(redis.opsForValue().get("easy:user:" + userId + ":2026-11-15")).isNull();
+        assertThat(redis.opsForValue().get("easy:total:2026-11-15")).isNull();
+
+        tomorrow.exhaustToday(today.take(userId));
+        assertThat(today.remaining(userId)).isEqualTo(10);
+        assertThat(tomorrow.remaining(userId)).isEqualTo(10);
+        assertCode(() -> tomorrow.take(otherUser), ErrorCode.AI_QUOTA_EXCEEDED);
     }
 }

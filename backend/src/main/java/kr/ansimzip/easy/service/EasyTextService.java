@@ -30,18 +30,18 @@ public class EasyTextService {
     }
 
     public EasyTextResponse convert(long userId, EasyTextMode mode, String text, String language) {
-        int remaining = quota.take(userId);
+        EasyTextQuota.Use use = quota.take(userId);
         String result;
         try {
             result = client.complete(EasyTextPrompts.system(mode, language), text);
         } catch (EasyAiClient.QuotaExhaustedException e) {
-            quota.exhaustToday(userId);
+            quota.exhaustToday(use);
             throw new ApiException(ErrorCode.AI_QUOTA_EXCEEDED);
         } catch (RuntimeException e) {
-            quota.refund(userId);
+            quota.refund(use);
             throw e;
         }
-        return new EasyTextResponse(mode, cut(result), remaining);
+        return new EasyTextResponse(mode, cut(result), use.remaining());
     }
 
     static String cut(String text) {

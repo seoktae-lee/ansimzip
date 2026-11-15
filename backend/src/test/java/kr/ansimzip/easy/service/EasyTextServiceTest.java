@@ -1,7 +1,6 @@
 package kr.ansimzip.easy.service;
 
 import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,6 +11,7 @@ import kr.ansimzip.common.error.ApiException;
 import kr.ansimzip.common.error.ErrorCode;
 import kr.ansimzip.easy.client.EasyAiClient;
 import kr.ansimzip.easy.dto.EasyTextMode;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class EasyTextServiceTest {
@@ -19,10 +19,15 @@ class EasyTextServiceTest {
     final EasyAiClient client = mock(EasyAiClient.class);
     final EasyTextQuota quota = mock(EasyTextQuota.class);
     final EasyTextService service = new EasyTextService(client, quota);
+    final EasyTextQuota.Use use = new EasyTextQuota.Use(7L, "2026-11-14", 9);
+
+    @BeforeEach
+    void setUp() {
+        given(quota.take(7L)).willReturn(use);
+    }
 
     @Test
     void 결과와_남은_횟수를_돌려주고_600자로_자른다() {
-        given(quota.take(7L)).willReturn(9);
         given(client.complete(anyString(), eq("만기 통지"))).willReturn("가".repeat(700));
 
         var response = service.convert(7L, EasyTextMode.INTERPRET, "만기 통지", "ko");
@@ -44,6 +49,13 @@ class EasyTextServiceTest {
     }
 
     @Test
+    void 바꾸기는_특약_문구를_새로_짓지_않게_지시한다() {
+        assertThat(EasyTextPrompts.system(EasyTextMode.REPHRASE, "ko"))
+                .contains("특약 조항 문구")
+                .contains("새로 지어 쓰지 마");
+    }
+
+    @Test
     void AI가_실패하면_횟수를_돌려준다() {
         given(client.complete(anyString(), anyString()))
                 .willThrow(new ApiException(ErrorCode.LLM_FAILED));
@@ -52,7 +64,7 @@ class EasyTextServiceTest {
                 .isInstanceOfSatisfying(
                         ApiException.class,
                         e -> assertThat(e.getCode()).isEqualTo(ErrorCode.LLM_FAILED));
-        verify(quota).refund(7L);
+        verify(quota).refund(use);
     }
 
     @Test
@@ -64,7 +76,7 @@ class EasyTextServiceTest {
                 .isInstanceOfSatisfying(
                         ApiException.class,
                         e -> assertThat(e.getCode()).isEqualTo(ErrorCode.AI_QUOTA_EXCEEDED));
-        verify(quota).exhaustToday(7L);
-        verify(quota, never()).refund(anyLong());
+        verify(quota).exhaustToday(use);
+        verify(quota, never()).refund(any());
     }
 }
