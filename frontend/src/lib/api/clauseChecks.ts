@@ -36,8 +36,35 @@ function wait(ms: number, signal: AbortSignal) {
 export async function checkClauses(
   text: string,
   clauses: StandardClause[],
+  outerSignal: AbortSignal,
+): Promise<ClauseCandidate> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  let timedOut = false;
+  outerSignal.addEventListener("abort", abort, { once: true });
+  if (outerSignal.aborted) abort();
+  // 시각 비교만으로는 POST·GET·본문 읽기 자체가 멈췄을 때 끝낼 수 없다.
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, POLL_LIMIT_MS);
+  try {
+    return await run(text, clauses, controller.signal);
+  } catch (cause) {
+    if (timedOut && !outerSignal.aborted) throw new ClauseCheckError("timeout");
+    throw cause;
+  } finally {
+    clearTimeout(timer);
+    outerSignal.removeEventListener("abort", abort);
+  }
+}
+
+async function run(
+  text: string,
+  clauses: StandardClause[],
   signal: AbortSignal,
 ): Promise<ClauseCandidate> {
+  signal.throwIfAborted();
   let jobId: string;
   try {
     const accepted = await api<{ jobId: string; status: string }>("/clause-checks", {
@@ -60,8 +87,7 @@ export async function checkClauses(
     if (cause instanceof DOMException) throw cause;
     throw new ClauseCheckError("failed");
   }
-  const deadline = Date.now() + POLL_LIMIT_MS;
-  while (Date.now() < deadline) {
+  while (!signal.aborted) {
     let job: { status: string; type: string; result: unknown };
     try {
       job = await api(`/jobs/${jobId}`, { signal, cache: "no-store" });
@@ -80,6 +106,6 @@ export async function checkClauses(
     if (!["PENDING", "RUNNING"].includes(job.status)) throw new ClauseCheckError("failed");
     await wait(POLL_INTERVAL_MS, signal);
   }
-  // 서버 작업이 멈췄다고 단정하지 않는다. 결과만 못 받은 것이다.
-  throw new ClauseCheckError("timeout");
+  // 취소는 서버 작업의 중단을 보장하지 않는다. 화면은 결과를 더 기다리지 않는다.
+  throw new DOMException("Aborted", "AbortError");
 }
