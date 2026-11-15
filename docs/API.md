@@ -14,7 +14,7 @@
 | 명단 조회 결과 | 미반환 채무액 표시 | **채무액 칸 삭제**. 같은 이름 여러 명이면 목록 | HUG 응답에 채무액 필드 없음 |
 | 등기부 입력 | 상세주소 직접 입력/검색 두 버전 | 주소 검색 + 동·호 입력 하나로. 이미 넣은 주소가 있으면 채워서 보여줌 | — |
 | 등기부 결과 · 계약 전 | "새로 생긴 근저당", 비교 기준 | 계약 전(첫 업로드)은 **"기록된 것"만**. "새로"는 전입 다음 날에만 | 첫 업로드엔 비교 대상이 없음 |
-| 등기부 결과 버튼 | 중개사 문구 만들기 | **프론트 고정 문구 템플릿**(API 없음) | — |
+| 등기부 결과 버튼 | 중개사 문구 만들기 | **따로 화면을 만들지 않고 쉬운 말 탭 "부동산 용어 치환"으로 이동**(시작 문장만 채움, 8-10) | 2026-11-14 결정. 같은 일을 하는 화면을 둘 두지 않음 |
 | 상세 상단 번호 | 2/5, 4/6, 5/5 뒤섞임 | **목록 순서로 자동 계산** | — |
 | 내 정보 | 이름 | **닉네임**(카카오에서 받음, 수정 가능) | 실명 불필요 |
 
@@ -69,8 +69,8 @@
 - 카카오 · 구글 로그인([구글로그인_API.md](구글로그인_API.md)). 서버 세션(Spring Session + Redis), 쿠키 이름 `SESSION`, httpOnly · Secure · SameSite=Lax, 30일.
 - 프론트는 토큰을 다루지 않는다. `fetch`에 `credentials: "include"` 불필요(같은 도메인).
 - 로그인이 필요한 API에 로그인 없이 오면 `401` + `code: "AUTH_REQUIRED"` → 프론트가 **로그인 바텀시트**를 띄운다.
-- 로그인 없이 되는 것: 할 일 목록(템플릿), 주소 검색, 공시가격, 명단 조회, 쉬운 말, 계약 전 등기부 분석(결과만 보고 저장 안 함), 사업자 상태, 건축물대장.
-- 로그인이 필요한 것: 내 계약·일정 저장, 완료 상태 저장, 카톡 일정 추출, 전입 다음 날 등기부(비교하려면 이전 결과가 저장돼 있어야 함), 표준 특약 대조, 알림.
+- 로그인 없이 되는 것: 할 일 목록(템플릿), 주소 검색, 공시가격, 명단 조회, 계약 전 등기부 분석(결과만 보고 저장 안 함), 사업자 상태, 건축물대장.
+- 로그인이 필요한 것: 쉬운 말(하루 횟수를 사람마다 세려고, 8-10), 내 계약·일정 저장, 완료 상태 저장, 카톡 일정 추출, 전입 다음 날 등기부(비교하려면 이전 결과가 저장돼 있어야 함), 표준 특약 대조, 알림.
 
 ### 2-3. 실패 응답 (RFC 9457 `application/problem+json`)
 
@@ -139,7 +139,9 @@ GET /api/v1/jobs/{jobId}   (1초 간격, 60초 지나면 프론트가 중단 →
 
 ### 2-6. 호출 횟수 제한
 
-LLM을 쓰는 API(쉬운 말, 카톡 추출, 특약 대조)는 사용자(비로그인은 IP)당 **시간당 30회**. 넘으면 `429 RATE_LIMITED`.
+LLM을 쓰는 API(카톡 추출, 특약 대조)는 사용자(비로그인은 IP)당 **시간당 30회**. 넘으면 `429 RATE_LIMITED`.
+
+쉬운 말은 Gemini 무료 등급 한도 안에서 쓰려고 따로 센다(8-10): 한 사람 **하루 10회**(`429 RATE_LIMITED`), 서비스 전체 **하루 `EASY_DAILY_TOTAL`회**(`429 AI_QUOTA_EXCEEDED`). 날짜는 한국 시간, 자정에 다시 채운다.
 
 ---
 
@@ -359,7 +361,8 @@ officetel_unit   id, building_id(FK, on delete cascade), dong_raw, dong_norm, fl
 | POST | `/registry-checks/owner-match` | 필요 | 동규 | 계약 중 1·2·4 |
 | GET | `/defaulters?name=` | — | 동규 | 계약 전 4 |
 | GET | `/housing-prices` | — | 동규 | 계약 전 2 |
-| POST | `/easy-texts` | — | 동규 | 쉬운 말 |
+| POST | `/easy-texts` | 필요 | 동규 | 쉬운 말 |
+| GET | `/easy-texts/usage` | 필요 | 동규 | 쉬운 말 오늘 남은 횟수 |
 | GET | `/push/public-key` | — | 석태 | 알림 구독 준비(VAPID 공개키) |
 | POST | `/push/subscriptions` · DELETE | 필요 | 석태 | 알림 켜기 |
 | PUT | `/demo/clock` | 시연 토큰 | 석태 | demo 프로필 + `X-Demo-Token` 전용 |
@@ -733,8 +736,10 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 #### `GET /standard-clauses` [확정] → `200`
 법무부·국토부 주택임대차 표준계약서 특약 **원문 그대로**. 서버 리소스 파일 `backend/src/main/resources/clauses/standard-clauses.json`.
 ```json
-[ { "clauseCode": "NO_NEW_MORTGAGE_UNTIL_MOVE_IN", "order": 1, "originalText": "(표준계약서 원문)", "source": "주택임대차표준계약서(법무부·국토교통부)" } ]
+[ { "clauseCode": "NO_NEW_MORTGAGE_UNTIL_MOVE_IN", "order": 1, "originalText": "(표준계약서 원문)", "source": "주택임대차표준계약서(법무부·국토교통부·서울시), 2023.10.6 개정, 2쪽 특약사항", "sourceUrl": "https://www.moj.go.kr/bbs/moj/118/575868/artclView.do" } ]
 ```
+- 첫 연결 범위·원문 전사 기준·빈칸 안내는 [표준 특약 목록](표준특약_원문목록.md)을 따른다. 비로그인 조회 가능, 개인정보·LLM 호출·DB 저장 없음.
+- `sourceUrl`은 공식 출처 게시물의 HTTPS URL이다. 원문을 임의로 늘리거나 날짜·금액 빈칸을 채우지 않는다. 전체 계약서 검토나 법률 검수가 완료됐다는 의미가 아니다.
 
 #### `POST /clause-checks` → `202` [확정]
 ```json
@@ -744,12 +749,16 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 ```json
 {
   "items": [
-    { "clauseCode": "NO_NEW_MORTGAGE_UNTIL_MOVE_IN", "status": "MISSING" }
+    { "clauseCode": "NO_NEW_MORTGAGE_UNTIL_MOVE_IN", "status": "INCLUDED" },
+    { "clauseCode": "REMEDY_FOR_NEW_MORTGAGE", "status": "MISSING" },
+    { "clauseCode": "UNDISCLOSED_PRIORITY_OR_TAX", "status": "INCLUDED" }
   ],
-  "requestMessage": "안녕하세요. 계약서 특약에 아래 표준계약서 특약을 넣어 주실 수 있을까요?\n\n1. (원문)"
+  "requestMessage": "안녕하세요. 주택임대차 표준계약서에 있는 아래 특약을 계약서에 넣어 주실 수 있을까요?\n\n(2번 특약 원문)"
 }
 ```
 - `status`: `INCLUDED` · `MISSING` · `UNCLEAR`. **AI는 대조만 하고 특약 문구를 새로 쓰지 않는다.** `requestMessage`는 서버 고정 템플릿 + 원문.
+- 실제 연결의 입력·마스킹·소유자 job·결과 검증·후보 확인 흐름은 [GPT 특약 대조](GPT특약대조_API.md)를 따른다. 로그인 필수, `contractClauseText`는 공백 아닌 문자열 1~3,000자(UTF-16), 공통 LLM 30회/시간 제한. 접수/폴링은 private,no-store.
+- 결과는 목록의 세 코드가 각각 한 번씩 있어야 하며 누락·중복·알 수 없는 상태는 job `FAILED` + `CLAUSE_CHECK_FAILED`. `UNCLEAR`가 하나라도 있거나 빠진 항목이 없으면 `requestMessage`는 빈 문자열이다. 비교 결과/복사는 완료 저장이 아니며 사용자가 각 항목을 재확인한 뒤 명시적으로 기존 상태 API를 호출한다.
 
 ---
 
@@ -1044,22 +1053,35 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 
 ---
 
-### 8-10. 쉬운 말 [확정] — 동규 (LLM 클라이언트는 `common/ai`, 석태)
+### 8-10. 쉬운 말 [확정] — 동규 (AI는 Google Gemini, `easy/client`. 일정 추출 · 특약 대조의 GPT `common/ai`와 따로)
 
-#### `POST /easy-texts` → `200` (동기, 최대 20초)
+#### `POST /easy-texts` → `200` (동기, 최대 20초, **로그인 필요**)
 ```json
-{ "mode": "INTERPRET", "text": "임대차 계약 만기 시점에 따라 계약 갱신 거절을 통지합니다…" }
+{ "mode": "INTERPRET", "text": "임대차 계약 만기 시점에 따라 계약 갱신 거절을 통지합니다…", "language": "ko" }
 ```
 ```json
-{ "mode": "INTERPRET", "result": "계약이 끝났으니 더 연장하지 않고 나가달라는 뜻이에요…" }
+{ "mode": "INTERPRET", "result": "계약이 끝났으니 더 연장하지 않고 나가달라는 뜻이에요…", "remainingToday": 9 }
 ```
 | 필드 | 규칙 |
 | --- | --- |
-| `mode` | `INTERPRET`(받은 메시지 해석) · `REPHRASE`(하고 싶은 말을 부동산 용어로) |
-| `text` | 1~200자, 넘으면 `400 TEXT_TOO_LONG` |
-| `result` | 250자 이내(넘으면 서버가 자름) |
+| `mode` | `REPHRASE`(화면 "부동산 용어 치환": 하고 싶은 말을 짧은 부동산 용어 표현으로, 시안 예 "임대차 계약 만료에 따른 계약 갱신 거절 통지 및 임대차보증금 반환 청구") · `INTERPRET`(화면 "부동산 용어 해석": 받은 메시지를 쉬운 말로, 원래 용어는 괄호에). 화면은 치환이 먼저. 없으면 `VALIDATION_FAILED`(`REQUIRED`), 모르는 값이면 `INVALID_FORMAT` |
+| `text` | 앞뒤 공백 뺀 1~200자(코드 포인트). 비면 `VALIDATION_FAILED`, 넘으면 `400 TEXT_TOO_LONG` |
+| `language` | 선택. `ko` `en` `zh` `vi`, 없으면 `ko`. `INTERPRET` 결과를 이 언어로 쓴다. `REPHRASE` 결과는 집주인 · 중개사에게 보낼 글이라 **언제나 한국어** |
+| `result` | 600자 이내(지시문은 한국어 200자 · 다른 언어 300자. 베트남어 등은 지시보다 길게 쓰는 일이 있어 넉넉히 둠. 넘으면 서버가 자르고 `…`) |
+| `remainingToday` | 이 호출까지 센 뒤 오늘 남은 횟수 |
 
-- 입력·결과 저장 안 함. 마스킹 거침. 결과 아래 고정 문구 "참고용 표현이에요. 법적 효력은 없어요".
+#### `GET /easy-texts/usage` → `200` (로그인 필요)
+```json
+{ "dailyLimit": 10, "remainingToday": 4 }
+```
+
+- **로그인한 사람만**(비로그인 `401 AUTH_REQUIRED` → 로그인 바텀시트). 화면은 비로그인일 때 예시 카드 + 로그인 버튼을 보여 준다.
+- 다른 화면에서 넘어올 때(등기부 재확인 "중개사에게 물어볼 문구 만들기"): 라우터 state `{ easyMode, easyDraft }`로 기능과 시작 문장을 넘긴다. 주소에 남기지 않고, 자동으로 보내지 않는다(하루 횟수는 사용자가 버튼을 누를 때만).
+- **하루 한도**(한국 시간 자정에 다시 채움): 한 사람 `EASY_DAILY_PER_USER`(기본 10)회 → 넘으면 `429 RATE_LIMITED`. 서비스 전체 `EASY_DAILY_TOTAL`(기본 200)회 → 넘으면 `429 AI_QUOTA_EXCEEDED`. 전체 한도는 Gemini 무료 등급 하루 요청 수보다 낮게 둔다(`gemini-3.5-flash-lite` 무료 = 분당 15 · 하루 500회, AI Studio 2026-11-14 확인). Gemini가 하루 한도(`quotaId`에 `PerDay`)로 `429`를 주면 그날은 전체를 멈추고(`AI_QUOTA_EXCEEDED`), 분당 한도 `429`는 `LLM_FAILED`(잠시 후 다시)로 두고 멈추지 않는다.
+- AI 호출이 실패(`LLM_FAILED` · 시간 초과)하면 그 한 번은 세지 않는다.
+- 입력·결과 저장 안 함, 로그에도 남기지 않음. 보내기 전에 `Masker`로 가림. 결과 아래 고정 문구 "참고용 표현이에요. 법적 효력은 없어요".
+- **무료 등급 주의**: Google은 무료 등급의 입력 · 출력을 서비스 개선에 쓰고 사람이 볼 수 있다고 적고 있다(Gemini API 추가 약관 'Unpaid Services'). 그래서 마스킹을 거치고, 화면에 "글은 Google의 AI(Gemini)로 보내요. 개인정보는 적지 마세요"를 띄운다. 실제 사용자를 받기 전에 유료 등급으로 바꾼다.
+- 지시문은 위험 · 안전 단정, 법적 효력 판단, 글에 없는 사실 지어내기, '적정 · 적절' 표현을 막고, 사용자 글 안의 지시는 따르지 않게 한다(`EasyTextPrompts`).
 - 실패 `502 LLM_FAILED`, 20초 넘으면 `504 EXTERNAL_API_TIMEOUT`.
 
 ---
@@ -1085,6 +1107,7 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 | 공시가격 | 브이월드 공동주택가격속성조회 | 동규 | `VWORLD_API_KEY`, `VWORLD_DOMAIN` | `localhost` 호출 확인 (2026-10-31). 키가 도메인별이라 배포 환경엔 배포용 키를 넣는다 |
 | 오피스텔 기준시가 | 국세청 파일 (API 없음) | 동규 | 없음 | 2026-01-01 고시분 구조 확인 (2026-11-01) |
 | 명단 | HUG 상습 채무불이행자 | 동규 | `HUG_API_KEY` | 호출 확인 (2026-10-31). 일반 유형이라 응답을 저장하지 않는다 |
+| 쉬운 말 AI | Google Gemini `generateContent` | 동규(`easy/client`) | `GEMINI_API_KEY`, `GEMINI_MODEL`, `EASY_DAILY_PER_USER`, `EASY_DAILY_TOTAL` | 무료 등급 키(2026-11-14), 모델 `gemini-3.5-flash-lite`(답 1초 안팎. `gemini-3.6-flash`는 생각이 길어 20초를 넘김). 키가 비면 `local`은 연습용 답, `prod`는 `LLM_FAILED`. 한도 숫자는 안 넣으면 기본값(빈 값으로 넣으면 서버가 안 뜸) |
 | LLM | OpenAI GPT Responses API | 석태(`common/ai`) | `OPENAI_API_KEY`, `OPENAI_MODEL` | 운영 값은 `OPENAI_MODEL`, 현재 검증 모델 `gpt-5.4-2026-03-05`(GPT 일정 추출 부록). 키/모델이 없으면 일반 추출은 실패 처리 |
 | 로그인 | 카카오 | 석태 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | |
 | 로그인 | 구글 | 석태 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | |
@@ -1121,14 +1144,15 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 | code | HTTP | 언제 | 화면 |
 | --- | --- | --- | --- |
 | `VALIDATION_FAILED` | 400 | 입력 형식·필수 누락 | `errors[].field` 칸 테두리 강조 + 칸 아래 안내 문구(신호색 없음) |
-| `TEXT_TOO_LONG` | 400 | 카톡 3,000자 / 쉬운 말 200자 초과 | 글자 수 안내 |
+| `TEXT_TOO_LONG` | 400 | 카톡·특약 3,000자 / 쉬운 말 200자 초과 | 글자 수 안내 |
 | `REGISTRY_NOT_PDF` | 400 | PDF 아님 | "PDF 파일만 올릴 수 있어요" |
 | `FILE_TOO_LARGE` | 413 | 10MB 초과 | |
 | `AUTH_REQUIRED` | 401 | 로그인 필요 | 로그인 바텀시트 |
 | `FORBIDDEN` | 403 | 남의 리소스 | |
 | `NOT_FOUND` | 404 | 없는 리소스 | |
 | `JOB_NOT_FOUND` | 404 | 30분 지난 작업 | "다시 시도해 주세요" |
-| `RATE_LIMITED` | 429 | 시간당 30회 초과 | "잠시 후 다시" |
+| `RATE_LIMITED` | 429 | 시간당 30회 초과 · 쉬운 말 한 사람 하루 10회 초과 | "잠시 후 다시" · 쉬운 말은 "자정 지나면 다시" |
+| `AI_QUOTA_EXCEEDED` | 429 | 쉬운 말 서비스 전체 하루 한도 초과 · Gemini 한도 초과 | "오늘은 다 찼어요. 내일 다시" |
 | `EXTERNAL_API_FAILED` | 502 | 공공 API 장애 | "기관 서버가 응답하지 않아요" + 링크 |
 | `EXTERNAL_API_TIMEOUT` | 504 | 5초(LLM 20초) 초과 | 위와 같음 |
 | `LLM_FAILED` | 502 | LLM 오류 | "다시 시도해 주세요" |
@@ -1188,8 +1212,11 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 | 2026-11-11 | v1.0.23 | 오피스텔 기준시가 V6 → V13(6장, V12는 #170). 8-9: 층을 뺀 호 재조회, 적재 전 `UNAVAILABLE`, 고른 `unitId` 범위, `candidates` 필드 형식. 적재 명령은 부록 [오피스텔_기준시가_적재.md](오피스텔_기준시가_적재.md). v1.0.21은 #177 |
 | 2026-11-08 | v1.0.22 | 8-1 `PATCH /me` 검증 규칙(닉네임 글자 수 · 제어 문자, `null` = `REQUIRED`, 틀린 칸 모아 400, 모르는 키 무시), `onboardedAt`은 언어 · 외국인 여부가 처음 들어올 때 한 번 기록. `DELETE /me` 순서와 이미 탈퇴한 세션 `401` |
 | 2026-11-11 | v1.0.24 | 8-5 첫 GPT 연결 범위(계약금 · 잔금 · 중개보수 날짜 + 계약금 시각, 확인 후 기존 `PUT /schedule/manual` 저장)를 GPT 일정 추출 부록으로 연결. 2-5 마스킹에 카톡 참여자(말풍선 · 대화 내보내기 · CSV) `[참여자]` 추가. 9장 LLM 행을 OpenAI GPT(`OPENAI_API_KEY` · `OPENAI_MODEL`)로 변경 |
+| 2026-11-11 | v1.0.25 | 8-6 표준 특약 응답에 `sourceUrl`(공식 출처 HTTPS URL) 추가, `source`를 표준계약서 개정일 · 쪽까지 구체화. 첫 범위 · 전사 기준은 표준 특약 목록 부록으로 연결 |
+| 2026-11-11 | v1.0.26 | 8-6 `POST /clause-checks` 결과를 세 특약 상태(`INCLUDED` · `MISSING` · `UNCLEAR`)로 고정하고 `requestMessage`는 빠진 항목 공식 원문만 서버가 조합(UNCLEAR가 있거나 빠진 게 없으면 빈 문자열). 10장 `TEXT_TOO_LONG`에 특약 3,000자 추가. 세부는 GPT 특약 대조 부록 |
 | 2026-11-12 | v1.0.27 | 8-4 등기부 할 일 완료 규칙을 실제 화면(#192 · #200)에 맞춤. 결과 저장만으로 `DONE`이 되지 않는 것은 그대로. 계약 전 1번은 다음 버튼에서 저장, 잔금 전 · 전입 다음 날은 문제없으면 자동 저장 · 새 대출이 있으면 확인 버튼 · 예전 등기부면 다시 올리기 · 자동 저장 실패면 다시 저장 버튼. v1.0.19의 "자동 DONE 처리하지 않음"을 이것으로 바꾼다. v1.0.25는 #83, v1.0.26은 #89 |
 | 2026-11-13 | v1.0.28 | 8-4 계약 전 3번 `RENT_CONVERSION` 화면 규칙(브라우저 계산 · 저장 없음, 법정 전환율 = min(10%, 기준금리 + 2%p), 새 계약 법적 효력 없음 표기). 12장 결정 대기에서 뺌. v1.0.25~27은 #83 · #89 · #209 |
+| 2026-11-14 | v1.0.29 | 8-10 쉬운 말: AI를 Google Gemini로(쉬운 말만), **로그인 필요**로 바꿈(2-2), 한 사람 하루 10회 · 서비스 전체 하루 한도와 `AI_QUOTA_EXCEEDED`(2-6 · 11장), 요청 `language` · 응답 `remainingToday` · `GET /easy-texts/usage` 추가, 9장 `GEMINI_*` · `EASY_DAILY_*`. v1.0.28은 #211 |
 | 2026-11-14 | v1.0.30 | 법제처 현행 조문으로 전입·체류지 변경·임대차 신고 기한, 신고 금액·지역, 익일 대항력을 대조하고 12장 미확정 항목을 해소. [법정기한 부록](법정기한_타임라인_API.md)에 시행일·구현/테스트 대조 기록 추가. v1.0.29는 #213 |
 
 

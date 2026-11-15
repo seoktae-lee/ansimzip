@@ -8,6 +8,8 @@ import { BottomCTA } from "@/components/app/BottomCTA";
 import { TaskDetailStep } from "./TaskDetailStep";
 import { cn } from "@/lib/utils";
 import type { ClauseCheckStatus, StandardClause } from "@/types/api";
+import { ClauseAiCheck } from "./ClauseAiCheck";
+import { applyCandidate, confirmClause } from "./clauseAiModel";
 import {
   clauseProgress,
   missingClauseRequest,
@@ -39,6 +41,8 @@ export function StandardClauseCheck({
 }: Props) {
   const { t } = useTranslation();
   const [selections, setSelections] = useState(initialSelections);
+  // AI 후보로 채운 항목은 사용자가 그 항목의 선택을 직접 누르기 전까지 확인되지 않은 것이다.
+  const [unconfirmed, setUnconfirmed] = useState<ReadonlySet<string>>(new Set());
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const requestInput = useRef<HTMLTextAreaElement>(null);
   const usable = state === "ready" && usableClauseCatalog(clauses);
@@ -61,9 +65,25 @@ export function StandardClauseCheck({
       <div className="px-6 pt-4 pb-8">
         <h1 className="font-display text-title">{t("clauses.title")}</h1>
         <p className="text-body text-fg-muted mt-4">{t("clauses.intro")}</p>
+        <p className="text-label text-fg-muted mt-3">{t("clauses.catalogScope")}</p>
+        <p className="text-caption text-fg-muted mt-2">{t("clauses.reviewNote")}</p>
         {saveFeedback ?? (!onDone && <TaskCompletionNotice />)}
         <ol className="mt-6 space-y-6">
-          <TaskDetailStep number={1} title={t("clauses.checkTitle")} mode={t("identity.manual")}>
+          {usable && (
+            <TaskDetailStep number={1} title={t("clauses.ai.title")} mode={t("identity.inApp")}>
+              <ClauseAiCheck
+                clauses={clauses}
+                selections={selections}
+                onApply={(candidate) => {
+                  const next = applyCandidate(selections, unconfirmed, candidate);
+                  setSelections(next.selections);
+                  setUnconfirmed(next.unconfirmed);
+                  setCopyState("idle");
+                }}
+              />
+            </TaskDetailStep>
+          )}
+          <TaskDetailStep number={2} title={t("clauses.checkTitle")} mode={t("identity.manual")}>
             {state === "loading" && (
               <p className="text-label text-fg-muted" role="status">
                 {t("clauses.loading")}
@@ -110,10 +130,14 @@ export function StandardClauseCheck({
                             <span
                               className={cn(
                                 "text-caption font-semibold",
-                                needsCheck ? "text-amber" : "text-fg-muted",
+                                needsCheck || unconfirmed.has(clause.clauseCode)
+                                  ? "text-amber"
+                                  : "text-fg-muted",
                               )}
                             >
                               {t(`clauses.status.${selected}`)}
+                              {unconfirmed.has(clause.clauseCode) &&
+                                ` · ${t("clauses.aiCandidateMark")}`}
                             </span>
                           )}
                         </div>
@@ -123,6 +147,17 @@ export function StandardClauseCheck({
                         <p className="text-caption text-fg-muted mt-2 break-words">
                           {clause.source}
                         </p>
+                        {clause.sourceUrl ===
+                          "https://www.moj.go.kr/bbs/moj/118/575868/artclView.do" && (
+                          <a
+                            href={clause.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-label focus-visible:ring-lime mt-2 inline-flex min-h-11 items-center rounded-sm underline focus-visible:ring-2"
+                          >
+                            {t("clauses.sourceLink")}
+                          </a>
+                        )}
                         <div className="mt-3 grid grid-cols-3 gap-2">
                           {(["INCLUDED", "MISSING", "UNCLEAR"] as ClauseCheckStatus[]).map(
                             (value) => (
@@ -135,6 +170,9 @@ export function StandardClauseCheck({
                                     ...previous,
                                     [clause.clauseCode]: value,
                                   }));
+                                  setUnconfirmed((previous) =>
+                                    confirmClause(previous, clause.clauseCode),
+                                  );
                                   setCopyState("idle");
                                 }}
                                 className={cn(
@@ -152,6 +190,11 @@ export function StandardClauseCheck({
                   })}
               </div>
             )}
+            {usable && unconfirmed.size > 0 && (
+              <p className="text-label text-amber mt-3" role="status">
+                {t("clauses.aiConfirmNote")}
+              </p>
+            )}
             {usable && progress.hasUnclear && (
               <p className="text-label text-amber mt-3" role="status">
                 {t("clauses.unclearNote")}
@@ -159,7 +202,7 @@ export function StandardClauseCheck({
             )}
           </TaskDetailStep>
           {usable && progress.missing.length > 0 && (
-            <TaskDetailStep number={2} title={t("clauses.requestTitle")} mode={t("identity.inApp")}>
+            <TaskDetailStep number={3} title={t("clauses.requestTitle")} mode={t("identity.inApp")}>
               <label htmlFor="clause-request" className="text-caption text-fg-muted">
                 {t("clauses.requestLabel")}
               </label>
@@ -182,6 +225,7 @@ export function StandardClauseCheck({
                 {t("clauses.copy")}
               </button>
               <p className="text-caption text-fg-muted mt-2">{t("clauses.originalNote")}</p>
+              <p className="text-label text-fg-muted mt-2">{t("clauses.blankNote")}</p>
               <p className="text-caption text-fg-muted mt-2">{t("clauses.reviewNote")}</p>
               <p className="text-caption mt-2" aria-live="polite">
                 {copyState === "copied"
@@ -193,7 +237,7 @@ export function StandardClauseCheck({
             </TaskDetailStep>
           )}
           {usable && (
-            <TaskDetailStep number={3} title={t("clauses.finalTitle")} mode={t("identity.manual")}>
+            <TaskDetailStep number={4} title={t("clauses.finalTitle")} mode={t("identity.manual")}>
               <p className="text-body text-fg-muted">{t("clauses.finalDesc")}</p>
             </TaskDetailStep>
           )}
@@ -204,7 +248,7 @@ export function StandardClauseCheck({
           loading: saving,
           label: saving ? t("taskSave.saving") : t("taskStatus.DONE"),
           onClick: onDone,
-          disabled: !usable || !progress.allIncluded || !onDone,
+          disabled: !usable || !progress.allIncluded || unconfirmed.size > 0 || !onDone,
         }}
         secondary={
           onSkip
