@@ -394,14 +394,16 @@ export type OfficialPriceStatus = "FOUND" | "NOT_FOUND" | "UNAVAILABLE" | "AMBIG
 /** 화면 이름을 가른다: 공동주택가격(빌라·아파트) / 국세청 기준시가(오피스텔) */
 export type OfficialPriceType = "PUBLIC_HOUSING_PRICE" | "NTS_STANDARD_PRICE";
 
+/** 파일의 한 행. 고르면 unitId 를 그대로 다시 보낸다 */
 export type OfficetelCandidate = {
-  unitId: number;
+  unitId: string;
   buildingName: string;
-  floor: string;
+  /** 지하층은 음수. 파일 층이 숫자가 아니면 null */
+  floor: number | null;
   ho: string;
   exclusiveArea: number;
-  sharedArea: number;
-  officialPrice: number;
+  sharedArea: number | null;
+  officialPrice: number | null;
 };
 
 export type HousingPriceQuery = {
@@ -418,7 +420,7 @@ export type HousingPriceQuery = {
   /** 오피스텔: 지번으로 못 찾았을 때 후보를 찾는 데 쓴다 */
   buildingName?: string;
   /** 오피스텔: candidates 에서 사용자가 고른 값 */
-  unitId?: number;
+  unitId?: string;
 };
 
 export type HousingPriceResponse = {

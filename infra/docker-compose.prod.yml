@@ -1,5 +1,5 @@
 # 배포 형태 그대로 로컬에서 띄워 보는 구성. 구성도의 "서버 1대 · Docker Compose: nginx · Spring · Redis".
-#   npm run prod:up      (= docker compose -f infra/docker-compose.prod.yml up -d --build)
+#   npm run prod:up      (루트 .env가 있으면 --env-file .env로 보간한 뒤 Compose 실행)
 #   기본 프로필은 prod(HTTPS용 Secure 쿠키). http://localhost 로그인 확인 때만 .env에
 #   SPRING_PROFILES_ACTIVE=local 설정 후 실행한다. 서버에서는 prod 또는 prod,demo를 쓴다.
 #   http://localhost  → nginx → React 정적 파일, /api → backend

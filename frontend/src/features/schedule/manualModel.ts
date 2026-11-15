@@ -19,7 +19,10 @@ export type ManualScheduleDraft = Record<DateField, string> & {
   downPaymentTime: string;
   extras: ExtraSchedule[];
 };
-export type ScheduleErrors = Record<string, "date" | "time" | "order" | "required" | "long">;
+export type ScheduleErrors = Record<
+  string,
+  "date" | "time" | "order" | "required" | "long" | "amount" | "amountRange"
+>;
 /**
  * 서버에 저장했다가 다시 불러오는 id 라 새로고침해도 겹치면 안 된다.
  * randomUUID 는 HTTP 접속(공기계 확인)에서 없어서 getRandomValues 로 만든다.
@@ -33,7 +36,6 @@ export function newExtraId() {
 export function parseScheduleMode(value: string | null): "auto" | "manual" {
   return value === "manual" ? "manual" : "auto";
 }
-
 export function emptySchedule(): ManualScheduleDraft {
   return {
     downPaymentDate: "",
