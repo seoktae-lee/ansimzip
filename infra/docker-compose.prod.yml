@@ -33,6 +33,9 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       # 기본 모델이 없다(application.yml). 비우면 일정 추출 · 특약 대조가 실패로 끝난다
       OPENAI_MODEL: ${OPENAI_MODEL:-}
+      # 쉬운 말 탭만 Gemini. 키가 비면 prod 는 LLM_FAILED(.env.example 참고)
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
       KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
