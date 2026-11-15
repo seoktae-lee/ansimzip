@@ -749,12 +749,16 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 ```json
 {
   "items": [
-    { "clauseCode": "NO_NEW_MORTGAGE_UNTIL_MOVE_IN", "status": "MISSING" }
+    { "clauseCode": "NO_NEW_MORTGAGE_UNTIL_MOVE_IN", "status": "INCLUDED" },
+    { "clauseCode": "REMEDY_FOR_NEW_MORTGAGE", "status": "MISSING" },
+    { "clauseCode": "UNDISCLOSED_PRIORITY_OR_TAX", "status": "INCLUDED" }
   ],
-  "requestMessage": "안녕하세요. 계약서 특약에 아래 표준계약서 특약을 넣어 주실 수 있을까요?\n\n1. (원문)"
+  "requestMessage": "안녕하세요. 주택임대차 표준계약서에 있는 아래 특약을 계약서에 넣어 주실 수 있을까요?\n\n(2번 특약 원문)"
 }
 ```
 - `status`: `INCLUDED` · `MISSING` · `UNCLEAR`. **AI는 대조만 하고 특약 문구를 새로 쓰지 않는다.** `requestMessage`는 서버 고정 템플릿 + 원문.
+- 실제 연결의 입력·마스킹·소유자 job·결과 검증·후보 확인 흐름은 [GPT 특약 대조](GPT특약대조_API.md)를 따른다. 로그인 필수, `contractClauseText`는 공백 아닌 문자열 1~3,000자(UTF-16), 공통 LLM 30회/시간 제한. 접수/폴링은 private,no-store.
+- 결과는 목록의 세 코드가 각각 한 번씩 있어야 하며 누락·중복·알 수 없는 상태는 job `FAILED` + `CLAUSE_CHECK_FAILED`. `UNCLEAR`가 하나라도 있거나 빠진 항목이 없으면 `requestMessage`는 빈 문자열이다. 비교 결과/복사는 완료 저장이 아니며 사용자가 각 항목을 재확인한 뒤 명시적으로 기존 상태 API를 호출한다.
 
 ---
 
@@ -1140,7 +1144,7 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 | code | HTTP | 언제 | 화면 |
 | --- | --- | --- | --- |
 | `VALIDATION_FAILED` | 400 | 입력 형식·필수 누락 | `errors[].field` 칸 테두리 강조 + 칸 아래 안내 문구(신호색 없음) |
-| `TEXT_TOO_LONG` | 400 | 카톡 3,000자 / 쉬운 말 200자 초과 | 글자 수 안내 |
+| `TEXT_TOO_LONG` | 400 | 카톡·특약 3,000자 / 쉬운 말 200자 초과 | 글자 수 안내 |
 | `REGISTRY_NOT_PDF` | 400 | PDF 아님 | "PDF 파일만 올릴 수 있어요" |
 | `FILE_TOO_LARGE` | 413 | 10MB 초과 | |
 | `AUTH_REQUIRED` | 401 | 로그인 필요 | 로그인 바텀시트 |
@@ -1210,6 +1214,7 @@ API 없음. 브라우저에서만 계산하고 입력값은 서버 · 브라우�
 | 2026-11-08 | v1.0.22 | 8-1 `PATCH /me` 검증 규칙(닉네임 글자 수 · 제어 문자, `null` = `REQUIRED`, 틀린 칸 모아 400, 모르는 키 무시), `onboardedAt`은 언어 · 외국인 여부가 처음 들어올 때 한 번 기록. `DELETE /me` 순서와 이미 탈퇴한 세션 `401` |
 | 2026-11-11 | v1.0.24 | 8-5 첫 GPT 연결 범위(계약금 · 잔금 · 중개보수 날짜 + 계약금 시각, 확인 후 기존 `PUT /schedule/manual` 저장)를 GPT 일정 추출 부록으로 연결. 2-5 마스킹에 카톡 참여자(말풍선 · 대화 내보내기 · CSV) `[참여자]` 추가. 9장 LLM 행을 OpenAI GPT(`OPENAI_API_KEY` · `OPENAI_MODEL`)로 변경 |
 | 2026-11-11 | v1.0.25 | 8-6 표준 특약 응답에 `sourceUrl`(공식 출처 HTTPS URL) 추가, `source`를 표준계약서 개정일 · 쪽까지 구체화. 첫 범위 · 전사 기준은 표준 특약 목록 부록으로 연결 |
+| 2026-11-11 | v1.0.26 | 8-6 `POST /clause-checks` 결과를 세 특약 상태(`INCLUDED` · `MISSING` · `UNCLEAR`)로 고정하고 `requestMessage`는 빠진 항목 공식 원문만 서버가 조합(UNCLEAR가 있거나 빠진 게 없으면 빈 문자열). 10장 `TEXT_TOO_LONG`에 특약 3,000자 추가. 세부는 GPT 특약 대조 부록 |
 | 2026-11-12 | v1.0.27 | 8-4 등기부 할 일 완료 규칙을 실제 화면(#192 · #200)에 맞춤. 결과 저장만으로 `DONE`이 되지 않는 것은 그대로. 계약 전 1번은 다음 버튼에서 저장, 잔금 전 · 전입 다음 날은 문제없으면 자동 저장 · 새 대출이 있으면 확인 버튼 · 예전 등기부면 다시 올리기 · 자동 저장 실패면 다시 저장 버튼. v1.0.19의 "자동 DONE 처리하지 않음"을 이것으로 바꾼다. v1.0.25는 #83, v1.0.26은 #89 |
 | 2026-11-13 | v1.0.28 | 8-4 계약 전 3번 `RENT_CONVERSION` 화면 규칙(브라우저 계산 · 저장 없음, 법정 전환율 = min(10%, 기준금리 + 2%p), 새 계약 법적 효력 없음 표기). 12장 결정 대기에서 뺌. v1.0.25~27은 #83 · #89 · #209 |
 | 2026-11-14 | v1.0.29 | 8-10 쉬운 말: AI를 Google Gemini로(쉬운 말만), **로그인 필요**로 바꿈(2-2), 한 사람 하루 10회 · 서비스 전체 하루 한도와 `AI_QUOTA_EXCEEDED`(2-6 · 11장), 요청 `language` · 응답 `remainingToday` · `GET /easy-texts/usage` 추가, 9장 `GEMINI_*` · `EASY_DAILY_*`. v1.0.28은 #211 |
