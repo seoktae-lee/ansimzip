@@ -4,7 +4,7 @@ import type { TaskCode, TaskStatus } from "@/types/api";
 const BEFORE_TASKS = [
   { taskCode: "REGISTRY_BEFORE_CONTRACT", isReady: true },
   { taskCode: "DEPOSIT_RATIO", isReady: true },
-  { taskCode: "RENT_CONVERSION", isReady: false },
+  { taskCode: "RENT_CONVERSION", isReady: true },
   { taskCode: "DEFAULTER_LIST", isReady: true },
   { taskCode: "LANDLORD_TAX", isReady: true },
 ] as const satisfies readonly { taskCode: TaskCode; isReady: boolean }[];
