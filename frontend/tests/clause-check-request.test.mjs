@@ -185,13 +185,13 @@ test("횟수 제한 오류는 자동 재전송 없이 기존 rate 안내를 유�
     assert.equal(fetch.mock.callCount(), 1);
 });
 
-test("서비스 전체 하루 상한(AI_QUOTA_EXCEEDED)도 자동 재전송 없이 rate 안내로 보여 준다", async (t) => {
+test("서비스 전체 하루 상한은 자동 재전송 없이 내일 다시 안내로 구분한다", async (t) => {
     const fetch = t.mock.method(globalThis, "fetch", async () =>
         Response.json({ code: "AI_QUOTA_EXCEEDED" }, { status: 429 }),
     );
     await assert.rejects(
         checkClauses("예시", clauses, new AbortController().signal),
-        (error) => error.kind === "rate",
+        (error) => error.kind === "quota",
     );
     assert.equal(fetch.mock.callCount(), 1);
 });

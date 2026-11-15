@@ -606,6 +606,7 @@ const en: Resource = {
       failure: {
         auth: "Available after signing in. Your entered text is kept on this screen.",
         rate: "Too many requests right now. Please try again in a moment.",
+        quota: "Today's AI comparison limit has been reached. Please try again tomorrow.",
         tooLong: "You can enter up to 3,000 characters.",
         timeout:
           "Could not verify results. Your input is preserved. Please compare again or select manually below.",
