@@ -14,6 +14,13 @@ const ko = {
   },
   onboarding: {
     title: "안녕하세요\n환영합니다",
+    nativeTitle: "첫 계약,\n혼자여도 괜찮아요",
+    nativeIntro: "계약 전부터 입주까지, 확인할 일을 순서대로 알려드려요.",
+    features: "안심집에서 함께 확인해요",
+    before: "계약 전 확인",
+    clauses: "표준 특약 대조",
+    dates: "중요한 날짜 알림",
+    balance: "잔금일 재확인",
     who: "내국인 · 외국인 선택",
     korean: "내국인",
     foreigner: "외국인",

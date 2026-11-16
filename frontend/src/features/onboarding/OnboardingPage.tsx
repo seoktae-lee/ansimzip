@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { CalendarDays, Check, FileText, ShieldCheck, SquareCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { BottomCTA } from "@/components/app/BottomCTA";
@@ -41,10 +41,15 @@ export default function OnboardingPage() {
         </span>
       </header>
 
-      <div className="flex flex-col gap-8 px-6 pt-6 pb-6">
-        <h1 className="font-display text-title text-fg whitespace-pre-line">
-          {t("onboarding.title")}
-        </h1>
+      <div className="flex flex-col gap-5 px-6 pt-4 pb-6">
+        <div>
+          <h1 className="font-display text-hero text-fg whitespace-pre-line">
+            {t(choice.isForeigner ? "onboarding.title" : "onboarding.nativeTitle")}
+          </h1>
+          {!choice.isForeigner && (
+            <p className="text-body text-fg-muted mt-3">{t("onboarding.nativeIntro")}</p>
+          )}
+        </div>
 
         <div
           role="radiogroup"
@@ -70,6 +75,32 @@ export default function OnboardingPage() {
             );
           })}
         </div>
+
+        {!choice.isForeigner && (
+          <section aria-labelledby="onboarding-features">
+            <h2 id="onboarding-features" className="text-heading text-fg mb-3 font-bold">
+              {t("onboarding.features")}
+            </h2>
+            <ul className="grid grid-cols-2 gap-3">
+              {(
+                [
+                  [SquareCheck, "onboarding.before"],
+                  [FileText, "onboarding.clauses"],
+                  [CalendarDays, "onboarding.dates"],
+                  [ShieldCheck, "onboarding.balance"],
+                ] as const
+              ).map(([Icon, label]) => (
+                <li
+                  key={label}
+                  className="bg-surface flex min-h-24 flex-col justify-between rounded-lg p-4"
+                >
+                  <Icon className="text-lime size-6" aria-hidden />
+                  <span className="text-body text-fg font-semibold">{t(label)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {choice.isForeigner && (
           <section className="bg-surface flex flex-col gap-4 rounded-lg p-5">

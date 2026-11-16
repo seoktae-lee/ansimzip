@@ -4,6 +4,13 @@ import type { Resource } from "@/i18n";
 const zh = {
   onboarding: {
     title: "你好，\n欢迎使用",
+    nativeTitle: "第一次租房，\n也能安心准备",
+    nativeIntro: "从签约前到入住，按顺序了解需要确认的事项。",
+    features: "ansim.zip 帮你确认",
+    before: "签约前确认",
+    clauses: "标准条款对照",
+    dates: "重要日期提醒",
+    balance: "付尾款前复查",
     who: "选择本国人或外国人",
     korean: "韩国国民",
     foreigner: "外国人",

@@ -4,6 +4,13 @@ import type { Resource } from "@/i18n";
 const vi = {
   onboarding: {
     title: "Xin chào,\nchào mừng bạn",
+    nativeTitle: "Hợp đồng thuê đầu tiên,\nbạn không đơn độc",
+    nativeIntro: "Từng bước kiểm tra từ trước khi ký hợp đồng đến khi chuyển vào ở.",
+    features: "AnsimZip giúp bạn kiểm tra",
+    before: "Trước khi ký",
+    clauses: "Điều khoản mẫu",
+    dates: "Ngày quan trọng",
+    balance: "Trước khi trả hết tiền",
     who: "Chọn công dân Hàn Quốc hoặc người nước ngoài",
     korean: "Công dân Hàn Quốc",
     foreigner: "Người nước ngoài",
