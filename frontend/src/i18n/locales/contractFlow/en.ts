@@ -6,6 +6,13 @@ import type { Resource } from "@/i18n";
 const en = {
   onboarding: {
     title: "Hello,\nwelcome",
+    nativeTitle: "Your first lease,\nyou're not alone",
+    nativeIntro: "We'll walk you through what to check, from before signing to moving in.",
+    features: "What AnsimZip helps you check",
+    before: "Before signing",
+    clauses: "Standard clauses",
+    dates: "Important dates",
+    balance: "Before final payment",
     who: "Korean citizen or foreign resident",
     korean: "Korean citizen",
     foreigner: "Foreign resident",
