@@ -37,6 +37,10 @@
       <span class="font-display text-title">ansim<span class="text-lime">.zip</span></span>
     </div>
     <div id="root"></div>
+    <script>
+      // JS 번들 로드나 첫 화면 렌더에 실패해도 로고가 오류 화면을 가리지 않게 한다.
+      setTimeout(() => document.getElementById("startup-screen")?.remove(), 7000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
