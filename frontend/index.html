@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#121417" />
+    <meta name="color-scheme" content="dark" />
     <title>안심집</title>
     <!-- 아이콘 원본은 디자인 시스템 Logos 그룹. ansimzip.kr(gh-pages)과 같은 파일 -->
     <link rel="icon" type="image/png" href="/favicon.png" />
@@ -26,7 +27,20 @@
     />
   </head>
   <body>
+    <div
+      id="startup-screen"
+      role="status"
+      aria-label="안심집을 여는 중"
+      class="bg-ink text-fg fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 transition-opacity duration-200 motion-reduce:transition-none"
+    >
+      <img src="/logo-512.png" alt="" width="128" height="128" class="size-32 rounded-2xl" />
+      <span class="font-display text-title">ansim<span class="text-lime">.zip</span></span>
+    </div>
     <div id="root"></div>
+    <script>
+      // JS 번들 로드나 첫 화면 렌더에 실패해도 로고가 오류 화면을 가리지 않게 한다.
+      setTimeout(() => document.getElementById("startup-screen")?.remove(), 7000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
