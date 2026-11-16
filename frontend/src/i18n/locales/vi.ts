@@ -602,6 +602,7 @@ const vi: Resource = {
       failure: {
         auth: "Có thể dùng sau khi đăng nhập. Văn bản đã nhập vẫn được giữ trên màn hình.",
         rate: "Hiện có quá nhiều yêu cầu, chưa thể đối chiếu. Vui lòng thử lại sau giây lát.",
+        quota: "Hôm nay đã hết lượt đối chiếu AI. Vui lòng thử lại vào ngày mai.",
         tooLong: "Có thể nhập tối đa 3.000 ký tự.",
         timeout:
           "Không thể xác nhận kết quả. Nội dung nhập vẫn được giữ. Vui lòng đối chiếu lại hoặc tự chọn bên dưới.",

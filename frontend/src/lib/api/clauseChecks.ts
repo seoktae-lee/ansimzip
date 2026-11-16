@@ -2,7 +2,7 @@ import { api, isApiError } from "@/lib/api";
 import { parseClauseCheck, type ClauseCandidate } from "@/features/tasks/clauseAiModel";
 import type { StandardClause } from "@/types/api";
 
-export type ClauseCheckFailure = "auth" | "rate" | "tooLong" | "timeout" | "failed";
+export type ClauseCheckFailure = "auth" | "rate" | "quota" | "tooLong" | "timeout" | "failed";
 export class ClauseCheckError extends Error {
   kind: ClauseCheckFailure;
   constructor(kind: ClauseCheckFailure) {
@@ -83,6 +83,7 @@ async function run(
     if (cause instanceof ClauseCheckError || signal.aborted) throw cause;
     if (isApiError(cause, "AUTH_REQUIRED")) throw new ClauseCheckError("auth");
     if (isApiError(cause, "RATE_LIMITED")) throw new ClauseCheckError("rate");
+    if (isApiError(cause, "AI_QUOTA_EXCEEDED")) throw new ClauseCheckError("quota");
     if (isApiError(cause, "TEXT_TOO_LONG")) throw new ClauseCheckError("tooLong");
     if (cause instanceof DOMException) throw cause;
     throw new ClauseCheckError("failed");
